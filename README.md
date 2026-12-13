@@ -5,8 +5,8 @@ Multi-tenant School Learning Management System (Classes 1–12) built with stric
 > **Status:** In active development (Repository setup complete; building frontend & backend side by side).
 
 ## Planned Tech Stack
-- **Frontend (`apps/web`):** React, Vite, TypeScript
-- **Backend (`apps/api`):** Node.js, Express, TypeScript, Zod, Prisma, PostgreSQL, Redis, BullMQ
+- **Frontend (`apps/web`):** React, Vite, JavaScript
+- **Backend (`apps/api`):** Node.js, Express, JavaScript, Zod, Prisma, PostgreSQL, Redis, BullMQ
 - **Infrastructure & Quality:** Docker, GitHub Actions CI, Vitest + Supertest, Swagger/OpenAPI
 
 ## Repository Structure

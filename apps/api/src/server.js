@@ -1,5 +1,6 @@
-import app from './app.js'
+import { env } from './config/env.js';
+import app from './app.js';
 
-app.listen(4000, () => {
-    console.log('Server running on http://localhost:4000')
-})
+app.listen(env.PORT, () => {
+    console.log(`Server running on http://localhost:${env.PORT} (${env.NODE_ENV})`)
+});

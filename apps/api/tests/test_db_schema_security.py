@@ -430,9 +430,188 @@ def test_partial_unique_indexes_for_roles_schools_and_students(db_session: Sessi
                 email=f"teacher_no_school_{tag}@platform.test",
             )
 
+    # SUPER_ADMIN requires email and enforces global uniqueness across email and phone.
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _create_user(
+                db_session,
+                school_id=None,
+                role=UserRole.SUPER_ADMIN,
+                email=None,
+                phone=f"+9198{tag[:8].ljust(8, '1')}",
+            )
+
+    sa_email = f"super_{tag}@platform.test"
+    sa_phone = f"+9197{tag[:8].ljust(8, '2')}"
+    _create_user(
+        db_session,
+        school_id=None,
+        role=UserRole.SUPER_ADMIN,
+        email=sa_email,
+        phone=sa_phone,
+    )
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _create_user(
+                db_session,
+                school_id=None,
+                role=UserRole.SUPER_ADMIN,
+                email=sa_email,
+            )
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _create_user(
+                db_session,
+                school_id=None,
+                role=UserRole.SUPER_ADMIN,
+                email=f"super_other_{tag}@platform.test",
+                phone=sa_phone,
+            )
+
+    # User must have at least one login identifier (email, phone, or username).
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _create_user(
+                db_session,
+                school_id=school_a.id,
+                role=UserRole.STUDENT,
+                email=None,
+                phone=None,
+                username=None,
+            )
+
+
+def test_student_profile_and_parent_student_constraints(db_session: Session) -> None:
+    """Enforce global student card uniqueness, admission scoping, and parent-student checks."""
+    school_a = _create_school(db_session)
+    school_b = _create_school(db_session)
+    tag = _uid_tag().lower()
+
+    parent_a = _create_user(
+        db_session,
+        school_id=school_a.id,
+        role=UserRole.PARENT,
+        email=f"p_con_{tag}@a.test",
+    )
+    student_a1 = _create_user(
+        db_session,
+        school_id=school_a.id,
+        role=UserRole.STUDENT,
+        username=f"stu_a1_{tag}",
+    )
+    student_a2 = _create_user(
+        db_session,
+        school_id=school_a.id,
+        role=UserRole.STUDENT,
+        username=f"stu_a2_{tag}",
+    )
+    student_b1 = _create_user(
+        db_session,
+        school_id=school_b.id,
+        role=UserRole.STUDENT,
+        username=f"stu_b1_{tag}",
+    )
+
+    shared_adm = f"ADM-{tag}"
+    global_card = f"SCHA-{tag}01"
+    db_session.add(
+        StudentProfile(
+            school_id=school_a.id,
+            user_id=student_a1.id,
+            admission_number=shared_adm,
+            student_card_code=global_card,
+        )
+    )
+    db_session.flush()
+
+    # Same admission_number is allowed in School B with its own global card code.
+    db_session.add(
+        StudentProfile(
+            school_id=school_b.id,
+            user_id=student_b1.id,
+            admission_number=shared_adm,
+            student_card_code=f"SCHB-{tag}01",
+        )
+    )
+    db_session.flush()
+
+    # Duplicate student_card_code across DIFFERENT schools must fail (global card code).
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(
+                StudentProfile(
+                    school_id=school_b.id,
+                    user_id=student_b1.id,
+                    admission_number=f"ADM-OTHER-{tag}",
+                    student_card_code=global_card,
+                )
+            )
+            db_session.flush()
+
+    # Duplicate admission_number inside the same school must fail.
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(
+                StudentProfile(
+                    school_id=school_a.id,
+                    user_id=student_a2.id,
+                    admission_number=shared_adm,
+                    student_card_code=f"SCHA-{tag}02",
+                )
+            )
+            db_session.flush()
+
+    # Duplicate StudentProfile for the same user_id must fail (1:1).
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(
+                StudentProfile(
+                    school_id=school_a.id,
+                    user_id=student_a1.id,
+                    admission_number=f"ADM-DUPU-{tag}",
+                    student_card_code=f"SCHA-{tag}03",
+                )
+            )
+            db_session.flush()
+
+    # Parent cannot link to self (ck_parent_not_same_user).
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(
+                ParentStudent(
+                    school_id=school_a.id,
+                    parent_id=student_a1.id,
+                    student_id=student_a1.id,
+                    relationship_type=RelationshipType.GUARDIAN,
+                )
+            )
+            db_session.flush()
+
+    # Duplicate ParentStudent link in same school must fail.
+    db_session.add(
+        ParentStudent(
+            school_id=school_a.id,
+            parent_id=parent_a.id,
+            student_id=student_a1.id,
+            relationship_type=RelationshipType.MOTHER,
+        )
+    )
+    db_session.flush()
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(
+                ParentStudent(
+                    school_id=school_a.id,
+                    parent_id=parent_a.id,
+                    student_id=student_a1.id,
+                    relationship_type=RelationshipType.FATHER,
+                )
+            )
+            db_session.flush()
+
 
 def test_school_code_reusable_only_when_rejected(db_session: Session) -> None:
-    """School code must stay unique across active states and be freed once REJECTED."""
+    """School code must stay unique across all non-rejected statuses and be freed once REJECTED."""
     code = f"REUSE_{_uid_tag()}"
     first = School(
         name="First Attempt",
@@ -442,16 +621,21 @@ def test_school_code_reusable_only_when_rejected(db_session: Session) -> None:
     db_session.add(first)
     db_session.flush()
 
-    with pytest.raises(IntegrityError):
-        with db_session.begin_nested():
-            db_session.add(
-                School(
-                    name="Duplicate Pending",
-                    code=code,
-                    status=SchoolStatus.PENDING_APPROVAL,
+    for active_status in (
+        SchoolStatus.PENDING_APPROVAL,
+        SchoolStatus.APPROVED,
+        SchoolStatus.SUSPENDED,
+    ):
+        with pytest.raises(IntegrityError):
+            with db_session.begin_nested():
+                db_session.add(
+                    School(
+                        name=f"Duplicate {active_status.value}",
+                        code=code,
+                        status=active_status,
+                    )
                 )
-            )
-            db_session.flush()
+                db_session.flush()
 
     first.status = SchoolStatus.REJECTED
     first.rejection_reason = "Unverified after 24h"
@@ -469,6 +653,7 @@ def test_school_code_reusable_only_when_rejected(db_session: Session) -> None:
 
 def test_runtime_role_cannot_mutate_or_bypass_append_only_ledgers(
     db_session: Session,
+    pg_app_engine: Engine,
 ) -> None:
     """Verify non-owner privileges and catalog triggers protect audit_logs and parent_consents."""
     school = _create_school(db_session)
@@ -523,22 +708,82 @@ def test_runtime_role_cannot_mutate_or_bypass_append_only_ledgers(
     db_session.add(consent)
     db_session.flush()
 
-    # Non-owner schoolsync_app cannot UPDATE, DELETE, TRUNCATE, or DISABLE TRIGGER.
+    # Append-only consent ledger allows inserting a subsequent REVOKED decision row.
+    revocation = ParentConsent(
+        school_id=school.id,
+        parent_id=parent.id,
+        student_id=student.id,
+        consent_type=ConsentType.DATA_PROCESSING,
+        consent_version="v1.0",
+        status=ConsentStatus.REVOKED,
+        captured_via=ConsentCaptureChannel.WEB_PORTAL,
+        recorded_by_id=parent.id,
+    )
+    db_session.add(revocation)
+    db_session.flush()
+
+    # Non-owner schoolsync_app cannot UPDATE, DELETE, TRUNCATE, DROP, CREATE, or read alembic.
     for stmt in (
         update(AuditLog).where(AuditLog.id == audit.id).values(action="TAMPERED"),
         delete(AuditLog).where(AuditLog.id == audit.id),
         text("TRUNCATE TABLE public.audit_logs"),
         text("ALTER TABLE public.audit_logs DISABLE TRIGGER ALL"),
+        text("DROP TRIGGER trg_audit_logs_prevent_row_mutation ON public.audit_logs"),
+        text("DROP TABLE public.audit_logs"),
         update(ParentConsent)
         .where(ParentConsent.id == consent.id)
         .values(status=ConsentStatus.REVOKED),
         delete(ParentConsent).where(ParentConsent.id == consent.id),
         text("TRUNCATE TABLE public.parent_consents"),
         text("ALTER TABLE public.parent_consents DISABLE TRIGGER ALL"),
+        text("DROP TRIGGER trg_parent_consents_prevent_row_mutation ON public.parent_consents"),
+        text("DROP TABLE public.parent_consents"),
+        text("SELECT version_num FROM public.alembic_version"),
+        text("CREATE TABLE public.rogue_runtime_table (id integer)"),
+        text("CREATE ROLE rogue_runtime_role"),
     ):
         with pytest.raises(ProgrammingError):
             with db_session.begin_nested():
                 db_session.execute(stmt)
+
+    # CREATE DATABASE must be tested in autocommit mode so PG evaluates role privileges.
+    with pg_app_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as auto_conn:
+        with pytest.raises(ProgrammingError):
+            auto_conn.execute(text("CREATE DATABASE rogue_runtime_db"))
+
+    # Confirm least-privilege role flags and zero ownership for schoolsync_app in catalog.
+    role_attrs = db_session.execute(
+        text(
+            "SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls "
+            "FROM pg_roles WHERE rolname = 'schoolsync_app'"
+        )
+    ).one()
+    assert role_attrs == (False, False, False, False)
+
+    owned_dbs = db_session.execute(
+        text(
+            "SELECT datname FROM pg_database "
+            "WHERE pg_get_userbyid(datdba) = 'schoolsync_app'"
+        )
+    ).all()
+    assert owned_dbs == []
+
+    owned_schemas = db_session.execute(
+        text(
+            "SELECT nspname FROM pg_namespace "
+            "WHERE pg_get_userbyid(nspowner) = 'schoolsync_app'"
+        )
+    ).all()
+    assert owned_schemas == []
+
+    owned_relations = db_session.execute(
+        text(
+            "SELECT c.relname FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND pg_get_userbyid(c.relowner) = 'schoolsync_app'"
+        )
+    ).all()
+    assert owned_relations == []
 
     # Confirm non-ownership and enabled triggers in PostgreSQL catalog.
     owners = db_session.execute(
@@ -702,3 +947,59 @@ def test_audit_helper_redacts_secrets_and_shares_caller_transaction(
             select(AuditLog).where(AuditLog.action == rolled_back_action)
         ).scalar_one_or_none()
         assert found is None
+
+
+def test_super_admin_tokens_and_platform_audit_allowed(db_session: Session) -> None:
+    """Verify SUPER_ADMIN tokens (NULL school_id) and cross-target platform audit rows succeed."""
+    tag = _uid_tag().lower()
+    super_admin = _create_user(
+        db_session,
+        school_id=None,
+        role=UserRole.SUPER_ADMIN,
+        email=f"platform_{tag}@schoolsync.test",
+    )
+    target_school = _create_school(db_session, status=SchoolStatus.PENDING_APPROVAL)
+    expires = datetime.now(UTC) + timedelta(days=7)
+
+    refresh = RefreshToken(
+        user_id=super_admin.id,
+        school_id=None,
+        family_id=uuid.uuid4(),
+        token_hash=_sha_hex(),
+        client_platform=ClientPlatform.WEB,
+        expires_at=expires,
+    )
+    reset = PasswordResetToken(
+        user_id=super_admin.id,
+        school_id=None,
+        token_hash=_sha_hex(),
+        delivery_channel=PasswordResetChannel.EMAIL,
+        expires_at=expires,
+    )
+    db_session.add(refresh)
+    db_session.add(reset)
+
+    audit = record_audit_log(
+        db_session,
+        action="SCHOOL_APPROVED",
+        entity_type="school",
+        entity_id=target_school.id,
+        school_id=target_school.id,
+        actor_user_id=super_admin.id,
+        actor_role=UserRole.SUPER_ADMIN,
+    )
+    db_session.flush()
+    assert audit.school_id == target_school.id
+    assert audit.actor_user_id == super_admin.id
+
+    # Verify ON DELETE RESTRICT prevents deleting a school with child users.
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _create_user(
+                db_session,
+                school_id=target_school.id,
+                role=UserRole.SCHOOL_ADMIN,
+                email=f"adm_{tag}@school.test",
+            )
+            db_session.delete(target_school)
+            db_session.flush()

@@ -3,11 +3,25 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
+from app import models  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+x_args = context.get_x_argument(as_dictionary=True)
+target_db = x_args.get("db", "dev")
+if target_db == "test":
+    migration_url = settings.schoolsync_test_migration_database_url
+    env_hint = "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL"
+else:
+    migration_url = settings.migration_database_url
+    env_hint = "MIGRATION_DATABASE_URL"
+
+if not migration_url:
+    raise RuntimeError(
+        f"{env_hint} must be set to run Alembic migrations as the table owner."
+    )
+config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

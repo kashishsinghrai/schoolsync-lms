@@ -1,0 +1,79 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_v1_router
+from app.core.config import Settings, settings
+from app.core.errors import register_exception_handlers
+from app.core.middleware import (
+    RequestIDMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from app.db.session import close_db_connection, verify_db_connection
+
+logger = logging.getLogger("schoolsync.api")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Run startup verification and cleanly release resources on SIGINT/SIGTERM."""
+    app_settings: Settings = app.state.settings
+    if app_settings.db_check_on_startup:
+        verify_db_connection()
+        logger.info("Database connection verified on startup")
+
+    logger.info(
+        "Starting %s (env=%s, port=%s)",
+        app_settings.app_name,
+        app_settings.app_env,
+        app_settings.app_port,
+    )
+    try:
+        yield
+    finally:
+        close_db_connection()
+        logger.info("Graceful shutdown complete; database connection pool disposed")
+
+
+def create_app(app_settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    resolved_settings = app_settings or settings
+
+    app = FastAPI(
+        title=resolved_settings.app_name,
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if resolved_settings.app_env != "production" else None,
+        redoc_url=None,
+    )
+    app.state.settings = resolved_settings
+
+    # Registered innermost-to-outermost so RequestIDMiddleware runs first on every request.
+    app.add_middleware(
+        RequestSizeLimitMiddleware,
+        max_bytes=resolved_settings.max_request_bytes,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-Id"],
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        is_production=(resolved_settings.app_env == "production"),
+    )
+    app.add_middleware(RequestIDMiddleware)
+
+    register_exception_handlers(app)
+    app.include_router(api_v1_router)
+
+    return app
+
+
+app = create_app()

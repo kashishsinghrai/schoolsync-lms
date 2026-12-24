@@ -1,0 +1,138 @@
+from uuid import UUID
+
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.db.base import Base
+from app.main import create_app
+
+
+def test_health_endpoint_exact_response(client: TestClient) -> None:
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
+
+
+def test_request_id_generated_and_echoed(client: TestClient) -> None:
+    generated_res = client.get("/api/v1/health")
+    generated_id = generated_res.headers.get("X-Request-Id")
+    assert generated_id is not None
+    UUID(generated_id)
+
+    custom_res = client.get("/api/v1/health", headers={"X-Request-Id": "client-trace-42"})
+    assert custom_res.headers.get("X-Request-Id") == "client-trace-42"
+
+    invalid_res = client.get("/api/v1/health", headers={"X-Request-Id": "bad id with spaces!"})
+    replaced_id = invalid_res.headers.get("X-Request-Id")
+    assert replaced_id is not None
+    assert replaced_id != "bad id with spaces!"
+    UUID(replaced_id)
+
+
+def test_security_headers_present(client: TestClient, test_settings: Settings) -> None:
+    res = client.get("/api/v1/health")
+    assert res.headers["X-Content-Type-Options"] == "nosniff"
+    assert res.headers["X-Frame-Options"] == "DENY"
+    assert res.headers["Referrer-Policy"] == "no-referrer"
+    assert res.headers["Permissions-Policy"] == "geolocation=(), microphone=(), camera=()"
+    assert res.headers["Cache-Control"] == "no-store"
+    assert "Strict-Transport-Security" not in res.headers
+
+    prod_settings = test_settings.model_copy(update={"app_env": "production"})
+    prod_app = create_app(prod_settings)
+    with TestClient(prod_app) as prod_client:
+        prod_res = prod_client.get("/api/v1/health")
+        assert (
+            prod_res.headers["Strict-Transport-Security"]
+            == "max-age=31536000; includeSubDomains"
+        )
+
+
+def test_cors_allows_configured_origin_only(client: TestClient) -> None:
+    allowed = client.get("/api/v1/health", headers={"Origin": "http://localhost:5173"})
+    assert allowed.headers.get("Access-Control-Allow-Origin") == "http://localhost:5173"
+
+    blocked = client.get("/api/v1/health", headers={"Origin": "https://evil.example.com"})
+    assert blocked.headers.get("Access-Control-Allow-Origin") is None
+
+
+def test_404_returns_uniform_json_error(client: TestClient) -> None:
+    response = client.get("/api/v1/does-not-exist")
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "NOT_FOUND"
+    assert body["error"]["message"] == "Route not found"
+    assert body["request_id"] == response.headers.get("X-Request-Id")
+
+
+def test_central_error_handlers(test_settings: Settings) -> None:
+    app = create_app(test_settings)
+
+    class SampleBody(BaseModel):
+        count: int
+
+    @app.get("/api/v1/_test/app-error")
+    def trigger_app_error() -> None:
+        raise AppError(409, "CONFLICT", "Duplicate record", {"field": "code"})
+
+    @app.get("/api/v1/_test/boom")
+    def trigger_unexpected_error() -> None:
+        raise RuntimeError("sensitive internal traceback detail")
+
+    @app.post("/api/v1/_test/validate")
+    def trigger_validation(payload: SampleBody) -> dict[str, int]:
+        return {"count": payload.count}
+
+    with TestClient(app, raise_server_exceptions=False) as local_client:
+        app_err = local_client.get("/api/v1/_test/app-error")
+        assert app_err.status_code == 409
+        assert app_err.json()["error"] == {
+            "code": "CONFLICT",
+            "message": "Duplicate record",
+            "details": {"field": "code"},
+        }
+
+        val_err = local_client.post("/api/v1/_test/validate", json={"count": "not-an-int"})
+        assert val_err.status_code == 422
+        assert val_err.json()["error"]["code"] == "VALIDATION_ERROR"
+        assert isinstance(val_err.json()["error"]["details"], list)
+
+        boom_err = local_client.get("/api/v1/_test/boom")
+        assert boom_err.status_code == 500
+        assert boom_err.json()["error"]["code"] == "INTERNAL_SERVER_ERROR"
+        assert "sensitive internal traceback detail" not in boom_err.text
+        assert boom_err.headers.get("X-Request-Id") == boom_err.json()["request_id"]
+
+
+def test_request_size_limit_rejects_oversized_payload(test_settings: Settings) -> None:
+    small_limit_settings = test_settings.model_copy(update={"max_request_bytes": 32})
+    app = create_app(small_limit_settings)
+
+    @app.post("/api/v1/_test/echo")
+    async def echo(payload: dict[str, str]) -> dict[str, str]:
+        return payload
+
+    with TestClient(app) as local_client:
+        oversized = {"text": "x" * 100}
+        response = local_client.post("/api/v1/_test/echo", json=oversized)
+
+        assert response.status_code == 413
+        body = response.json()
+        assert body["success"] is False
+        assert body["error"]["code"] == "PAYLOAD_TOO_LARGE"
+        assert response.headers.get("X-Request-Id") is not None
+        assert response.headers.get("X-Content-Type-Options") == "nosniff"
+
+
+def test_database_url_normalization_and_empty_metadata() -> None:
+    normalized = Settings(
+        database_url="postgresql://user:pass@localhost:5432/schoolsync_db",
+        db_check_on_startup=False,
+    )
+    assert normalized.database_url.startswith("postgresql+psycopg://")
+    assert Base.metadata.tables == {}

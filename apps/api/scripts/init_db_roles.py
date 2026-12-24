@@ -9,6 +9,7 @@ and configures least-privilege schema grants without deleting any existing volum
 from __future__ import annotations
 
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import psycopg
@@ -21,6 +22,22 @@ if str(API_DIR) not in sys.path:
 
 from app.core.config import Settings  # noqa: E402
 
+ALLOWED_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+PROTECTED_ADMIN_ROLES = frozenset({"postgres", "schoolsync"})
+SYSTEM_DATABASES = frozenset({"postgres", "template0", "template1"})
+
+
+@dataclass(frozen=True, slots=True)
+class BootstrapConfig:
+    """Validated local bootstrap plan produced without mutating any state."""
+
+    bootstrap_url: URL
+    migrator_role: str
+    migrator_password: str
+    app_role: str
+    app_password: str
+    target_databases: tuple[str, ...]
+
 
 def _to_psycopg_dsn(url: URL) -> str:
     """Convert a SQLAlchemy PostgreSQL URL into a raw psycopg connection string."""
@@ -32,8 +49,31 @@ def _to_psycopg_dsn(url: URL) -> str:
     return raw
 
 
+def _validate_local_host(url: URL, env_name: str) -> None:
+    """Refuse remote or unspecified PostgreSQL hosts so only local Docker is targeted."""
+    host = (url.host or "").strip("[]").lower()
+    if host not in ALLOWED_LOCAL_HOSTS:
+        raise SystemExit(
+            f"{env_name} must target local PostgreSQL only "
+            f"(localhost, 127.0.0.1, ::1); got host {url.host!r}."
+        )
+
+
+def _validate_target_database(db_name: str, env_name: str) -> str:
+    """Ensure only dedicated schoolsync_* databases can be modified."""
+    if db_name in SYSTEM_DATABASES or not db_name.startswith("schoolsync_"):
+        raise SystemExit(
+            f"{env_name} database name ({db_name!r}) is refused; "
+            "init_db_roles.py may modify only schoolsync_* databases."
+        )
+    allowed = "abcdefghijklmnopqrstuvwxyz0123456789_"
+    if not all(ch in allowed for ch in db_name):
+        raise SystemExit(f"{env_name} contains an unsafe database name: {db_name!r}.")
+    return db_name
+
+
 def _require_url(raw_value: str | None, env_name: str) -> URL:
-    """Parse a required URL and reject unconfigured placeholder passwords."""
+    """Parse a required local URL and reject unconfigured placeholder passwords."""
     if not raw_value:
         raise SystemExit(f"Missing required environment variable: {env_name}")
     parsed = make_url(raw_value)
@@ -45,7 +85,102 @@ def _require_url(raw_value: str | None, env_name: str) -> URL:
         raise SystemExit(
             f"{env_name} still uses a placeholder password; set a real local password in .env."
         )
+    _validate_local_host(parsed, env_name)
     return parsed
+
+
+def validate_and_resolve_config(settings: Settings) -> BootstrapConfig:
+    """Validate environment safety guards and return the resolved bootstrap plan."""
+    if settings.app_env == "production":
+        raise SystemExit(
+            "Refusing to run init_db_roles.py when APP_ENV=production."
+        )
+
+    bootstrap_url = _require_url(
+        settings.schoolsync_bootstrap_database_url,
+        "SCHOOLSYNC_BOOTSTRAP_DATABASE_URL",
+    )
+    migration_url = _require_url(settings.migration_database_url, "MIGRATION_DATABASE_URL")
+    app_url = _require_url(settings.database_url, "DATABASE_URL")
+
+    bootstrap_role = bootstrap_url.username
+    migrator_role = migration_url.username
+    migrator_password = migration_url.password
+    app_role = app_url.username
+    app_password = app_url.password
+    assert bootstrap_role and migrator_role and migrator_password and app_role and app_password
+
+    if migrator_role == app_role:
+        raise SystemExit(
+            "MIGRATION_DATABASE_URL and DATABASE_URL must use distinct database roles."
+        )
+    if (
+        migrator_role == bootstrap_role
+        or app_role == bootstrap_role
+        or migrator_role in PROTECTED_ADMIN_ROLES
+        or app_role in PROTECTED_ADMIN_ROLES
+    ):
+        raise SystemExit(
+            "MIGRATION_DATABASE_URL and DATABASE_URL must not overwrite protected "
+            "or bootstrap database roles."
+        )
+    if app_role != settings.app_db_user:
+        raise SystemExit(
+            f"DATABASE_URL username ({app_role!r}) must match "
+            f"APP_DB_USER ({settings.app_db_user!r})."
+        )
+    if migration_url.database != app_url.database:
+        raise SystemExit(
+            "MIGRATION_DATABASE_URL and DATABASE_URL must target the same development database."
+        )
+
+    assert app_url.database
+    dev_db = _validate_target_database(app_url.database, "DATABASE_URL")
+    target_databases = [dev_db]
+
+    if settings.schoolsync_test_database_url or settings.schoolsync_test_migration_database_url:
+        test_app_url = _require_url(
+            settings.schoolsync_test_database_url, "SCHOOLSYNC_TEST_DATABASE_URL"
+        )
+        test_mig_url = _require_url(
+            settings.schoolsync_test_migration_database_url,
+            "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL",
+        )
+        if test_app_url.username != app_role or test_app_url.password != app_password:
+            raise SystemExit(
+                "SCHOOLSYNC_TEST_DATABASE_URL credentials must match "
+                "the runtime app role in DATABASE_URL."
+            )
+        if (
+            test_mig_url.username != migrator_role
+            or test_mig_url.password != migrator_password
+        ):
+            raise SystemExit(
+                "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL credentials "
+                "must match MIGRATION_DATABASE_URL."
+            )
+        if test_app_url.database != test_mig_url.database:
+            raise SystemExit(
+                "SCHOOLSYNC_TEST_DATABASE_URL and SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL "
+                "must target the same test DB."
+            )
+        if test_app_url.database == dev_db:
+            raise SystemExit(
+                "Test database name must be separate from development database name."
+            )
+        assert test_app_url.database
+        target_databases.append(
+            _validate_target_database(test_app_url.database, "SCHOOLSYNC_TEST_DATABASE_URL")
+        )
+
+    return BootstrapConfig(
+        bootstrap_url=bootstrap_url,
+        migrator_role=migrator_role,
+        migrator_password=migrator_password,
+        app_role=app_role,
+        app_password=app_password,
+        target_databases=tuple(target_databases),
+    )
 
 
 def _ensure_role(conn: psycopg.Connection, role_name: str, password: str) -> None:
@@ -166,81 +301,28 @@ def _configure_database_privileges(
 def main() -> None:
     """Create migrator/app roles and configure dev and test databases idempotently."""
     settings = Settings(_env_file=API_DIR / ".env")
-    bootstrap_url = _require_url(
-        settings.schoolsync_bootstrap_database_url,
-        "SCHOOLSYNC_BOOTSTRAP_DATABASE_URL",
-    )
-    migration_url = _require_url(settings.migration_database_url, "MIGRATION_DATABASE_URL")
-    app_url = _require_url(settings.database_url, "DATABASE_URL")
+    config = validate_and_resolve_config(settings)
 
-    migrator_role = migration_url.username
-    migrator_password = migration_url.password
-    app_role = app_url.username
-    app_password = app_url.password
-    assert migrator_role and migrator_password and app_role and app_password
-
-    if migrator_role == app_role:
-        raise SystemExit(
-            "MIGRATION_DATABASE_URL and DATABASE_URL must use distinct database roles."
-        )
-    if app_role != settings.app_db_user:
-        raise SystemExit(
-            f"DATABASE_URL username ({app_role!r}) must match "
-            f"APP_DB_USER ({settings.app_db_user!r})."
-        )
-    if migration_url.database != app_url.database:
-        raise SystemExit(
-            "MIGRATION_DATABASE_URL and DATABASE_URL must target the same development database."
-        )
-
-    target_databases = [app_url.database]
-
-    if settings.schoolsync_test_database_url or settings.schoolsync_test_migration_database_url:
-        test_app_url = _require_url(
-            settings.schoolsync_test_database_url, "SCHOOLSYNC_TEST_DATABASE_URL"
-        )
-        test_mig_url = _require_url(
-            settings.schoolsync_test_migration_database_url,
-            "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL",
-        )
-        if test_app_url.username != app_role or test_app_url.password != app_password:
-            raise SystemExit(
-                "SCHOOLSYNC_TEST_DATABASE_URL credentials must match "
-                "the runtime app role in DATABASE_URL."
-            )
-        if (
-            test_mig_url.username != migrator_role
-            or test_mig_url.password != migrator_password
-        ):
-            raise SystemExit(
-                "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL credentials "
-                "must match MIGRATION_DATABASE_URL."
-            )
-        if test_app_url.database != test_mig_url.database:
-            raise SystemExit(
-                "SCHOOLSYNC_TEST_DATABASE_URL and SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL "
-                "must target the same test DB."
-            )
-        if test_app_url.database == app_url.database:
-            raise SystemExit(
-                "Test database name must be separate from development database name."
-            )
-        target_databases.append(test_app_url.database)
-
-    admin_dsn = _to_psycopg_dsn(bootstrap_url)
+    admin_dsn = _to_psycopg_dsn(config.bootstrap_url)
     with psycopg.connect(admin_dsn, autocommit=True, connect_timeout=5) as conn:
-        _ensure_role(conn, migrator_role, migrator_password)
-        _ensure_role(conn, app_role, app_password)
-        for db_name in target_databases:
-            assert db_name
-            _ensure_database(conn, db_name, migrator_role)
+        _ensure_role(conn, config.migrator_role, config.migrator_password)
+        _ensure_role(conn, config.app_role, config.app_password)
+        for db_name in config.target_databases:
+            _ensure_database(conn, db_name, config.migrator_role)
 
-    for db_name in target_databases:
-        assert db_name
-        _configure_database_privileges(bootstrap_url, db_name, migrator_role, app_role)
+    for db_name in config.target_databases:
+        _configure_database_privileges(
+            config.bootstrap_url,
+            db_name,
+            config.migrator_role,
+            config.app_role,
+        )
 
-    db_summary = ", ".join(target_databases)
-    print(f"Configured roles ({migrator_role}, {app_role}) and databases ({db_summary}).")
+    db_summary = ", ".join(config.target_databases)
+    print(
+        f"Configured roles ({config.migrator_role}, {config.app_role}) "
+        f"and databases ({db_summary})."
+    )
 
 
 if __name__ == "__main__":

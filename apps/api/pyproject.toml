@@ -1,0 +1,16 @@
+[project]
+name = "schoolsync-api"
+version = "0.1.0"
+description = "SchoolSync LMS backend API built with FastAPI, SQLAlchemy 2, and Alembic"
+requires-python = ">=3.13"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

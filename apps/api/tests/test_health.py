@@ -129,10 +129,25 @@ def test_request_size_limit_rejects_oversized_payload(test_settings: Settings) -
         assert response.headers.get("X-Content-Type-Options") == "nosniff"
 
 
-def test_database_url_normalization_and_empty_metadata() -> None:
+def test_database_url_normalization_and_registered_metadata() -> None:
+    import app.models  # noqa: F401
+
     normalized = Settings(
         database_url="postgresql://user:pass@localhost:5432/schoolsync_db",
         db_check_on_startup=False,
     )
     assert normalized.database_url.startswith("postgresql+psycopg://")
-    assert Base.metadata.tables == {}
+    expected_tables = {
+        "schools",
+        "users",
+        "student_profiles",
+        "parent_students",
+        "parent_consents",
+        "email_verification_tokens",
+        "invites",
+        "refresh_tokens",
+        "password_reset_tokens",
+        "auth_rate_limits",
+        "audit_logs",
+    }
+    assert expected_tables == set(Base.metadata.tables.keys())

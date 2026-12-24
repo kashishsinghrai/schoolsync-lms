@@ -6,12 +6,27 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 
 ## 1. Database Design (SQLAlchemy 2 + Alembic on PostgreSQL)
 
-### Global Schema Conventions
+### Global Schema Conventions and Database Privilege Separation
 - **Primary keys:** `UUID` (`postgresql.UUID(as_uuid=True)`), generated via `uuid4` / PostgreSQL `gen_random_uuid()`.
 - **Timestamps:** `TIMESTAMPTZ` stored in UTC (`created_at`, and `updated_at` on mutable tables only — omitted from append-only tables).
 - **Delete safety:** Foreign keys default to `ON DELETE RESTRICT` on governance, user, consent, and audit tables.
-- **Composite Foreign Keys for Tenant Integrity:** Tenant-owned parent tables (`users`, `student_profiles`, `parent_students`, and planned `classes`, `sections`) declare `UNIQUE (school_id, id)` so child and relationship tables enforce composite FKs `(school_id, *_id)`. PostgreSQL itself rejects cross-school foreign key links.
-- **Database-Level Immutability Triggers:** A shared PostgreSQL trigger function `prevent_append_only_mutation()` blocks all `UPDATE` and `DELETE` statements on `audit_logs` and `parent_consents`.
+- **Composite Foreign Keys for Tenant Integrity:** Tenant-owned parent tables (`users`, `student_profiles`, `parent_students`, and planned `classes`, `sections`) declare `UNIQUE (school_id, id)` so child and relationship tables enforce composite FKs `(school_id, *_id)`. PostgreSQL rejects cross-school foreign key links at the storage layer.
+- **Database-Level Immutability Triggers (Including `TRUNCATE`):**
+  ```sql
+  CREATE OR REPLACE FUNCTION prevent_append_only_mutation()
+  RETURNS trigger AS $$
+  BEGIN
+    RAISE EXCEPTION '% is append-only; % is not allowed', TG_TABLE_NAME, TG_OP;
+  END;
+  $$ LANGUAGE plpgsql;
+  ```
+  Applied to both **`audit_logs`** and **`parent_consents`** via:
+  - `BEFORE UPDATE OR DELETE ... FOR EACH ROW EXECUTE FUNCTION prevent_append_only_mutation()`
+  - `BEFORE TRUNCATE ... FOR EACH STATEMENT EXECUTE FUNCTION prevent_append_only_mutation()`
+- **Non-Owner Runtime Database User (`schoolsync_app` vs `schoolsync_migrator`):**
+  - `schoolsync_migrator` owns all tables and triggers and runs `alembic upgrade head`.
+  - `schoolsync_app` (used by FastAPI at runtime via `DATABASE_URL`) is **NOT** a superuser and **does NOT own any table**, so it cannot run `DROP TRIGGER`, `ALTER TABLE ... DISABLE TRIGGER`, `DROP TABLE`, or `TRUNCATE`.
+  - `schoolsync_app` receives `SELECT, INSERT, UPDATE, DELETE` on normal operational tables, and strictly **`SELECT, INSERT` only** on `audit_logs` and `parent_consents`.
 
 ### Table Specifications
 
@@ -20,18 +35,22 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK` | School identifier |
 | `name` | `VARCHAR(200)` | `NOT NULL` | Display name |
-| `code` | `VARCHAR(32)` | `NOT NULL`, `UNIQUE` (`uq_schools_code`, uppercase normalized) | Short tenant login/card prefix (e.g. `SUNRISE`) |
+| `code` | `VARCHAR(32)` | `NOT NULL` (uppercase normalized) | Short tenant login/card prefix (e.g. `SUNRISE`) |
 | `board` | `VARCHAR(64)` | `NULL` | Optional board (CBSE, ICSE, State) |
 | `city` | `VARCHAR(100)` | `NULL` | School city |
 | `state` | `VARCHAR(100)` | `NULL` | School state |
 | `status` | `ENUM` | `NOT NULL`, default `PENDING_APPROVAL` (`PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `SUSPENDED`) | Governance gate |
+| `verification_expires_at` | `TIMESTAMPTZ` | `NULL` (`created_at + 24h` while pending verification) | Expires unverified registrations after 24h |
 | `rejection_reason` | `TEXT` | `NULL` | Reason if rejected/suspended |
 | `identity_verified_note` | `TEXT` | `NULL` | Optional documented offline verification note by `SUPER_ADMIN` |
 | `approved_by_id` | `UUID` | `FK -> users.id`, `NULL` | `SUPER_ADMIN` who approved/rejected |
 | `approved_at` | `TIMESTAMPTZ` | `NULL` | Decision timestamp |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Created timestamp |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Updated timestamp |
-- **Indexes:** `ix_schools_status (status)`, `uq_schools_code (code)`.
+- **Partial Unique Index & Indexes:**
+  - `uq_schools_code_active`: `UNIQUE (code) WHERE status <> 'REJECTED'` *(frees school codes once rejected or expired after 24h)*.
+  - `ix_schools_status`: `(status)`.
+  - `ix_schools_verification_expiry`: `(status, verification_expires_at)`.
 
 #### 1.2 `users`
 | Column | Type | Constraints / Default | Purpose |
@@ -40,8 +59,8 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | `school_id` | `UUID` | `FK -> schools.id`, `NULL` | Tenant scope (`NULL` only for `SUPER_ADMIN`) |
 | `role` | `ENUM` | `NOT NULL` (`SUPER_ADMIN`, `SCHOOL_ADMIN`, `TEACHER`, `PARENT`, `STUDENT`) | Authorization role |
 | `full_name` | `VARCHAR(160)` | `NOT NULL` | User display name |
-| `email` | `VARCHAR(255)` | `NULL` (lowercased) | Unique per school for non-student roles; separate unique rule for `SUPER_ADMIN` |
-| `phone` | `VARCHAR(20)` | `NULL` (E.164 normalized) | Unique per school for non-student roles; separate unique rule for `SUPER_ADMIN` |
+| `email` | `VARCHAR(255)` | `NULL` (lowercased) | Unique per `(school_id, role)` for non-student roles; separate unique rule for `SUPER_ADMIN` |
+| `phone` | `VARCHAR(20)` | `NULL` (E.164 normalized) | Unique per `(school_id, role)` for non-student roles; separate unique rule for `SUPER_ADMIN` |
 | `username` | `VARCHAR(64)` | `NULL` (lowercased) | School-scoped identifier (`admission_number` for students) |
 | `password_hash` | `TEXT` | `NULL` until invite/activation accepted | Argon2id hash |
 | `token_version` | `INTEGER` | `NOT NULL`, default `1` | Incremented on password reset, assisted reset, `logout-all`, or suspension to invalidate active access JWTs immediately |
@@ -57,23 +76,22 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
   - `ck_users_login_identifier`: `email IS NOT NULL OR phone IS NOT NULL OR username IS NOT NULL`
 - **Composite Unique Key (for tenant-safe FKs):**
   - `uq_users_school_id_id`: `UNIQUE (school_id, id)`
-- **Per-School & Platform Partial Unique Indexes:**
+- **Per-School/Role & Platform Partial Unique Indexes:**
   - `uq_users_super_admin_email`: `UNIQUE (email) WHERE role = 'SUPER_ADMIN' AND email IS NOT NULL`
   - `uq_users_super_admin_phone`: `UNIQUE (phone) WHERE role = 'SUPER_ADMIN' AND phone IS NOT NULL`
-  - `uq_users_school_email`: `UNIQUE (school_id, email) WHERE school_id IS NOT NULL AND email IS NOT NULL AND role <> 'STUDENT'`
-  - `uq_users_school_phone`: `UNIQUE (school_id, phone) WHERE school_id IS NOT NULL AND phone IS NOT NULL AND role <> 'STUDENT'`
+  - `uq_users_school_role_email`: `UNIQUE (school_id, role, email) WHERE school_id IS NOT NULL AND email IS NOT NULL AND role <> 'STUDENT'`
+  - `uq_users_school_role_phone`: `UNIQUE (school_id, role, phone) WHERE school_id IS NOT NULL AND phone IS NOT NULL AND role <> 'STUDENT'`
   - `uq_users_school_username`: `UNIQUE (school_id, username) WHERE school_id IS NOT NULL AND username IS NOT NULL`
   - `ix_users_school_role`: `(school_id, role)`
-  - *Note on `STUDENT` email/phone:* Excluded from unique indexes so student accounts never fail or depend on unique phone/email (for example, siblings sharing a parent's contact or students having `NULL` email/phone).
+  - *Student exemption:* `STUDENT` rows are excluded from `email` and `phone` unique constraints so student accounts and login never depend on unique phone/email.
 
-#### 1.3 Handling One Person With Multiple Schools or Multiple Roles
+#### 1.3 Handling One Person With Two Roles or Two Schools
 1. **One person across two schools (`School A` and `School B`):**
-   - Supported natively by per-school uniqueness (`uq_users_school_email`, `uq_users_school_phone`).
-   - The person has two isolated `users` rows (`(school_id=A, email=...)` and `(school_id=B, email=...)`) with independent passwords/sessions/permissions.
-   - Login (`POST /api/v1/auth/login`) requires `school_code` (or globally unique `student_card_code`), unambiguously selecting one school account.
-2. **One person with two roles in the SAME school (e.g., a Teacher who also has a child enrolled at School A):**
-   - **Important Tradeoff Documented:** Because `users` stores one `role` per row AND `uq_users_school_email` makes `(school_id, email)` unique per school for non-students, the **same email cannot be reused for two separate accounts in the same school** under single-role `users`.
-   - **Phase 2 approach:** Staff/Parent holding a dual role in the same school uses a distinct second identifier (`email` or `username`) for their second account — OR, if single-email multi-role switching within the same school is preferred later, replace `users.role` with a `user_roles` join table (or change uniqueness to `(school_id, role, email)`). Keeping single-role `users` with `UNIQUE (school_id, email)` in Phase 2 avoids mixed-role privilege bugs and keeps JWT/RBAC rules simple.
+   - Separate isolated `users` rows (`(school_id=A, role=..., email=x)` and `(school_id=B, role=..., email=x)`).
+   - School login requires `school_code` (or globally unique `student_card_code`), so the server resolves the exact tenant row unambiguously.
+2. **One person with two roles in the SAME school (e.g., Teacher + Parent in `School A`):**
+   - Supported natively by `uq_users_school_role_email` / `uq_users_school_role_phone`: the same person can hold both a `TEACHER` row and a `PARENT` row in `School A` using the same email or phone, with separate passwords, permissions, and sessions.
+   - Because email/phone login requires **both `school_code` and `role`**, the server always verifies the exact `(school_id, role, email/phone)` match and never confuses Teacher and Parent permissions.
 
 #### 1.4 `student_profiles`
 | Column | Type | Constraints / Default | Purpose |
@@ -101,7 +119,7 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | `parent_id` | `UUID` | `NOT NULL` | Parent user |
 | `student_id` | `UUID` | `NOT NULL` | Student user |
 | `relationship_type` | `ENUM` | `NOT NULL` (`MOTHER`, `FATHER`, `GUARDIAN`) | Relationship label |
-| `status` | `ENUM` | `NOT NULL`, default `ACTIVE` (`ACTIVE`, `REVOKED`) | Ownership toggle |
+| `status` | `ENUM` | `NOT NULL`, default `ACTIVE` (`ACTIVE`, `REVOKED`) | Ownership toggle (only `ACTIVE` links count for access & consent) |
 | `verified_by_id` | `UUID` | `NULL` | `SCHOOL_ADMIN` who created/verified link |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Created timestamp |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Updated timestamp |
@@ -134,8 +152,8 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 - **Composite FKs, Trigger & Indexes:**
   - `fk_parent_consents_link`: `FOREIGN KEY (school_id, parent_id, student_id) REFERENCES parent_students (school_id, parent_id, student_id) ON DELETE RESTRICT`
   - `fk_parent_consents_recorder`: `FOREIGN KEY (school_id, recorded_by_id) REFERENCES users (school_id, id) ON DELETE RESTRICT`
-  - `ix_parent_consents_latest`: `(school_id, student_id, consent_type, created_at DESC, id DESC)` — current state is determined from the latest row (`status == 'GRANTED'`). Absence of a `GRANTED` row means consent is pending/not granted.
-  - **PostgreSQL Trigger (`trg_parent_consents_immutable`):** `BEFORE UPDATE OR DELETE` raises an exception so consent history is strictly append-only at the DB level.
+  - `ix_parent_consents_latest`: `(school_id, student_id, parent_id, consent_type, created_at DESC, id DESC)` — efficiently fetches each active parent's latest decision.
+  - **PostgreSQL Triggers:** `BEFORE UPDATE OR DELETE` (row) and `BEFORE TRUNCATE` (statement) execute `prevent_append_only_mutation()`.
 
 #### 1.7 `email_verification_tokens`
 | Column | Type | Constraints / Default | Purpose |
@@ -170,21 +188,18 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Created timestamp |
 - **Composite FKs:**
   - `fk_invites_school_inviter`: `FOREIGN KEY (school_id, invited_by_id) REFERENCES users (school_id, id) ON DELETE RESTRICT`
-  - `fk_invites_school_target`: `FOREIGN KEY (school_id, target_user_id) REFERENCES users (school_id, id) ON DELETE RESTRICT` *(uses `MATCH SIMPLE`: skipped when `target_user_id IS NULL`, enforced when set)*
+  - `fk_invites_school_target`: `FOREIGN KEY (school_id, target_user_id) REFERENCES users (school_id, id) ON DELETE RESTRICT` *(uses `MATCH SIMPLE`)*
 - **Indexes:** `ix_invites_school_status (school_id, role, accepted_at, expires_at)`, `uq_invites_token_hash (token_hash)`.
 
-#### 1.9 `refresh_tokens`
+#### 1.9 `refresh_tokens` (Hash-Only Storage)
 | Column | Type | Constraints / Default | Purpose |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK` | Session token ID |
 | `user_id` | `UUID` | `NOT NULL` | Token owner |
 | `school_id` | `UUID` | `NULL` | Tenant scope (`NULL` for `SUPER_ADMIN`) |
 | `family_id` | `UUID` | `NOT NULL` | Shared across rotations in one login session (session rate-limit key) |
-| `token_hash` | `CHAR(64)` | `NOT NULL`, `UNIQUE` | SHA-256 hex digest of opaque refresh token |
+| `token_hash` | `CHAR(64)` | `NOT NULL`, `UNIQUE` | SHA-256 hex digest of opaque refresh token (no recoverable tokens stored) |
 | `replaced_by_id` | `UUID` | `FK -> refresh_tokens.id`, `NULL` | Points to next rotated token |
-| `grace_sealed_token` | `TEXT` | `NULL` | Ephemeral AEAD (`AES-GCM`) sealed copy of replacement token valid only during `10s` grace window (`grace_expires_at`), cleared/ignored after expiry |
-| `grace_expires_at` | `TIMESTAMPTZ` | `NULL` | Expiry (`now() + 10s`) for concurrent refresh grace retry |
-| `grace_replays_used` | `SMALLINT` | `NOT NULL`, default `0` | Bounded concurrent retry counter (max `2` inside `10s` grace window) |
 | `client_platform` | `ENUM` | `NOT NULL` (`WEB`, `MOBILE`) | Originating client type |
 | `user_agent` | `VARCHAR(512)` | `NULL` | Truncated device/browser info |
 | `ip_address` | `VARCHAR(45)` | `NULL` | Request IP |
@@ -194,7 +209,7 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Issued timestamp |
 - **Composite FK & Indexes:**
   - `fk_refresh_tokens_user`: `FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
-  - `fk_refresh_tokens_school_user`: `FOREIGN KEY (school_id, user_id) REFERENCES users (school_id, id) ON DELETE CASCADE` *(enforces school match whenever `school_id IS NOT NULL` via `MATCH SIMPLE`)*
+  - `fk_refresh_tokens_school_user`: `FOREIGN KEY (school_id, user_id) REFERENCES users (school_id, id) ON DELETE CASCADE`
   - `uq_refresh_tokens_hash (token_hash)`, `ix_refresh_tokens_family (family_id)`, `ix_refresh_tokens_user_active (user_id, revoked_at, expires_at)`.
 
 #### 1.10 `password_reset_tokens`
@@ -223,8 +238,8 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK` | Rate-limit bucket ID |
 | `scope` | `ENUM` | `NOT NULL` (`IP`, `ACCOUNT`, `SESSION`) | Rate-limit dimension |
-| `bucket_key` | `CHAR(64)` | `NOT NULL` | SHA-256 hash of normalized IP, `(school_id, account_identifier)`, or `family_id` |
-| `endpoint` | `VARCHAR(64)` | `NOT NULL` | Endpoint group (`login`, `refresh`, `forgot_password`, `register_school`, `activate_student`, `verify_email`) |
+| `bucket_key` | `CHAR(64)` | `NOT NULL` | SHA-256 hash of normalized IP, `(school_id, role, identifier)`, or `family_id` |
+| `endpoint` | `VARCHAR(64)` | `NOT NULL` | Endpoint group (`login`, `refresh`, `forgot_password`, `register_school`, `activate_student`, `redeem_reset`, `verify_email`) |
 | `attempt_count` | `INTEGER` | `NOT NULL`, default `0` | Attempt counter inside current window |
 | `window_started_at` | `TIMESTAMPTZ` | `NOT NULL` | Window start timestamp |
 | `locked_until` | `TIMESTAMPTZ` | `NULL` | Temporary cooldown lockout expiry (never permanent) |
@@ -249,7 +264,7 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | `before_state` | `JSONB` | `NULL` | Redacted pre-change snapshot |
 | `after_state` | `JSONB` | `NULL` | Redacted post-change snapshot |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `now()` | Append-only timestamp (no `updated_at`) |
-- **PostgreSQL Trigger (`trg_audit_logs_immutable`):** `BEFORE UPDATE OR DELETE` raises exception so rows are immutable at DB level.
+- **PostgreSQL Triggers:** `BEFORE UPDATE OR DELETE` (row) and `BEFORE TRUNCATE` (statement) execute `prevent_append_only_mutation()`.
 - **Indexes:** `ix_audit_logs_school_time (school_id, created_at)`, `ix_audit_logs_entity (entity_type, entity_id)`, `ix_audit_logs_action_time (action, created_at)`.
 
 #### 1.13 Planned Next-Phase Attendance Tables (Preview — Built After Phase 2 Approval)
@@ -272,29 +287,35 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 | Append `ParentConsent` (`GRANTED` / `REVOKED`) | No (`403`) | Offline form record (audited) | No (`403`) | **Yes** (linked child only) | No (`403`) |
 | View `ParentConsent` history | No (`403`) | **Yes** (own school) | Latest status flag only | **Yes** (linked child only) | No (`403`) |
 | Self-service password reset (email) | **Yes** (own account) | **Yes** (own account) | **Yes** (own account) | **Yes** (own account) | **Yes** (if email set) |
-| Assisted reset for student | No (`403`) | **Yes** (own school, audited) | No (`403`) | **Yes** (actively linked child only, audited) | No (`403`) |
+| Assisted reset for activated student | No (`403`) | **Yes** (own school, audited) | No (`403`) | **Yes** (actively linked child only, audited) | No (`403`) |
 | View `AuditLog` | Platform + school audit metadata | **Yes** (own school only) | No (`403`) | No (`403`) | No (`403`) |
 | *(Phase 4 Preview)* Mark `Attendance` (`ROSTER` / `CARD_SCAN`) | No (`403`) | **Yes** (own school, audited) | **Yes** (assigned sections, audited) | No (`403`) | No (`403`) |
 | *(Phase 4 Preview)* View `Attendance` | No (`403`) | **Yes** (own school) | Assigned sections | **Linked children only** | **Self only** |
 
 ---
 
-## 3. School Registration with Admin Verification and `SUPER_ADMIN` Approval
+## 3. School Registration, 24h Verification Expiry, and `SUPER_ADMIN` Approval
 
 ```text
 1. [POST /api/v1/auth/register-school]
    -> Validate payload (school name, code, city, admin name, admin email, password)
+   -> Lazy expiry cleanup inside transaction:
+      If an existing PENDING_APPROVAL school has the same code AND email_verified_at IS NULL
+      AND verification_expires_at < now():
+        -> Transition expired row to status = REJECTED (rejection_reason = "Unverified after 24h")
+        -> Insert AuditLog (action = SCHOOL_REGISTRATION_EXPIRED)
+        -> Code is now free under uq_schools_code_active (WHERE status <> 'REJECTED')
    -> Single DB transaction:
-      a. Insert School (status = PENDING_APPROVAL)
-      b. Insert User (role = SCHOOL_ADMIN, school_id = school.id, email_verified_at = NULL, activated_at = now)
+      a. Insert School (status = PENDING_APPROVAL, verification_expires_at = now() + 24h)
+      b. Insert User (role = SCHOOL_ADMIN, school_id = school.id, email_verified_at = NULL, activated_at = now())
       c. Insert EmailVerificationToken (SHA-256 hash, 24h TTL, max_attempts = 5)
       d. Insert AuditLog (action = SCHOOL_REGISTERED)
    -> Send verification email via EmailAdapter (never return/log raw token in production)
    -> Return 201 Created { school_id, status: "PENDING_APPROVAL", verification_required: true }
 
 2. [POST /api/v1/auth/verify-email]
-   -> Validate token hash, expiry, attempt_count < 5
-   -> Set admin user.email_verified_at = now(), verified_at = now()
+   -> Validate token hash, attempt_count < 5, expires_at > now(), school.verification_expires_at > now()
+   -> Set admin user.email_verified_at = now(), verified_at = now(), school.verification_expires_at = NULL
    -> Insert AuditLog (action = ADMIN_EMAIL_VERIFIED)
 
 3. [SUPER_ADMIN Review — Metadata & Aggregate Counts Only]
@@ -308,7 +329,7 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
       -> Update status = APPROVED, approved_by_id, approved_at
       -> Insert AuditLog (action = SCHOOL_APPROVED)
    -> POST /api/v1/platform/schools/{school_id}/reject (requires non-empty reason)
-      -> Update status = REJECTED, rejection_reason, approved_by_id, approved_at
+      -> Update status = REJECTED, rejection_reason, approved_by_id, approved_at (frees school.code)
       -> Insert AuditLog (action = SCHOOL_REJECTED)
    -> POST /api/v1/platform/schools/{school_id}/suspend
       -> Update status = SUSPENDED, increment token_version on school users, revoke active refresh tokens
@@ -334,65 +355,85 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 - **Card Code (`student_card_code`):** `<SCHOOL_CODE>-<8-char-CSPRNG>` using unambiguous uppercase alphabet (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ`), globally unique across all schools, never sequential. Strictly an identifier; always requires a password to log in.
 - **Short Typeable Codes (Student Activation & Assisted Password Reset):**
   - `8` uppercase unambiguous characters (`XXXX-XXXX` display, normalized uppercase without hyphens on verify, ~40 bits entropy).
-  - Stored in `invites.token_hash` / `password_reset_tokens.token_hash` as **`HMAC-SHA256(CODE_HASH_SECRET, f"{user_id}:{normalized_code}")`** so leaked hashes cannot be dictionary-attacked offline.
+  - Stored in `invites.token_hash` / `password_reset_tokens.token_hash` as **`HMAC-SHA256(CODE_HASH_SECRET, f"{user_id}:{normalized_code}")`**.
   - **Attempt limit:** `attempt_count` increments atomically (`SELECT ... FOR UPDATE`) on every wrong guess. At `5` failed attempts (`attempt_count >= max_attempts`), the code is marked revoked (`revoked_at = now()` -> `403 CODE_LOCKED_MAX_ATTEMPTS`).
   - **Expiry:** `7 days` for student activation slip, `2 hours` for assisted reset code.
   - **Single-use:** Marked `accepted_at` / `used_at` inside transaction on success.
 
 ### Role Onboarding Summary
-- **`SCHOOL_ADMIN` / `TEACHER` / `PARENT` / contact-enabled `STUDENT`:** Invited via `POST /api/v1/school/invites` with `(school_id, email/phone)` uniqueness (`STUDENT` exempt from email/phone uniqueness); 32-byte random URL token stored as SHA-256 hash (`48h` expiry, `5` max attempts) sent via `EmailAdapter`.
+- **`SCHOOL_ADMIN` / `TEACHER` / `PARENT` / contact-enabled `STUDENT`:** Invited via `POST /api/v1/school/invites` with `(school_id, role, email/phone)` (`STUDENT` exempt from email/phone uniqueness); 32-byte random URL token stored as SHA-256 hash (`48h` expiry, `5` max attempts) sent via `EmailAdapter`.
 - **Contact-less `STUDENT`:** Created by `SCHOOL_ADMIN` with `email = NULL`, `phone = NULL`, `username = admission_number`, random `student_card_code`, and a short `8`-char activation code (`invites.target_user_id = student.id`).
-- **Activation Gate:** Student activation (`accept-invite` / `activate-student`) requires latest `ParentConsent` (`DATA_PROCESSING`) == `GRANTED` (`403 CONSENT_REQUIRED` otherwise).
+- **Activation Gate:** Student activation (`accept-invite` / `activate-student`) checks **multi-parent `DATA_PROCESSING` consent** (`403 CONSENT_REQUIRED` if missing or any active parent revoked).
 
 ---
 
-## 6. Login, Concurrent Refresh Grace, Token Version, Logout, and Rate Limiting
+## 6. Login, Concurrent Refresh (`409` Grace), Token Version, Logout, and Password Reset
 
 ### Cryptography & Token Policy
 - **Password hashing:** Argon2id (`pwdlib[argon2]` / `argon2-cffi`).
 - **Access token (JWT):** Signed (`HS256`, `15` min TTL) carrying `sub`, `sid`, `role`, **`tv` (`user.token_version`)**, `type: "access"`, `jti`, `iat`, `exp`.
   - Every authenticated endpoint compares `jwt["tv"] == user.token_version` (from DB). Any password reset, assisted reset, `logout-all`, or school suspension increments `user.token_version`, **invalidating all outstanding access JWTs immediately**.
-- **Refresh token:** `secrets.token_urlsafe(32)`, stored SHA-256 hashed in `refresh_tokens` (`14d` web / `30d` mobile).
+- **Refresh token:** `secrets.token_urlsafe(32)`, stored strictly as `SHA-256(token)` in `refresh_tokens` (`14d` web / `30d` mobile). Zero plaintext or encrypted refresh tokens are ever persisted.
+
+### Login Endpoint Contracts
+- **School Login (`POST /api/v1/auth/login`):**
+  - Accepts one of two forms:
+    1. **Email or Phone login (`SCHOOL_ADMIN`, `TEACHER`, `PARENT`):** `{ school_code, role, identifier_type: "email" | "phone", identifier, password }` — `role` is **required**, cannot be `SUPER_ADMIN` or `STUDENT`, and server queries `(school_id, role, email/phone)` and verifies Argon2id password.
+    2. **Student login (`STUDENT`):** `{ school_code, admission_number, password }` OR `{ student_card_code, password }` — never depends on unique email or phone.
+- **Platform Admin Login (`POST /api/v1/platform/auth/login`):**
+  - Accepts `{ email, password }` for `SUPER_ADMIN` (`school_id IS NULL`) without `school_code`.
 
 ### Strict Browser `Origin` Rule (Never Return Refresh Token in JSON to Browsers)
-- On `POST /api/v1/auth/login` and `POST /api/v1/auth/refresh`:
+- On `POST /api/v1/auth/login`, `POST /api/v1/platform/auth/login`, and `POST /api/v1/auth/refresh`:
   - **If HTTP `Origin` header is present:**
     1. Validate `Origin` is in `settings.cors_origins` (`403 CORS_ORIGIN_NOT_ALLOWED` otherwise).
-    2. **NEVER include `refresh_token` in the JSON response body** (even if `X-Client-Platform: mobile` or body flag is supplied — reject conflicting mobile headers with `400` or enforce cookie-only).
+    2. **NEVER include `refresh_token` in the JSON response body** (even if `X-Client-Platform: mobile` or mobile body flag is sent — reject conflicting mobile headers with `400 INVALID_CLIENT_PLATFORM`).
     3. Set refresh token strictly via `Set-Cookie: schoolsync_refresh=...; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Secure (prod)`.
     4. React Web stores `access_token` in memory only (never `localStorage`).
   - **Only when HTTP `Origin` header is ABSENT and `X-Client-Platform: mobile`:**
     1. Return `{ access_token, refresh_token, expires_in, user, school }` in JSON for Flutter `flutter_secure_storage`.
 
-### Safe Concurrent Refresh (Single-Flight + `10s` Grace Window)
-1. **Client Single-Flight:** Both React (`apps/web`) and Flutter (`apps/mobile`) hold a shared in-flight refresh promise/mutex so parallel `401` responses trigger only **one** `/refresh` network request.
-2. **Server Short Grace Window (`10` seconds):**
+### Concurrent Refresh Algorithm (`10s` `409` Grace Without Family Revocation + Client Single-Flight)
+1. **Client Single-Flight:** Both React (`apps/web`) and Flutter (`apps/mobile`) wrap refresh calls in a shared in-flight promise/mutex so concurrent `401` responses trigger only one `/refresh` call.
+2. **Server Rotation & `10s` Grace Window:**
    - Lock `refresh_tokens` row `T1` (`SELECT ... FOR UPDATE`).
-   - If `T1.revoked_at IS NULL` and not expired:
-     - Generate new `T2` in same `family_id`, seal `T2` temporarily into `T1.grace_sealed_token` (`AES-GCM` using `REFRESH_GRACE_KEY`, `grace_expires_at = now() + 10s`), revoke `T1` (`revoked_reason = 'ROTATED'`), issue `T2` + new access JWT (`tv = user.token_version`).
+   - If `T1.revoked_at IS NULL` and `T1.expires_at > now()`:
+     - Create `T2` in same `family_id`, set `T1.revoked_at = now()`, `T1.revoked_reason = 'ROTATED'`, `T1.replaced_by_id = T2.id`, commit, and return `T2` + new access JWT.
    - If `T1.revoked_at IS NOT NULL`:
-     - **Within grace window (`T1.revoked_reason == 'ROTATED'` AND `now() <= T1.grace_expires_at` AND `T1.grace_replays_used < 2` AND `T2` still unrevoked):**
-       - Increment `T1.grace_replays_used += 1` (clear `grace_sealed_token` once max replays or expiry reached), decrypt `T2` from `grace_sealed_token`, and return **the same `T2`** + a fresh access token! *(Idempotent response ensures concurrent Request 1 and Request 2 never race out of sync on Flutter or Web.)*
-     - **Outside grace window OR `revoked_reason != 'ROTATED'` OR `T2` already revoked (Replay Theft):**
-       - Revoke **all** active tokens in `family_id` (`revoked_reason = 'REUSE_DETECTED'`), insert `AuditLog (TOKEN_REUSE_DETECTED)`, commit, and return `401 TOKEN_REUSE_DETECTED`.
-   - Scheduled/opportunistic cleanup nulls out expired `grace_sealed_token` values after `10s`.
+     - **Within `10s` grace window (`T1.revoked_reason == 'ROTATED'` AND `(now() - T1.revoked_at) <= 10s`):**
+       - Do **NOT** revoke `family_id`.
+       - Return **`409 Conflict`** (`code: "REFRESH_CONCURRENT_RETRY"`, message: `"Token already rotated; retry with the latest token"`).
+       - Clients treat `409` as a signal to wait for their single-flight refresh or retry once with the updated cookie/`flutter_secure_storage` token.
+     - **Outside `10s` grace window OR `T1.revoked_reason != 'ROTATED'`:**
+       - Treat as theft replay: revoke **all** active tokens in `family_id` (`revoked_reason = 'REUSE_DETECTED'`), insert `AuditLog (TOKEN_REUSE_DETECTED)`, commit, and return `401 TOKEN_REUSE_DETECTED`.
 
 ### School-Friendly Rate Limiting (`DatabaseRateLimiter`)
 Behind a swappable `RateLimiter` protocol (`DatabaseRateLimiter` in Phase 2 -> `RedisRateLimiter` in Phase 7):
-- **Login (`POST /api/v1/auth/login`):**
+- **Login (`POST /api/v1/auth/login`, `/platform/auth/login`):**
   - **Per-account failed login (`scope = ACCOUNT`):** Only **failed** login attempts increment `attempt_count`; successful login clears it. `5` failed attempts within `15m` -> `15m` temporary lockout (`429 TOO_MANY_REQUESTS` + `Retry-After`).
-  - **Per-IP campus safety ceiling (`scope = IP`):** High ceiling (`200` failed attempts / `15m` per IP) so shared school NAT/Wi-Fi labs are not blocked by normal morning login spikes.
+  - **Per-IP campus safety ceiling (`scope = IP`):** High ceiling (`200` failed attempts / `15m` per IP) so shared school NAT/Wi-Fi networks are not locked out during normal school start hours.
 - **Refresh (`POST /api/v1/auth/refresh`):**
-  - Rate-limited **per session (`scope = SESSION`, keyed by `family_id`)**, **NOT per IP** (e.g., max `12` refreshes / `1m` per session), so hundreds of users behind one school router refresh smoothly.
-- **Forgot password / Register school / Verify email / Activate student:**
+  - Rate-limited **per session (`scope = SESSION`, keyed by `family_id`)**, **NOT per IP** (e.g., max `12` refreshes / `1m` per session).
+- **Other auth endpoints (`forgot-password`, `register-school`, `verify-email`, `activate-student`, `redeem-assisted-reset`):**
   - Account/token attempt limits + high campus-safe IP ceiling (`30` / `15m`), temporary cooldown lockouts only (never permanent lockouts).
 
-### Logout and Password Reset (Self-Service & Assisted)
+### Logout and Password Reset (Self-Service & Assisted Student Redemption)
 - `POST /api/v1/auth/logout`: Revokes current token family (`LOGOUT`); clears cookie when `Origin` present.
-- `POST /api/v1/auth/logout-all`: Revokes all user refresh tokens (`LOGOUT_ALL`) **and increments `users.token_version += 1`**.
-- `POST /api/v1/auth/forgot-password` & `/reset-password`: Self-service reset via `EmailAdapter` (`30m` token, `5` attempts, anti-enumeration `200`, increments `token_version`, revokes all refresh tokens, writes `AuditLog`).
-- **Assisted Student Reset:**
-  - `SCHOOL_ADMIN` (`POST /api/v1/school/students/{student_id}/reset-password`) and actively linked `PARENT` (`POST /api/v1/parent/children/{student_id}/reset-password`) issue a short `8`-char HMAC-hashed reset code (`2h` TTL, `5` attempts), **immediately increment student `token_version += 1`**, **immediately revoke all active student refresh tokens**, and record `AuditLog (ASSISTED_RESET_ISSUED)` in the same transaction.
+- `POST /api/v1/auth/logout-all`: Revokes all user refresh tokens (`LOGOUT_ALL`) and increments `users.token_version += 1`.
+- **Self-Service Reset (`POST /api/v1/auth/forgot-password` & `/reset-password`):**
+  - `forgot-password` accepts `{ school_code, role, email }`, always returns generic `200`, sends 32-byte single-use token (`30m` TTL) via `EmailAdapter`.
+  - `reset-password` validates token hash, sets Argon2id password, increments `token_version += 1`, revokes all active refresh tokens, and appends `AuditLog (PASSWORD_RESET)`.
+- **Assisted Student Reset (Activated Students Only):**
+  - **Issue:**
+    - `SCHOOL_ADMIN`: `POST /api/v1/school/students/{student_id}/reset-password`
+    - Actively linked `PARENT`: `POST /api/v1/parent/children/{student_id}/reset-password`
+    - **Precondition:** Verify `student.role == 'STUDENT'`, `student.is_active == True`, and **`student.activated_at IS NOT NULL`** (`409 STUDENT_NOT_ACTIVATED` otherwise — never bypasses activation consent!).
+    - **Effect on issue:** Supersede prior unused reset codes for that student, insert `password_reset_tokens` (`8`-char HMAC-hashed code, `2h` TTL, `max_attempts = 5`, `ADMIN_ASSISTED` or `PARENT_ASSISTED`), **immediately increment `student.token_version += 1`**, **immediately revoke all active student refresh tokens (`ASSISTED_RESET`)**, and write `AuditLog (ASSISTED_RESET_ISSUED)` in the same transaction.
+  - **Redeem (`POST /api/v1/auth/redeem-assisted-reset`):**
+    - Accepts `{ school_code, admission_number, reset_code, new_password }` OR `{ student_card_code, reset_code, new_password }`.
+    - Verifies `student.activated_at IS NOT NULL`, checks active `password_reset_tokens` row (`used_at IS NULL`, `revoked_at IS NULL`, `expires_at > now()`, `attempt_count < max_attempts`).
+    - On wrong `reset_code`: atomically increments `attempt_count += 1` (if `>= 5`, sets `revoked_at = now()`, returns `403 CODE_LOCKED_MAX_ATTEMPTS`), records `ASSISTED_RESET_FAILED` in `AuditLog`.
+    - On valid `reset_code`: hashes `new_password` (Argon2id), sets `must_change_password = False`, sets `used_at = now()`, increments `student.token_version += 1`, revokes any refresh tokens, and records `AuditLog (ASSISTED_RESET_REDEEMED)` in one transaction.
 
 ---
 
@@ -404,30 +445,44 @@ Behind a swappable `RateLimiter` protocol (`DatabaseRateLimiter` in Phase 2 -> `
 
 ---
 
-## 8. School Isolation, Append-Only Consent & Database Audit Enforcement
+## 8. Multi-Parent Consent Evaluation, Legal Flag, and DB Immutability
 
-- **Composite FKs + Dependency Chain:** Every protected query scopes by server-verified `current_user.school_id`; parent endpoints verify `ACTIVE` `ParentStudent` in `school_id`; cross-school or unlinked-child IDs return `404 Not Found`; `SUPER_ADMIN` receives `403` on school PII routes.
-- **Append-Only `parent_consents` & `audit_logs`:** PostgreSQL `BEFORE UPDATE OR DELETE` trigger prevents tampering or deletion at the DB layer.
-- **Consent Enforcement & Legal Review Flag:** Missing latest `GRANTED` consent blocks student activation and `CARD_SCAN` attendance (`403 CONSENT_REQUIRED`), while allowing manual `ROSTER` attendance tagged `"consent_pending"`. Flagged as **requiring legal compliance review before onboarding real schools or real student data**.
+### Multi-Parent Consent Evaluation Rule
+For a given `(school_id, student_id, consent_type)`:
+1. Query `parent_students` for all `parent_id`s where `school_id == student.school_id AND student_id == student_id AND status == 'ACTIVE'`.
+2. If zero active linked parents exist -> **Not consented (`403 CONSENT_REQUIRED`)**.
+3. For **each** active `parent_id`, fetch their **latest** row in `parent_consents` (`ORDER BY created_at DESC, id DESC LIMIT 1`).
+4. **Decision check:**
+   - If **any** active linked parent's latest row has `status == 'REVOKED'` -> **BLOCKED (`403 CONSENT_REQUIRED`)**.
+   - Otherwise, require **at least one** active linked parent's latest row has `status == 'GRANTED'`.
+- **Checkpoints:**
+  - Student activation (`activate-student` / student `accept-invite`): Requires `DATA_PROCESSING` satisfied.
+  - Card-scan attendance (`CARD_SCAN`, Phase 4): Requires **both** `DATA_PROCESSING` and `ATTENDANCE_CARD` satisfied.
+  - Manual roster attendance (`ROSTER`, Phase 4): Allowed when missing or revoked, tagged `CONSENT_PENDING` (`"consent_pending"`).
+- **Legal Review Flag:** Allowing manual roster attendance prior to parental consent and the multi-parent revocation precedence rule must undergo formal legal compliance review before onboarding real schools or real student data.
 
 ---
 
-## 9. Security Tests Inside Every Feature PR (Small PR Split Plan)
+## 9. Security Impact, Per-PR Security Tests, and Build Split
 
-Security tests ship **in the same PR** as every feature — never deferred to the end:
+### Security Impact Summary
+- **Controls:** Argon2id hashing, SHA-256 / HMAC-SHA256 one-way token storage (zero recoverable refresh tokens), composite `school_id` foreign keys, PostgreSQL triggers blocking `UPDATE`/`DELETE`/`TRUNCATE` on `audit_logs` and `parent_consents`, non-owner runtime DB role (`schoolsync_app`), `token_version` immediate JWT invalidation, browser `Origin` refresh-JSON block, `409` concurrent refresh grace without family kill, school-NAT-safe rate limiting (`429`), `24h` unverified school expiry releasing codes, and multi-parent consent evaluation.
+- **Remaining risks:** Allowing manual roster attendance before consent requires legal review before real data; physical activation/reset slips depend on school handover controls; multi-worker Redis rate limiting waits until Phase 7.
+
+### Small PR Split Plan (With Security Tests in Every PR)
 
 1. **PR 2A (`feature/auth-db-schema`):**
-   - **Code:** All Phase 2 SQLAlchemy 2 models (`schools`, `users`, `student_profiles`, `parent_students`, `parent_consents`, `email_verification_tokens`, `invites`, `refresh_tokens`, `password_reset_tokens`, `auth_rate_limits`, `audit_logs`), initial Alembic migration with composite FKs, partial unique indexes, and PostgreSQL immutability triggers (`audit_logs`, `parent_consents`), plus `AuditLog` helper.
-   - **Security Tests in PR 2A:** Verify PostgreSQL rejects cross-school composite FKs (`ParentStudent`, `StudentProfile`, `ParentConsent`), rejects duplicate `(school_id, email)` on non-students while allowing two schools to share an email and allowing two students to share or omit phone/email, and verifies PostgreSQL triggers block `UPDATE`/`DELETE` on `audit_logs` and `parent_consents`.
+   - **Code:** SQLAlchemy 2 models (`schools`, `users`, `student_profiles`, `parent_students`, `parent_consents`, `email_verification_tokens`, `invites`, `refresh_tokens`, `password_reset_tokens`, `auth_rate_limits`, `audit_logs`), Alembic migration with composite FKs, partial unique indexes (`uq_schools_code_active`, `uq_users_school_role_email/phone`), PostgreSQL `UPDATE`/`DELETE`/`TRUNCATE` immutability triggers, non-owner runtime DB role setup script/migrations (`schoolsync_app` vs `schoolsync_migrator`), and `AuditLog` helper.
+   - **Security Tests in PR 2A:** PostgreSQL rejects cross-school composite FKs; allows same email across two schools and across two roles (`TEACHER` + `PARENT`) in the same school while rejecting duplicate `(school_id, role, email)`; allows non-unique/null student email/phone; allows reusing a `REJECTED` school's `code`; verifies `schoolsync_app` cannot `UPDATE`, `DELETE`, `TRUNCATE`, or `DISABLE TRIGGER` on `audit_logs` and `parent_consents`.
 2. **PR 2B (`feature/super-admin-approval`):**
-   - **Code:** Argon2id helper, `bootstrap-super-admin` CLI, `EmailAdapter` + production safety guard, `register-school`, `verify-email`, `SUPER_ADMIN` metadata-only review endpoints (`/platform/schools`, `/approve`, `/reject`, `/suspend`).
-   - **Security Tests in PR 2B:** Unverified school admin cannot be approved (`400`), unapproved/rejected/suspended school login blocked (`403`), non-`SUPER_ADMIN` blocked from platform routes (`403`), `SUPER_ADMIN` blocked from school PII routes (`403`), `APP_ENV=production` refuses `dev`/`test` email adapter, no verification tokens leaked in responses/logs, `AuditLog` entries verified.
+   - **Code:** Argon2id helper, `bootstrap-super-admin` CLI, `EmailAdapter` + production guard, `register-school`, `verify-email`, `24h` expiry enforcement, `SUPER_ADMIN` metadata-only review (`/platform/schools`, `/approve`, `/reject`, `/suspend`).
+   - **Security Tests in PR 2B:** Unverified admin cannot be approved (`400`); expired `24h` unverified registration fails verification and frees `code`; unapproved/rejected/suspended school login blocked (`403`); non-`SUPER_ADMIN` blocked from platform routes (`403`); `SUPER_ADMIN` blocked from school PII routes (`403`); `APP_ENV=production` refuses `dev`/`test` email adapters; zero raw tokens in responses/logs; `AuditLog` rows verified.
 3. **PR 2C (`feature/auth-tokens-login`):**
-   - **Code:** `RateLimiter` interface + `DatabaseRateLimiter`, `token_version` JWT claims, `/login` (`school_code` / `student_card_code` + password), browser `Origin` JSON-refresh block, `/refresh` (`10s` AEAD grace window + replay detection), `/logout`, `/logout-all`, `/me`.
-   - **Security Tests in PR 2C:** Role spoofing blocked (`403`), card-code-only login rejected, browser `Origin` never gets `refresh_token` in JSON even with `X-Client-Platform: mobile`, concurrent refresh within `10s` succeeds idempotently while post-grace replay triggers `TOKEN_REUSE_DETECTED`, `logout-all` immediately invalidates existing access JWTs via `token_version`, failed login locks account temporarily (`5` fails) without locking shared school IP on normal traffic, refresh rate limits per session rather than per IP.
+   - **Code:** `RateLimiter` interface + `DatabaseRateLimiter`, `token_version` JWT claims, `/login` (email/phone requiring `school_code` + `role`, student `admission_number`/`card_code` + password), `/platform/auth/login`, browser `Origin` JSON-refresh block, `/refresh` (`10s` `409` grace + post-`10s` theft family revocation), `/logout`, `/logout-all`, `/me`.
+   - **Security Tests in PR 2C:** Email/phone login without matching `role` rejected (`401`/`403`); card code without password rejected; browser `Origin` never gets `refresh_token` in JSON even with `X-Client-Platform: mobile`; `10s` grace reuse returns `409` without killing family while post-`10s` replay revokes family (`401 TOKEN_REUSE_DETECTED`); `logout-all` immediately invalidates active access JWTs via `token_version`; failed login triggers `429` per account without blocking shared school IP on normal traffic; refresh throttles per session (`family_id`), not per IP.
 4. **PR 2D (`feature/onboarding-password-reset`):**
-   - **Code:** `SCHOOL_ADMIN` invites, contact-less student creation with CSPRNG `student_card_code`, HMAC-hashed `8`-char activation & assisted reset codes (`max_attempts=5`), self-service & `SCHOOL_ADMIN`/`PARENT` assisted password resets.
-   - **Security Tests in PR 2D:** Activation blocked without `GRANTED` `ParentConsent` (`403 CONSENT_REQUIRED`), `5` wrong activation/reset guesses permanently burn code (`403`), unlinked or `REVOKED` parent assisted reset returns `404`, assisted & self password reset immediately revoke all student refresh tokens and invalidate active access JWTs via `token_version` + record `AuditLog`, generated card codes are non-sequential.
+   - **Code:** School Admin invites, contact-less student creation with random `student_card_code` + HMAC-hashed `8`-char activation code (`max_attempts=5`), self-service reset (`/forgot-password`, `/reset-password`), `SCHOOL_ADMIN` & linked `PARENT` assisted student reset + **`POST /api/v1/auth/redeem-assisted-reset`**.
+   - **Security Tests in PR 2D:** Activation blocked without `DATA_PROCESSING` consent (`403`); assisted reset blocked (`409 STUDENT_NOT_ACTIVATED`) on unactivated students; `5` wrong activation/reset guesses permanently burn code (`403`); unlinked or `REVOKED` parent assisted reset returns `404`; issuing or redeeming assisted reset immediately revokes student refresh sessions and invalidates active access JWTs via `token_version` + logs `AuditLog`; card codes verified non-sequential.
 5. **PR 2E (`feature/parent-consent-audit`):**
-   - **Code:** `ParentStudent` linking endpoints, append-only `ParentConsent` endpoints (`POST`/`GET`), `AuditLog` query endpoint (`SCHOOL_ADMIN` own school, `SUPER_ADMIN` metadata).
-   - **Security Tests in PR 2E:** Cross-school IDOR matrix (`404`), cross-child parent IDOR (`404`), revoking `ParentConsent` inserts new `REVOKED` row (history preserved) and immediately blocks subsequent student activation / card flow, full end-to-end security regression suite, `ruff check .`, `pip-audit`, `CHANGELOG.md`.
+   - **Code:** `ParentStudent` linking endpoints, append-only `ParentConsent` endpoints (`POST`/`GET`), `AuditLog` read endpoint (`SCHOOL_ADMIN` own school, `SUPER_ADMIN` metadata).
+   - **Security Tests in PR 2E:** Cross-school IDOR matrix (`404`); cross-child parent IDOR (`404`); two-parent consent tests (parent 1 `GRANTED` + parent 2 `REVOKED` blocks activation/card-check, `REVOKED` parent link ignored); verifying `parent_consents` keeps full append-only history; `ruff check .`, `pytest`, `pip-audit`, and `CHANGELOG.md`.

@@ -1,7 +1,9 @@
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -18,12 +20,14 @@ class AppError(Exception):
         code: str,
         message: str,
         details: Any = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers or {}
 
 
 def build_error_payload(
@@ -50,9 +54,14 @@ def _error_response(
     code: str,
     message: str,
     details: Any = None,
+    extra_headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None)
-    headers = {"X-Request-Id": request_id} if request_id else {}
+    headers: dict[str, str] = {}
+    if request_id:
+        headers["X-Request-Id"] = request_id
+    if extra_headers:
+        headers.update(extra_headers)
     return JSONResponse(
         status_code=status_code,
         content=build_error_payload(request_id, code, message, details),
@@ -60,12 +69,41 @@ def _error_response(
     )
 
 
+def _sanitize_validation_errors(raw_errors: Sequence[Any]) -> list[dict[str, Any]]:
+    """Redact sensitive submitted values (passwords/tokens) from 422 validation payloads."""
+    sanitized: list[dict[str, Any]] = []
+    for err in raw_errors:
+        item = dict(err)
+        loc_parts = [str(part).lower() for part in item.get("loc", ())]
+        if any(
+            marker in part
+            for part in loc_parts
+            for marker in ("password", "token", "secret")
+        ):
+            if "input" in item:
+                item["input"] = "[REDACTED]"
+            if "ctx" in item and isinstance(item["ctx"], dict):
+                item["ctx"] = {
+                    k: (str(v) if not isinstance(v, str) else v)
+                    for k, v in item["ctx"].items()
+                }
+        sanitized.append(item)
+    return list(jsonable_encoder(sanitized))
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register centralized HTTP, validation, domain, and fallback error handlers."""
 
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
-        return _error_response(request, exc.status_code, exc.code, exc.message, exc.details)
+        return _error_response(
+            request,
+            exc.status_code,
+            exc.code,
+            exc.message,
+            exc.details,
+            extra_headers=exc.headers,
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(
@@ -93,7 +131,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "VALIDATION_ERROR",
             "Request validation failed",
-            exc.errors(),
+            _sanitize_validation_errors(exc.errors()),
         )
 
     @app.exception_handler(Exception)

@@ -20,6 +20,8 @@ if not os.environ.get("DATABASE_URL") and not ENV_FILE.exists():
     os.environ["DATABASE_URL"] = (
         "postgresql+psycopg://unit_placeholder:not_a_real_secret@localhost:5432/unit_placeholder"
     )
+if not os.environ.get("JWT_SECRET_KEY") and not ENV_FILE.exists():
+    os.environ["JWT_SECRET_KEY"] = secrets.token_urlsafe(48)
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402

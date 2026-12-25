@@ -27,6 +27,8 @@ logger = logging.getLogger("schoolsync.api")
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Run startup verification and cleanly release resources on SIGINT/SIGTERM."""
     app_settings: Settings = app.state.settings
+    app_settings.enforce_production_guards()
+    app_settings.validate_jwt_secret()
     if app_settings.db_check_on_startup:
         verify_db_connection()
         logger.info("Database connection verified on startup")
@@ -54,6 +56,7 @@ def create_app(
     """Create and configure the FastAPI application instance with startup security guards."""
     resolved_settings = app_settings or settings
     resolved_settings.enforce_production_guards()
+    resolved_settings.validate_jwt_secret()
 
     resolved_email_adapter = email_adapter or build_email_adapter(resolved_settings)
     if resolved_settings.app_env == "production" and not isinstance(

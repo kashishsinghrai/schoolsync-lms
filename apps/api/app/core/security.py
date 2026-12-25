@@ -91,12 +91,7 @@ def generate_verification_token() -> tuple[str, str]:
 
 def _require_jwt_secret(app_settings: Settings) -> str:
     """Validate that a real, sufficiently long JWT secret key is configured."""
-    secret = app_settings.jwt_secret_key
-    if not secret or secret.startswith("CHANGE_ME") or len(secret.encode("utf-8")) < 32:
-        raise RuntimeError(
-            "JWT_SECRET_KEY must be set to a random secret of at least 32 bytes."
-        )
-    return secret
+    return app_settings.validate_jwt_secret()
 
 
 def create_access_token(

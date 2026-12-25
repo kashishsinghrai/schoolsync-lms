@@ -160,5 +160,12 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "password_reset_tokens",
         "auth_rate_limits",
         "audit_logs",
+        "academic_years",
+        "classes",
+        "sections",
+        "student_enrolments",
+        "teacher_section_assignments",
+        "attendance_sessions",
+        "attendance_records",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

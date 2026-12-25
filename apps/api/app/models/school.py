@@ -34,6 +34,13 @@ class School(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     board: Mapped[str | None] = mapped_column(String(64), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     state: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Validated IANA zone so daily future-date and teacher edit cutoffs use local school time.
+    timezone: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="Asia/Kolkata",
+        server_default=text("'Asia/Kolkata'"),
+    )
     status: Mapped[SchoolStatus] = mapped_column(
         pg_enum(SchoolStatus, "school_status"),
         nullable=False,

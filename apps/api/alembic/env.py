@@ -1,3 +1,9 @@
+"""Alembic environment configured to run schema migrations as the table-owner role.
+
+Connects via MIGRATION_DATABASE_URL (or SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL when
+`-x db=test` is passed) so the non-owner runtime role never owns tables or triggers.
+"""
+
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool

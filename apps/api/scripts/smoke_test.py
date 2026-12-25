@@ -144,6 +144,7 @@ def _digits8() -> str:
 
 
 def _assert_step(condition: bool, label: str, detail: str = "") -> None:
+    """Raise SmokeTestError when an assertion fails or print a pass line on success."""
     if not condition:
         suffix = f" ({detail})" if detail else ""
         raise SmokeTestError(f"{label}{suffix}")
@@ -288,6 +289,7 @@ def _seed_smoke_principals(
 
 
 def _error_code(response: httpx.Response) -> str:
+    """Extract the API envelope error code or fall back to HTTP status string."""
     try:
         data = response.json()
         if isinstance(data, dict) and isinstance(data.get("error"), dict):

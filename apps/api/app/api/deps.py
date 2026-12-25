@@ -91,6 +91,8 @@ def get_current_user(
     if user is None:
         raise AppError(401, "INVALID_TOKEN", "Invalid or expired authentication token.")
 
+    # Compare token_version against DB so password resets, logout-all, consent revocation,
+    # and school suspension invalidate active 15m JWTs immediately.
     if user.token_version != claims.token_version:
         raise AppError(401, "TOKEN_REVOKED", "Authentication token has been revoked.")
 
@@ -104,6 +106,8 @@ def get_current_user(
         school = db.get(School, user.school_id)
         assert_school_active_for_auth(school)
 
+    # Re-check active parental DATA_PROCESSING consent on every student request so revoking
+    # consent cuts off portal access immediately instead of waiting for JWT expiry.
     if user.role == UserRole.STUDENT and user.school_id is not None:
         if not has_valid_consent(
             db,
@@ -137,6 +141,7 @@ def require_school_roles(*allowed_roles: UserRole) -> Callable[[CurrentUser], Us
     """Build a school-tenant authorization guard rejecting SUPER_ADMIN and wrong roles."""
 
     def _dependency(current_user: CurrentUser) -> User:
+        # Block SUPER_ADMIN explicitly so platform admins cannot browse school PII endpoints.
         if (
             current_user.role == UserRole.SUPER_ADMIN
             or current_user.school_id is None

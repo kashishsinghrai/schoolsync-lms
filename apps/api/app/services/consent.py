@@ -78,7 +78,11 @@ def _evaluate_type_from_latest(
     has_active_links: bool,
     latest_by_parent: dict[uuid.UUID, ParentConsent],
 ) -> tuple[bool, bool]:
-    """Return (is_granted, any_parent_revoked) for one ConsentType."""
+    """Return (is_granted, any_parent_revoked) for one ConsentType.
+
+    Requires at least one ACTIVE parent link and fails closed if any actively linked
+    parent's latest ledger entry is REVOKED, even when another parent granted consent.
+    """
     if not has_active_links:
         return False, False
     any_revoked = any(
@@ -99,7 +103,10 @@ def _load_consent_state(
     student_id: uuid.UUID,
     consent_type: ConsentType | None = None,
 ) -> tuple[bool, dict[ConsentType, dict[uuid.UUID, ParentConsent]]]:
-    """Fetch latest consent decision per ACTIVE linked parent (optionally filtered by type)."""
+    """Fetch latest consent decision per ACTIVE linked parent using DISTINCT ON ordering.
+
+    Only ACTIVE ParentStudent links count; revoked links never grant or veto consent.
+    """
     active_parent_ids = list(
         db.execute(
             select(ParentStudent.parent_id).where(
@@ -247,6 +254,8 @@ def _suspend_student_sessions_if_consent_missing(
     ):
         return 0
 
+    # Bump token_version and revoke refresh tokens immediately inside the same TX while
+    # keeping activation, consent ledger, and enrollment records intact for compliance audit.
     student.token_version += 1
     revoked_res = db.execute(
         update(RefreshToken)
@@ -284,6 +293,7 @@ def _get_school_student_or_404(
     student_id: uuid.UUID,
     for_update: bool = False,
 ) -> User:
+    """Fetch student in caller's school or raise 404 to prevent cross-tenant ID enumeration."""
     stmt = select(User).where(
         User.id == student_id,
         User.school_id == school_id,
@@ -540,6 +550,8 @@ def _append_consent_entry(
     request_id: str | None,
 ) -> ConsentWriteResponse:
     """Validate offline anti-override guard, append immutable consent, and enforce withdrawal."""
+    # Offline school paper slips can record an initial grant, but must never overwrite a
+    # revocation submitted personally by the parent on web or mobile.
     if (
         captured_via == ConsentCaptureChannel.ADMIN_OFFLINE_FORM
         and consent_status == ConsentStatus.GRANTED

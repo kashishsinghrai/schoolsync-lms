@@ -36,7 +36,8 @@ def extract_client_ip(
     if not xff_header:
         return str(peer_ip)[:45]
 
-    # Walk right-to-left skipping configured trusted proxy hops to prevent spoofed left entries.
+    # Only trust X-Forwarded-For when the direct peer is an allowed reverse proxy; walk
+    # right-to-left so attackers cannot spoof client IPs at the left side of the header.
     hops = [part.strip() for part in xff_header.split(",") if part.strip()]
     for raw_hop in reversed(hops):
         hop_ip = _parse_ip(raw_hop)

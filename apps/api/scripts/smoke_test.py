@@ -16,9 +16,10 @@ import secrets
 import sys
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import httpx
 from sqlalchemy import create_engine, text
@@ -969,12 +970,15 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 json={"timezone": "Asia/Kolkata"},
                 headers={"Authorization": f"Bearer {admin_access}"},
             )
+            today_kolkata = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+            ay_start = min(date(2026, 4, 1), today_kolkata - timedelta(days=30))
+            ay_end = max(date(2027, 3, 31), today_kolkata + timedelta(days=30))
             ay_res = client.post(
                 "/api/v1/school/academic-years",
                 json={
                     "name": f"2026-2027-{onb_tag}",
-                    "start_date": "2026-04-01",
-                    "end_date": "2027-03-31",
+                    "start_date": ay_start.isoformat(),
+                    "end_date": ay_end.isoformat(),
                     "is_current": False,
                 },
                 headers={"Authorization": f"Bearer {admin_access}"},
@@ -1106,6 +1110,137 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 and withdraw_ok.json().get("status") == "WITHDRAWN",
                 "PR 3B teacher roster PII isolation, date-effective transfer, and withdrawal",
                 f"transfer={transfer_ok.status_code}, withdraw={withdraw_ok.status_code}",
+            )
+
+            # 19. PR 3C: Attendance read (NOT_MARKED), card scan consent, roster retry, lock, report
+            reenrol_res = client.post(
+                f"/api/v1/school/sections/{sec_a_id}/enrolments",
+                json={
+                    "student_id": new_student_id,
+                    "start_date": "2026-04-15",
+                    "roll_number": 2,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            today_iso = today_kolkata.isoformat()
+            att_initial = client.get(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance?attendance_date={today_iso}",
+                headers=smoke_teacher_hdr,
+            )
+            scan_blocked = client.post(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance/card-scan",
+                json={"student_card_code": new_card_code, "attendance_date": today_iso},
+                headers=smoke_teacher_hdr,
+            )
+            card_consent_grant = client.post(
+                f"/api/v1/parent/children/{new_student_id}/consents",
+                json={
+                    "consent_type": "ATTENDANCE_CARD",
+                    "status": "GRANTED",
+                    "consent_version": "v1.0",
+                },
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            scan_ok = client.post(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance/card-scan",
+                json={"student_card_code": new_card_code, "attendance_date": today_iso},
+                headers=smoke_teacher_hdr,
+            )
+            scan_rec_id = str(scan_ok.json().get("id") or "") if scan_ok.status_code == 200 else ""
+            scan_sess_id = (
+                str(scan_ok.json().get("session_id") or "") if scan_ok.status_code == 200 else ""
+            )
+
+            smoke_req_id = str(uuid.uuid4())
+            roster_submit = client.post(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance/roster",
+                json={
+                    "attendance_date": today_iso,
+                    "submit": True,
+                    "client_request_id": smoke_req_id,
+                    "entries": [{"student_id": new_student_id, "status": "PRESENT"}],
+                },
+                headers=smoke_teacher_hdr,
+            )
+            roster_retry = client.post(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance/roster",
+                json={
+                    "attendance_date": today_iso,
+                    "submit": True,
+                    "client_request_id": smoke_req_id,
+                    "entries": [{"student_id": new_student_id, "status": "PRESENT"}],
+                },
+                headers=smoke_teacher_hdr,
+            )
+            roster_req_conflict = client.post(
+                f"/api/v1/teacher/sections/{sec_a_id}/attendance/roster",
+                json={
+                    "attendance_date": today_iso,
+                    "submit": True,
+                    "client_request_id": smoke_req_id,
+                    "entries": [{"student_id": new_student_id, "status": "ABSENT"}],
+                },
+                headers=smoke_teacher_hdr,
+            )
+            passed(
+                reenrol_res.status_code == 201
+                and att_initial.status_code == 200
+                and att_initial.json()["summary"]["not_marked_count"] == 1
+                and att_initial.json()["entries"][0]["marking_status"] == "NOT_MARKED"
+                and scan_blocked.status_code == 403
+                and _error_code(scan_blocked) == "CONSENT_REQUIRED"
+                and card_consent_grant.status_code == 201
+                and scan_ok.status_code == 200
+                and scan_ok.json().get("capture_mode") == "CARD_SCAN"
+                and roster_submit.status_code == 200
+                and roster_submit.json()["session_status"] == "SUBMITTED"
+                and roster_submit.json()["entries"][0]["capture_mode"] == "CARD_SCAN"
+                and roster_retry.status_code == 200
+                and roster_req_conflict.status_code == 409
+                and _error_code(roster_req_conflict) == "IDEMPOTENCY_CONFLICT",
+                "PR 3C NOT_MARKED read, card scan consent gate, card coexistence, and idempotency",
+                f"scan={scan_ok.status_code}, roster={roster_submit.status_code}",
+            )
+
+            lock_ok = client.post(
+                f"/api/v1/school/attendance/sessions/{scan_sess_id}/lock",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            teacher_locked_edit = client.patch(
+                f"/api/v1/teacher/attendance/records/{scan_rec_id}",
+                json={"status": "LATE", "correction_reason": "Locked edit test"},
+                headers=smoke_teacher_hdr,
+            )
+            admin_override = client.patch(
+                f"/api/v1/school/attendance/records/{scan_rec_id}",
+                json={
+                    "status": "LATE",
+                    "correction_reason": "Verified late arrival",
+                    "expected_version": 1,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            daily_report = client.get(
+                f"/api/v1/school/attendance/reports/daily?attendance_date={today_iso}",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            unlock_ok = client.post(
+                f"/api/v1/school/attendance/sessions/{scan_sess_id}/unlock",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            passed(
+                lock_ok.status_code == 200
+                and lock_ok.json()["status"] == "LOCKED"
+                and teacher_locked_edit.status_code == 403
+                and _error_code(teacher_locked_edit) == "ATTENDANCE_LOCKED"
+                and admin_override.status_code == 200
+                and admin_override.json()["version"] == 2
+                and daily_report.status_code == 200
+                and daily_report.json()["totals"]["late_count"] >= 1
+                and unlock_ok.status_code == 200
+                and unlock_ok.json()["status"] == "SUBMITTED",
+                "PR 3C session lock/unlock, audited admin correction, and daily attendance report",
+                f"lock={lock_ok.status_code}, override={admin_override.status_code}",
             )
 
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")

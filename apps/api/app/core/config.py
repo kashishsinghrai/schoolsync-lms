@@ -37,6 +37,9 @@ class Settings(BaseSettings):
 
     jwt_secret_key: str | None = None
     access_token_expire_minutes: int = Field(default=15, gt=0, le=1440)
+    refresh_token_web_expire_days: int = Field(default=14, gt=0, le=90)
+    refresh_token_mobile_expire_days: int = Field(default=30, gt=0, le=180)
+    refresh_grace_seconds: int = Field(default=10, ge=0, le=60)
 
     email_backend: Literal["smtp", "dev", "test"] = "dev"
     email_verification_base_url: str = "http://localhost:5173/verify-email"

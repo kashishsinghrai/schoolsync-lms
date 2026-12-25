@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `.github/workflows/ci.yml` workflow actions to `actions/checkout@v7` and `actions/setup-python@v7` to adopt Node.js 24-compatible runner versions.
 
 ### Added
+- PR 2E self-service password reset, assisted student reset, and redacted audit log endpoints:
+  - Added `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password` with uniform 200 enumeration-safe responses, dummy Argon2id timing work, duplicate sibling email protection, 30-minute expiring SHA-256 tokens, session revocation, and `token_version` invalidation (`apps/api/app/services/password_reset.py`, `apps/api/app/api/v1/auth.py`).
+  - Added assisted student password reset issuance (`POST /api/v1/school/students/{student_id}/reset-password` and `POST /api/v1/parent/children/{student_id}/reset-password`) and `POST /api/v1/auth/redeem-assisted-reset`, enforcing activation, `DATA_PROCESSING` consent, immediate session revocation, 2-hour expiry, and 5-attempt locking with PostgreSQL row locking (`apps/api/app/api/v1/school.py`, `apps/api/app/api/v1/parent.py`).
+  - Added `GET /api/v1/school/audit-logs` (tenant-scoped, paginated, filtered, sensitive key redaction) and `GET /api/v1/platform/audit-logs` (`SUPER_ADMIN` metadata-only with strict non-PII allowlist) (`apps/api/app/services/audit_query.py`, `apps/api/app/api/v1/platform/audit_logs.py`).
+  - Added PR 2E PostgreSQL security/concurrency tests (`apps/api/tests/test_pr2e_password_reset_audit.py`) and extended `apps/api/scripts/smoke_test.py` for end-to-end verification.
 - PR 2D onboarding, parent-student linking, append-only consent ledger, and consent-gated activation:
   - Enforced `CODE_HASH_SECRET` startup, CI, and `.env.example` validation (`>= 32` bytes, non-placeholder) for HMAC-SHA256 hashing of short `8`-char activation codes (`apps/api/app/core/config.py`, `apps/api/app/core/security.py`, `apps/api/app/main.py`, `.github/workflows/ci.yml`).
   - Added `POST /api/v1/school/invites` and `POST /api/v1/auth/accept-invite` supporting `SCHOOL_ADMIN`, `TEACHER`, `PARENT`, and consent-gated `STUDENT` onboarding.

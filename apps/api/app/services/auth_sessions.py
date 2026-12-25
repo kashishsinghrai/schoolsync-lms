@@ -21,7 +21,7 @@ from app.core.security import (
 )
 from app.core.transport import ClientTransportContext
 from app.models.auth import RefreshToken
-from app.models.enums import ClientPlatform, SchoolStatus, UserRole
+from app.models.enums import ClientPlatform, ConsentType, SchoolStatus, UserRole
 from app.models.school import School
 from app.models.user import StudentProfile, User
 from app.schemas.auth import (
@@ -39,6 +39,7 @@ from app.schemas.auth import (
     TokenSessionResponse,
 )
 from app.services.audit import record_audit_log
+from app.services.consent import assert_student_consent
 from app.services.rate_limit import (
     LOGIN_ACCOUNT_RULE,
     LOGIN_IP_RULE,
@@ -211,6 +212,14 @@ def _complete_login(
 
     if not user.is_active or user.activated_at is None:
         raise AppError(403, "ACCOUNT_INACTIVE", "Account is disabled or not activated.")
+
+    if user.role == UserRole.STUDENT and user.school_id is not None:
+        assert_student_consent(
+            db,
+            school_id=user.school_id,
+            student_id=user.id,
+            consent_type=ConsentType.DATA_PROCESSING,
+        )
 
     rate_limiter.reset(rule=LOGIN_ACCOUNT_RULE, raw_key=account_rl_key)
 
@@ -436,6 +445,14 @@ def refresh_session(
         assert_school_active_for_auth(school)
     if not user.is_active or user.activated_at is None:
         raise AppError(403, "ACCOUNT_INACTIVE", "Account is disabled or not activated.")
+
+    if user.role == UserRole.STUDENT and user.school_id is not None:
+        assert_student_consent(
+            db,
+            school_id=user.school_id,
+            student_id=user.id,
+            consent_type=ConsentType.DATA_PROCESSING,
+        )
 
     new_raw_refresh, new_digest = generate_opaque_token()
     ttl_days = (

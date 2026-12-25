@@ -13,9 +13,10 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.models.enums import SchoolStatus, UserRole
+from app.models.enums import ConsentType, SchoolStatus, UserRole
 from app.models.school import School
 from app.models.user import User
+from app.services.consent import has_valid_consent
 from app.services.email import EmailAdapter
 from app.services.rate_limit import RateLimiter
 
@@ -102,6 +103,19 @@ def get_current_user(
     if user.school_id is not None:
         school = db.get(School, user.school_id)
         assert_school_active_for_auth(school)
+
+    if user.role == UserRole.STUDENT and user.school_id is not None:
+        if not has_valid_consent(
+            db,
+            school_id=user.school_id,
+            student_id=user.id,
+            consent_type=ConsentType.DATA_PROCESSING,
+        ):
+            raise AppError(
+                403,
+                "CONSENT_REQUIRED",
+                "Parental data processing consent is missing or revoked.",
+            )
 
     return user
 

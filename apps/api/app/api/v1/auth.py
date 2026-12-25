@@ -45,7 +45,6 @@ from app.services.auth_sessions import (
 )
 from app.services.onboarding import accept_invite, activate_student_with_code
 from app.services.rate_limit import (
-    ACCEPT_INVITE_IP_RULE,
     REGISTER_SCHOOL_ACCOUNT_RULE,
     REGISTER_SCHOOL_IP_RULE,
     VERIFY_EMAIL_IP_RULE,
@@ -275,10 +274,10 @@ def accept_invite_endpoint(
 ) -> AcceptInviteResponse:
     """Redeem an emailed invite token to activate staff, parent, or consented student."""
     client_ip = extract_client_ip(request, app_settings.trusted_proxies)
-    rate_limiter.enforce(rule=ACCEPT_INVITE_IP_RULE, raw_key=client_ip)
     return accept_invite(
         db,
         payload=payload,
+        rate_limiter=rate_limiter,
         client_ip=client_ip,
         user_agent=request.headers.get("user-agent"),
         request_id=getattr(request.state, "request_id", None),

@@ -73,7 +73,7 @@ REFRESH_SESSION_RULE = RateLimitRule(
 ACCEPT_INVITE_IP_RULE = RateLimitRule(
     endpoint="accept_invite",
     scope=RateLimitScope.IP,
-    max_attempts=30,
+    max_attempts=200,
     window_seconds=900,
     lockout_seconds=900,
 )
@@ -87,7 +87,7 @@ ACCEPT_INVITE_TOKEN_RULE = RateLimitRule(
 ACTIVATE_STUDENT_IP_RULE = RateLimitRule(
     endpoint="activate_student",
     scope=RateLimitScope.IP,
-    max_attempts=30,
+    max_attempts=200,
     window_seconds=900,
     lockout_seconds=900,
 )

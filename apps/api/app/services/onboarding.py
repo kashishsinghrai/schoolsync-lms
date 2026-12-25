@@ -44,6 +44,7 @@ from app.services.audit import record_audit_log
 from app.services.consent import assert_student_consent
 from app.services.email import EmailAdapter, send_invite_email
 from app.services.rate_limit import (
+    ACCEPT_INVITE_IP_RULE,
     ACTIVATE_STUDENT_ACCOUNT_RULE,
     ACTIVATE_STUDENT_IP_RULE,
     RateLimiter,
@@ -475,15 +476,29 @@ def reissue_student_activation_code(
     )
 
 
+def _record_activation_failure(
+    rate_limiter: RateLimiter,
+    *,
+    acct_rl_key: str,
+    ip_key: str,
+) -> None:
+    rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+    rate_limiter.record_failure(rule=ACTIVATE_STUDENT_IP_RULE, raw_key=ip_key)
+
+
 def accept_invite(
     db: Session,
     *,
     payload: AcceptInviteRequest,
+    rate_limiter: RateLimiter,
     client_ip: str | None,
     user_agent: str | None,
     request_id: str | None,
 ) -> AcceptInviteResponse:
     """Redeem an emailed invite token (checking consent after token proof for students)."""
+    ip_key = client_ip or "0.0.0.0"
+    rate_limiter.check_not_locked(rule=ACCEPT_INVITE_IP_RULE, raw_key=ip_key)
+
     token_digest = hash_token(payload.token)
     ref = db.execute(
         select(Invite.id, Invite.school_id, Invite.target_user_id).where(
@@ -491,6 +506,7 @@ def accept_invite(
         )
     ).one_or_none()
     if ref is None:
+        rate_limiter.record_failure(rule=ACCEPT_INVITE_IP_RULE, raw_key=ip_key)
         raise AppError(400, "INVALID_INVITE_TOKEN", "Invalid invitation token.")
 
     invite_id: uuid.UUID = ref[0]
@@ -684,13 +700,13 @@ def activate_student_with_code(
 ) -> ActivateStudentResponse:
     """Activate a pending student by verifying short HMAC code BEFORE checking consent."""
     ip_key = client_ip or "0.0.0.0"
-    rate_limiter.enforce(rule=ACTIVATE_STUDENT_IP_RULE, raw_key=ip_key)
+    rate_limiter.check_not_locked(rule=ACTIVATE_STUDENT_IP_RULE, raw_key=ip_key)
 
     school_id, student_id, profile_id, acct_rl_key = _find_student_for_activation(db, payload)
     rate_limiter.check_not_locked(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
 
     if school_id is None or student_id is None or profile_id is None:
-        rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+        _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
         raise AppError(400, "INVALID_ACTIVATION_CODE", "Invalid activation details or code.")
 
     # Acquire locks strictly in hierarchy order: School -> User -> Invite
@@ -730,7 +746,7 @@ def activate_student_with_code(
     latest_invite = unaccepted_invites[0] if unaccepted_invites else None
 
     if latest_invite is None:
-        rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+        _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
         raise AppError(400, "INVALID_ACTIVATION_CODE", "Invalid activation details or code.")
 
     if open_invite is None:
@@ -740,7 +756,7 @@ def activate_student_with_code(
                 "CODE_LOCKED_MAX_ATTEMPTS",
                 "Activation code is locked after maximum failed attempts.",
             )
-        rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+        _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
         raise AppError(400, "INVALID_ACTIVATION_CODE", "Invalid activation details or code.")
 
     now = datetime.now(UTC)
@@ -786,14 +802,14 @@ def activate_student_with_code(
                 after_state={"attempt_count": open_invite.attempt_count},
             )
             db.commit()
-            rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+            _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
             raise AppError(
                 403,
                 "CODE_LOCKED_MAX_ATTEMPTS",
                 "Activation code is locked after maximum failed attempts.",
             )
         db.commit()
-        rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
+        _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
         raise AppError(400, "INVALID_ACTIVATION_CODE", "Invalid activation details or code.")
 
     # Code matched cleanly. Now enforce DATA_PROCESSING consent without consuming the code on fail.

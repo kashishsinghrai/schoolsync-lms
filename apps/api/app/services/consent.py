@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -96,8 +97,9 @@ def _load_consent_state(
     *,
     school_id: uuid.UUID,
     student_id: uuid.UUID,
+    consent_type: ConsentType | None = None,
 ) -> tuple[bool, dict[ConsentType, dict[uuid.UUID, ParentConsent]]]:
-    """Fetch latest consent decision per ACTIVE linked parent for each consent type."""
+    """Fetch latest consent decision per ACTIVE linked parent (optionally filtered by type)."""
     active_parent_ids = list(
         db.execute(
             select(ParentStudent.parent_id).where(
@@ -110,24 +112,33 @@ def _load_consent_state(
     if not active_parent_ids:
         return False, {}
 
-    latest_rows = list(
-        db.execute(
-            select(ParentConsent)
-            .where(
-                ParentConsent.school_id == school_id,
-                ParentConsent.student_id == student_id,
-                ParentConsent.parent_id.in_(active_parent_ids),
+    stmt = select(ParentConsent).where(
+        ParentConsent.school_id == school_id,
+        ParentConsent.student_id == student_id,
+        ParentConsent.parent_id.in_(active_parent_ids),
+    )
+    if consent_type is not None:
+        stmt = (
+            stmt.where(ParentConsent.consent_type == consent_type)
+            .ext(distinct_on(ParentConsent.parent_id))
+            .order_by(
+                ParentConsent.parent_id.asc(),
+                ParentConsent.created_at.desc(),
+                ParentConsent.id.desc(),
             )
-            .distinct(ParentConsent.consent_type, ParentConsent.parent_id)
+        )
+    else:
+        stmt = (
+            stmt.ext(distinct_on(ParentConsent.consent_type, ParentConsent.parent_id))
             .order_by(
                 ParentConsent.consent_type.asc(),
                 ParentConsent.parent_id.asc(),
                 ParentConsent.created_at.desc(),
                 ParentConsent.id.desc(),
             )
-        ).scalars()
-    )
+        )
 
+    latest_rows = list(db.execute(stmt).scalars())
     by_type: dict[ConsentType, dict[uuid.UUID, ParentConsent]] = {
         ctype: {} for ctype in ConsentType
     }
@@ -178,39 +189,15 @@ def has_valid_consent(
     consent_type: ConsentType,
 ) -> bool:
     """Return True when active linked parent(s) satisfy consent_type with zero revocations."""
-    active_parent_ids = list(
-        db.execute(
-            select(ParentStudent.parent_id).where(
-                ParentStudent.school_id == school_id,
-                ParentStudent.student_id == student_id,
-                ParentStudent.status == LinkStatus.ACTIVE,
-            )
-        ).scalars()
+    has_active_links, by_type = _load_consent_state(
+        db,
+        school_id=school_id,
+        student_id=student_id,
+        consent_type=consent_type,
     )
-    if not active_parent_ids:
-        return False
-
-    latest_rows = list(
-        db.execute(
-            select(ParentConsent)
-            .where(
-                ParentConsent.school_id == school_id,
-                ParentConsent.student_id == student_id,
-                ParentConsent.consent_type == consent_type,
-                ParentConsent.parent_id.in_(active_parent_ids),
-            )
-            .distinct(ParentConsent.parent_id)
-            .order_by(
-                ParentConsent.parent_id.asc(),
-                ParentConsent.created_at.desc(),
-                ParentConsent.id.desc(),
-            )
-        ).scalars()
-    )
-    latest_map = {row.parent_id: row for row in latest_rows}
     granted, _ = _evaluate_type_from_latest(
-        has_active_links=True,
-        latest_by_parent=latest_map,
+        has_active_links=has_active_links,
+        latest_by_parent=by_type.get(consent_type, {}),
     )
     return granted
 

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- PR 2D onboarding, parent-student linking, append-only consent ledger, and consent-gated activation:
+  - Enforced `CODE_HASH_SECRET` startup, CI, and `.env.example` validation (`>= 32` bytes, non-placeholder) for HMAC-SHA256 hashing of short `8`-char activation codes (`apps/api/app/core/config.py`, `apps/api/app/core/security.py`, `apps/api/app/main.py`, `.github/workflows/ci.yml`).
+  - Added `POST /api/v1/school/invites` and `POST /api/v1/auth/accept-invite` supporting `SCHOOL_ADMIN`, `TEACHER`, `PARENT`, and consent-gated `STUDENT` onboarding.
+  - Added pending contact-less student creation (`POST /api/v1/school/students`) with globally unique non-sequential `student_card_code` (`<SCHOOL_CODE>-<8-char-CSPRNG>`) and admin code reissue (`POST /api/v1/school/students/{student_id}/reissue-activation-code`).
+  - Added `ParentStudent` linking/revocation endpoints (`/api/v1/school/students/{student_id}/parents*`), parent child/consent endpoints (`/api/v1/parent/children*`), and school admin offline consent ledger endpoints (`/api/v1/school/students/{student_id}/consents`) enforcing that `ADMIN_OFFLINE_FORM` can never override a personal parent revocation (`403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN`).
+  - Implemented `POST /api/v1/auth/activate-student` verifying the HMAC activation code strictly before checking `DATA_PROCESSING` consent (never disclosing consent state to guessers or burning codes on `403 CONSENT_REQUIRED`), plus immediate token/session revocation when `DATA_PROCESSING` consent is revoked post-activation.
+  - Extended local smoke test (`apps/api/scripts/smoke_test.py`) and added PostgreSQL integration/security/concurrency tests (`apps/api/tests/test_pr2d_onboarding_consent.py`).
 - Startup configuration guard, auth smoke test, and GitHub Actions CI:
   - Enforced non-placeholder 32+ byte `JWT_SECRET_KEY` validation at API startup (`create_app` / `lifespan` in `apps/api/app/main.py` via `Settings.validate_jwt_secret` in `apps/api/app/core/config.py`) so invalid keys fail immediately at boot instead of returning 500 on login.
   - Added local-only, non-production auth flow smoke test targeting `SCHOOLSYNC_TEST_DATABASE_URL` with ephemeral CSPRNG passwords and zero token printing (`apps/api/scripts/smoke_test.py`), plus unit/subprocess verification (`apps/api/tests/test_startup_config.py`).

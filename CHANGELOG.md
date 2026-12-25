@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Hardened platform audit log filtering (`apps/api/app/services/audit_query.py`) to exclude Phase 3 classroom, enrolment, parent-link, and attendance rows (`attendance_record`, `attendance_session`, `student_enrolment`, `teacher_section_assignment`, `academic_year`, `school_class`, `section`, `parent_student`, `CARD_SCAN_BLOCKED_CONSENT`) and partition `metadata` allowlists strictly by `entity_type` (default-deny) so shared keys such as `status` and `reason` never expose attendance or student data to `SUPER_ADMIN`.
+- Hardened unhandled 500 error logging (`apps/api/app/core/errors.py`) to log `request_id`, HTTP method, and exception class name without raw exception messages or SQL parameter dumps.
+
 ### Added
+- Added Phase 3 privacy-gap regression tests covering `GET /api/v1/platform/audit-logs` zero attendance/student leakage across full workflows and Python log capture across normal, error, SMTP failure, and 500 exception paths (`apps/api/tests/test_phase3_privacy_gaps.py`).
 - PR 3D parent child attendance view and student self attendance view:
   - Added `GET /api/v1/parent/children/{student_id}/attendance` (active `ParentStudent` ownership required; continues returning child attendance and `ConsentSummaryResponse` during revoked `DATA_PROCESSING` consent, flagged for legal review) and `GET /api/v1/student/attendance` (strictly authenticated consented `STUDENT` self records) (`apps/api/app/schemas/attendance.py`, `apps/api/app/services/attendance.py`, `apps/api/app/api/v1/parent.py`, `apps/api/app/api/v1/student.py`, `apps/api/app/api/v1/router.py`).
   - Added pagination (`limit`/`offset` + `total`) on `GET /api/v1/parent/children` alongside bounded `limit`/`offset` pagination and server-side date-range validation (`from_date <= to_date`, no future dates, max `93`-day span) across parent and student attendance views (`apps/api/app/schemas/onboarding.py`, `apps/api/app/services/consent.py`).

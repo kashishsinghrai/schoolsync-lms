@@ -30,7 +30,7 @@ def extract_client_ip(
     trusted_nets = [ip_network(item, strict=False) for item in (trusted_proxies or ())]
     peer_ip = _parse_ip(peer_host)
     if peer_ip is None or not any(peer_ip in net for net in trusted_nets):
-        return peer_host[:45]
+        return (str(peer_ip) if peer_ip is not None else peer_host.strip())[:45]
 
     xff_header = request.headers.get("x-forwarded-for")
     if not xff_header:

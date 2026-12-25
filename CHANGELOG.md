@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Normalized direct-peer IPv6 client addresses canonically in `extract_client_ip` (`apps/api/app/core/network.py`) and deterministic RFC 5952 IPv6 test expectations in `test_rate_limits_persist_on_failure_and_ignore_untrusted_xff` (`apps/api/tests/test_pr2b_super_admin_approval.py`) to eliminate leading-zero IPv6 bucket mismatches under rate limiting.
+
+### Changed
+- Updated `.github/workflows/ci.yml` workflow actions to `actions/checkout@v7` and `actions/setup-python@v7` to adopt Node.js 24-compatible runner versions.
+
 ### Added
 - PR 2D onboarding, parent-student linking, append-only consent ledger, and consent-gated activation:
   - Enforced `CODE_HASH_SECRET` startup, CI, and `.env.example` validation (`>= 32` bytes, non-placeholder) for HMAC-SHA256 hashing of short `8`-char activation codes (`apps/api/app/core/config.py`, `apps/api/app/core/security.py`, `apps/api/app/main.py`, `.github/workflows/ci.yml`).

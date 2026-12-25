@@ -12,6 +12,7 @@ import secrets
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from ipaddress import ip_address
 from threading import Barrier
 from urllib.parse import parse_qs, urlparse
 
@@ -921,7 +922,7 @@ def test_rate_limits_persist_on_failure_and_ignore_untrusted_xff(
             session_factory=pg_session_factory,
             email_adapter=InMemoryTestEmailAdapter(app_env="test"),
         )
-        peer_ip = f"fd00:{uuid.uuid4().hex[:4]}:{uuid.uuid4().hex[:4]}::10"
+        peer_ip = str(ip_address(f"fd00:{uuid.uuid4().hex[:4]}:{uuid.uuid4().hex[:4]}::10"))
         transport = httpx.ASGITransport(app=app_untrusted, client=(peer_ip, 5000))
         async with httpx.AsyncClient(
             transport=transport,
@@ -957,8 +958,10 @@ def test_rate_limits_persist_on_failure_and_ignore_untrusted_xff(
             assert rl_row.locked_until is not None
 
         # 2. With trusted_proxies configured, spoofed leftmost XFF is ignored in favor of real hop.
+        # Include leading zeros in the IPv6 hextets to ensure canonical IP normalization matches.
         proxy_ip = "10.10.0.5"
-        real_client_ip = f"fd00:{uuid.uuid4().hex[:4]}:{uuid.uuid4().hex[:4]}::20"
+        unnormalized_client_ip = f"fd00:0{uuid.uuid4().hex[:3]}:0{uuid.uuid4().hex[:3]}::20"
+        real_client_ip = str(ip_address(unnormalized_client_ip))
         trusted_settings = pg_runtime_settings.model_copy(
             update={"trusted_proxies": ["10.10.0.0/24"]}
         )
@@ -977,21 +980,21 @@ def test_rate_limits_persist_on_failure_and_ignore_untrusted_xff(
             first = await async_client.post(
                 "/api/v1/auth/register-school",
                 json=_register_payload(school_code=shared_code, email=shared_email),
-                headers={"X-Forwarded-For": f"1.1.1.1, {real_client_ip}"},
+                headers={"X-Forwarded-For": f"1.1.1.1, {unnormalized_client_ip}"},
             )
             assert first.status_code == 201
             for _ in range(4):
                 conflict = await async_client.post(
                     "/api/v1/auth/register-school",
                     json=_register_payload(school_code=shared_code, email=shared_email),
-                    headers={"X-Forwarded-For": f"8.8.8.8, {real_client_ip}"},
+                    headers={"X-Forwarded-For": f"8.8.8.8, {unnormalized_client_ip}"},
                 )
                 assert conflict.status_code == 409
 
             throttled = await async_client.post(
                 "/api/v1/auth/register-school",
                 json=_register_payload(school_code=shared_code, email=shared_email),
-                headers={"X-Forwarded-For": f"9.9.9.9, {real_client_ip}"},
+                headers={"X-Forwarded-For": f"9.9.9.9, {unnormalized_client_ip}"},
             )
             assert throttled.status_code == 429
             assert throttled.headers.get("Retry-After") is not None

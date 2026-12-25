@@ -112,6 +112,11 @@ class AttendanceSession(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Bas
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     locked_by_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Frozen UTC teacher-edit expiration clamped whenever the school's timezone changes.
+    teacher_edit_deadline_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     last_client_request_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         nullable=True,

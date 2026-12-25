@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +40,12 @@ class School(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
         nullable=False,
         default="Asia/Kolkata",
         server_default=text("'Asia/Kolkata'"),
+    )
+    # Monotonic floor recording the latest attendance_date whose teacher cutoff already elapsed
+    # prior to a timezone change so switching westward never reopens closed historical dates.
+    teacher_cutoff_floor_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
     )
     status: Mapped[SchoolStatus] = mapped_column(
         pg_enum(SchoolStatus, "school_status"),

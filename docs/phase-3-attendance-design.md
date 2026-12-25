@@ -222,7 +222,10 @@ This document translates [phase-3-attendance-requirements.md](./phase-3-attendan
    - Compute `school_local_today = datetime.now(ZoneInfo(school.timezone)).date()`.
    - Verify `academic_year.start_date <= attendance_date <= academic_year.end_date` (`400 DATE_OUTSIDE_ACADEMIC_YEAR`).
    - Verify `attendance_date <= school_local_today` (`400 FUTURE_ATTENDANCE_FORBIDDEN`).
-   - Define `past_teacher_cutoff = school_local_today > (attendance_date + timedelta(days=1))`.
+   - **Monotonic Teacher Edit Cutoff Rule (Migration `0003`):**
+     - Each session's teacher edit window ends at `(attendance_date + 2 days) @ 00:00:00` in the active school timezone (23:59:59 of the day after `attendance_date`), frozen onto `attendance_sessions.teacher_edit_deadline_at` (`TIMESTAMPTZ`).
+     - When `schools.timezone` changes (`old_tz` -> `new_tz`), `schools.teacher_cutoff_floor_date` monotonically latches `max(existing_floor, old_local_today - 2 days)` so already-closed dates cannot reopen even if no session existed yet, and all existing sessions in that school clamp `teacher_edit_deadline_at = LEAST(teacher_edit_deadline_at, new_deadline_utc)` so switching westward never reopens or extends existing edit windows.
+     - `past_teacher_cutoff` evaluates `True` whenever `now_utc >= current_tz_deadline(attendance_date)`, `attendance_date <= school.teacher_cutoff_floor_date`, OR `now_utc >= session.teacher_edit_deadline_at`.
    - If caller is `TEACHER`:
      - Reject `session.status == LOCKED` (`403 ATTENDANCE_LOCKED`).
      - Reject `past_teacher_cutoff` (`403 CORRECTION_WINDOW_CLOSED`).

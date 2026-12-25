@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -19,6 +19,7 @@ from app.models.academic import (
     StudentEnrolment,
     TeacherSectionAssignment,
 )
+from app.models.attendance import AttendanceSession
 from app.models.enums import AttendanceConsentState, UserRole
 from app.models.school import School
 from app.models.user import StudentProfile, User
@@ -86,6 +87,17 @@ _INTEGRITY_CONSTRAINT_ERRORS: dict[str, tuple[str, str]] = {
 def school_local_today(school: School) -> date:
     """Return today's calendar date evaluated in the school's configured IANA timezone."""
     return datetime.now(ZoneInfo(school.timezone)).date()
+
+
+def compute_teacher_edit_deadline(attendance_date: date, timezone_name: str) -> datetime:
+    """Return UTC deadline instant corresponding to (attendance_date + 1 day) 23:59:59+epsilon."""
+    # Teacher edit window runs until midnight at the end of attendance_date + 1 day in tz.
+    local_midnight = datetime.combine(
+        attendance_date + timedelta(days=2),
+        time.min,
+        tzinfo=ZoneInfo(timezone_name),
+    )
+    return local_midnight.astimezone(UTC)
 
 
 def map_academic_integrity_error(exc: IntegrityError) -> AppError:
@@ -214,6 +226,38 @@ def update_school_timezone(
         raise AppError(404, "SCHOOL_NOT_FOUND", "School not found.")
 
     previous_tz = school.timezone
+    previous_floor = school.teacher_cutoff_floor_date
+    if previous_tz != payload.timezone:
+        now_utc = datetime.now(UTC)
+        old_local_today = now_utc.astimezone(ZoneInfo(previous_tz)).date()
+        # Any date whose teacher cutoff already elapsed under previous_tz stays permanently
+        # closed even if switching to a westward timezone shifts local today backward.
+        elapsed_floor = old_local_today - timedelta(days=2)
+        school.teacher_cutoff_floor_date = (
+            elapsed_floor if previous_floor is None else max(previous_floor, elapsed_floor)
+        )
+
+        # Lock existing attendance sessions in ID order and clamp frozen deadlines downward
+        # (never extend an existing session's deadline on a timezone change).
+        existing_sessions = list(
+            db.execute(
+                select(AttendanceSession)
+                .where(AttendanceSession.school_id == school.id)
+                .order_by(AttendanceSession.id.asc())
+                .with_for_update()
+            ).scalars()
+        )
+        for sess in existing_sessions:
+            prior_deadline = sess.teacher_edit_deadline_at or compute_teacher_edit_deadline(
+                sess.attendance_date,
+                previous_tz,
+            )
+            new_deadline = compute_teacher_edit_deadline(
+                sess.attendance_date,
+                payload.timezone,
+            )
+            sess.teacher_edit_deadline_at = min(prior_deadline, new_deadline)
+
     school.timezone = payload.timezone
     record_audit_log(
         db,
@@ -226,8 +270,20 @@ def update_school_timezone(
         request_id=request_id,
         ip_address=client_ip,
         user_agent=user_agent,
-        before_state={"timezone": previous_tz},
-        after_state={"timezone": school.timezone},
+        before_state={
+            "timezone": previous_tz,
+            "teacher_cutoff_floor_date": (
+                previous_floor.isoformat() if previous_floor is not None else None
+            ),
+        },
+        after_state={
+            "timezone": school.timezone,
+            "teacher_cutoff_floor_date": (
+                school.teacher_cutoff_floor_date.isoformat()
+                if school.teacher_cutoff_floor_date is not None
+                else None
+            ),
+        },
     )
     db.commit()
     return SchoolTimezoneResponse(school_id=school.id, timezone=school.timezone)

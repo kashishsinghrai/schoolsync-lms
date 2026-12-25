@@ -632,7 +632,8 @@ def run_smoke_suite(config: SmokeConfig) -> int:
             with session_factory() as db:
                 with db.begin():
                     inv_row = db.get(Invite, uuid.UUID(str(inv_id)))
-                    assert inv_row is not None
+                    if inv_row is None:
+                        raise RuntimeError(f"Expected Invite row for invite_id={inv_id}.")
                     inv_row.token_hash = hash_token(raw_invite_secret)
 
             invited_parent_secret = _ephemeral_password()

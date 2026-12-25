@@ -160,10 +160,12 @@ def create_invite(
     request_id: str | None,
 ) -> CreateInviteResponse:
     """Create an onboarding invite for staff, parent, or email-enabled student."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school = db.get(School, school_admin.school_id)
     assert_school_active_for_auth(school)
-    assert school is not None
+    if school is None:
+        raise RuntimeError("Expected school row after active school check.")
 
     now = datetime.now(UTC)
     expires_at = now + timedelta(hours=INVITE_EXPIRE_HOURS)
@@ -171,7 +173,8 @@ def create_invite(
     card_code: str | None = None
 
     if payload.role == InviteRole.STUDENT:
-        assert payload.admission_number is not None
+        if payload.admission_number is None:
+            raise RuntimeError("Student invites require an admission_number.")
         student, profile = _create_pending_student_record(
             db,
             school=school,
@@ -309,10 +312,12 @@ def provision_student(
     request_id: str | None,
 ) -> ProvisionStudentResponse:
     """Create a pending student with card code and 8-char HMAC activation code."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school = db.get(School, school_admin.school_id)
     assert_school_active_for_auth(school)
-    assert school is not None
+    if school is None:
+        raise RuntimeError("Expected school row after active school check.")
 
     now = datetime.now(UTC)
     expires_at = now + timedelta(days=STUDENT_ACTIVATION_EXPIRE_DAYS)
@@ -390,7 +395,8 @@ def reissue_student_activation_code(
     request_id: str | None,
 ) -> ReissueActivationCodeResponse:
     """Revoke open activation codes for an unactivated student and issue a fresh code."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
 
     student = db.execute(
@@ -500,7 +506,8 @@ def accept_invite(
     request_id: str | None,
 ) -> AcceptInviteResponse:
     """Redeem an emailed invite token (checking consent after token proof for students)."""
-    ip_key = client_ip or "0.0.0.0"
+    # Fallback rate-limit bucket key when client IP is unavailable; not a network socket bind.
+    ip_key = client_ip or "0.0.0.0"  # noqa: S104
     rate_limiter.check_not_locked(rule=ACCEPT_INVITE_IP_RULE, raw_key=ip_key)
 
     token_digest = hash_token(payload.token)
@@ -543,7 +550,8 @@ def accept_invite(
         raise AppError(410, "INVITE_EXPIRED", "Invitation token has expired.")
 
     if invite.role == InviteRole.STUDENT:
-        assert target_user is not None
+        if target_user is None:
+            raise RuntimeError("Student invite must reference a target student user.")
         if target_user.activated_at is not None:
             raise AppError(
                 409,
@@ -674,7 +682,8 @@ def _find_student_for_activation(
             return None, None, None, rl_key
         return row[0], row[1], row[2], rl_key
 
-    assert isinstance(payload, StudentActivateByCardRequest)
+    if not isinstance(payload, StudentActivateByCardRequest):
+        raise TypeError("Expected StudentActivateByCardRequest for card-based student lookup.")
     rl_key = f"activate:card:{payload.student_card_code}"
     row = db.execute(
         select(School.id, User.id, StudentProfile.id)
@@ -705,7 +714,8 @@ def activate_student_with_code(
     request_id: str | None,
 ) -> ActivateStudentResponse:
     """Activate a pending student by verifying short HMAC code BEFORE checking consent."""
-    ip_key = client_ip or "0.0.0.0"
+    # Fallback rate-limit bucket key when client IP is unavailable; not a network socket bind.
+    ip_key = client_ip or "0.0.0.0"  # noqa: S104
     rate_limiter.check_not_locked(rule=ACTIVATE_STUDENT_IP_RULE, raw_key=ip_key)
 
     school_id, student_id, profile_id, acct_rl_key = _find_student_for_activation(db, payload)
@@ -725,7 +735,8 @@ def activate_student_with_code(
         select(User).where(User.id == student_id).with_for_update()
     ).scalar_one()
     profile = db.get(StudentProfile, profile_id)
-    assert profile is not None
+    if profile is None:
+        raise RuntimeError("Expected student profile row for looked-up student.")
 
     unaccepted_invites = list(
         db.execute(

@@ -45,6 +45,7 @@ class SMTPEmailAdapter:
         password: str | None = None,
         use_tls: bool = True,
     ) -> None:
+        """Store SMTP server connection settings and optional credentials."""
         self.host = host
         self.port = port
         self.from_email = from_email
@@ -72,6 +73,7 @@ class DevConsoleEmailAdapter:
     """Development-only adapter printing emails to local stderr; forbidden in prod/test."""
 
     def __init__(self, *, app_env: str) -> None:
+        """Guard console email logging so it can only run when APP_ENV=development."""
         if app_env != "development":
             raise ValueError(
                 "DevConsoleEmailAdapter may only be instantiated when APP_ENV=development."
@@ -94,6 +96,7 @@ class InMemoryTestEmailAdapter:
     """Test-only adapter capturing outbound emails in memory for assertions."""
 
     def __init__(self, *, app_env: str) -> None:
+        """Guard the in-memory test email collector so it cannot run in production."""
         if app_env == "production":
             raise ValueError("InMemoryTestEmailAdapter is forbidden in production.")
         self.sent_messages: list[EmailMessage] = []

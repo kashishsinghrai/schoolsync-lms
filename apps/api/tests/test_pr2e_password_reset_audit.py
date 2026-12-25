@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import statistics
 import time
 import uuid
@@ -722,6 +723,7 @@ def test_assisted_student_reset_lifecycle_admin_and_parent(
     )
 
     # Unlinked or REVOKED parent gets 404.
+    unlinked_pw = f"UnlinkedTest!{secrets.token_hex(6)}"
     with session_factory() as db:
         with db.begin():
             unlinked_parent = User(
@@ -729,7 +731,7 @@ def test_assisted_student_reset_lifecycle_admin_and_parent(
                 role=UserRole.PARENT,
                 full_name="Unlinked Parent",
                 email=f"unlinked_{_uid_tag().lower()}@school.test",
-                password_hash=hash_password("UnlinkedPw!123"),
+                password_hash=hash_password(unlinked_pw),
                 email_verified_at=datetime.now(UTC),
                 activated_at=datetime.now(UTC),
                 is_active=True,
@@ -745,7 +747,7 @@ def test_assisted_student_reset_lifecycle_admin_and_parent(
             school_code=school_a.code,
             role="PARENT",
             email=unlinked_email,
-            password="UnlinkedPw!123",
+            password=unlinked_pw,
         )["access_token"]
     )
     assert (
@@ -1341,10 +1343,11 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
     assert filtered_redacted.status_code == 200
     red_items = filtered_redacted.json()["items"]
     assert len(red_items) == 1
-    assert red_items[0]["before_state"]["password_hash"] == "[REDACTED]"
+    # Assert the audit redactor replaced sensitive keys with its literal "[REDACTED]" placeholder.
+    assert red_items[0]["before_state"]["password_hash"] == "[REDACTED]"  # noqa: S105
     assert red_items[0]["before_state"]["safe_note"] == "alpha"
-    assert red_items[0]["after_state"]["reset_token"] == "[REDACTED]"
-    assert red_items[0]["after_state"]["secret"] == "[REDACTED]"
+    assert red_items[0]["after_state"]["reset_token"] == "[REDACTED]"  # noqa: S105
+    assert red_items[0]["after_state"]["secret"] == "[REDACTED]"  # noqa: S105
 
     # 3. Platform audit logs: SUPER_ADMIN gets metadata only, zero student/parent PII or secrets.
     plat_res = client.get(

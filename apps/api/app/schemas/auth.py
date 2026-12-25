@@ -283,7 +283,8 @@ class TokenSessionResponse(BaseModel):
     """Session payload; refresh_token is omitted completely for browser/cookie responses."""
 
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    # OAuth2 token type discriminator string, not a hardcoded secret.
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int
     refresh_token: str | None = None
     user: AuthUserResponse

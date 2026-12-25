@@ -9,7 +9,16 @@ target-version = "py313"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+# Enable pycodestyle (E), Pyflakes (F), isort (I), bugbear (B), pyupgrade (UP),
+# pydocstyle (D) for module/class/function docstrings, and flake8-bandit (S) for security rules.
+select = ["E", "F", "I", "B", "UP", "D", "S"]
+# Only ignore mutually exclusive PEP 257 rules: keep D211 (no blank line before class docstring)
+# over D203, and D212 (summary starts on opening quote line) over D213.
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest tests use assert statements for assertions; S101 stays active in app/, alembic/, and scripts/.
+"tests/*.py" = ["S101"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

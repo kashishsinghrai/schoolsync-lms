@@ -1,6 +1,6 @@
 # Phase 3 Technical Design: Attendance and Academic Structure
 
-This document translates [phase-3-attendance-requirements.md](./phase-3-attendance-requirements.md) into PostgreSQL schemas, composite foreign keys, Alembic migration specifications, API contracts, concurrency/idempotency rules, security controls, and a small-PR build sequence. No application code or migrations are created until approved.
+This document translates [phase-3-attendance-requirements.md](./phase-3-attendance-requirements.md) into PostgreSQL schemas, composite foreign keys, Alembic migration specifications, API contracts, concurrency and idempotency rules, security controls, and a small-PR build sequence. No application code or migrations are created until approved.
 
 ---
 

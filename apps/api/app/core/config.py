@@ -20,7 +20,9 @@ class Settings(BaseSettings):
 
     app_name: str = "SchoolSync LMS API"
     app_env: Literal["development", "test", "production"] = "development"
-    app_host: str = "0.0.0.0"
+    # Bind all interfaces so the API is reachable inside Docker;
+    # ingress is restricted by the host or reverse proxy.
+    app_host: str = "0.0.0.0"  # noqa: S104
     app_port: int = Field(default=4000, gt=0, le=65535)
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]

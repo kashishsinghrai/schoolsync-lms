@@ -6,6 +6,7 @@ the non-owner runtime role schoolsync_app.
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -181,13 +182,14 @@ def test_invites_and_accept_invite_flows(
     )
     assert t_inv2.status_code == 201
     t_raw_token2 = _extract_token(email_adapter.sent_messages[-1])
+    teacher_pw = f"TeacherTest!{secrets.token_hex(6)}"
 
     old_tok_res = client.post(
         "/api/v1/auth/accept-invite",
         json={
             "token": t_raw_token,
             "full_name": "Anita Verma",
-            "new_password": "TeacherPass!123",
+            "new_password": teacher_pw,
         },
     )
     assert old_tok_res.status_code == 400
@@ -198,7 +200,7 @@ def test_invites_and_accept_invite_flows(
         json={
             "token": t_raw_token2,
             "full_name": "Anita Verma",
-            "new_password": "TeacherPass!123",
+            "new_password": teacher_pw,
         },
     )
     assert accept_ok.status_code == 200, accept_ok.text
@@ -210,7 +212,7 @@ def test_invites_and_accept_invite_flows(
         json={
             "token": t_raw_token2,
             "full_name": "Anita Verma",
-            "new_password": "TeacherPass!123",
+            "new_password": teacher_pw,
         },
     )
     assert replay.status_code == 400
@@ -233,7 +235,7 @@ def test_invites_and_accept_invite_flows(
         school_code=school.code,
         role="TEACHER",
         email=teacher_email,
-        password="TeacherPass!123",
+        password=teacher_pw,
     )
     forbidden = client.post(
         "/api/v1/school/invites",
@@ -248,6 +250,7 @@ def test_invites_and_accept_invite_flows(
 
     # 3. Invite PARENT + contact-enabled STUDENT -> student accept-invite blocked until consent.
     parent_email = f"parent_{_uid_tag().lower()}@school.test"
+    parent_pw = f"ParentTest!{secrets.token_hex(6)}"
     p_inv = client.post(
         "/api/v1/school/invites",
         json={"role": "PARENT", "full_name": "Ramesh Verma", "email": parent_email},
@@ -260,7 +263,7 @@ def test_invites_and_accept_invite_flows(
         json={
             "token": p_token_raw,
             "full_name": "Ramesh Verma",
-            "new_password": "ParentPass!1234",
+            "new_password": parent_pw,
         },
     )
     assert p_acc.status_code == 200
@@ -303,7 +306,7 @@ def test_invites_and_accept_invite_flows(
         school_code=school.code,
         role="PARENT",
         email=parent_email,
-        password="ParentPass!1234",
+        password=parent_pw,
     )
     c_res = client.post(
         f"/api/v1/parent/children/{stu_id}/consents",
@@ -495,6 +498,7 @@ def test_activation_verifies_code_before_consent_and_preserves_code(
 
     # 3. Link parent & grant consent -> exact same code (lowercase without hyphen) now succeeds.
     p_email = f"parent_{_uid_tag().lower()}@school.test"
+    p_pw = f"ParentTest!{secrets.token_hex(6)}"
     client.post(
         "/api/v1/school/invites",
         json={"role": "PARENT", "full_name": "Meera Kumar", "email": p_email},
@@ -503,7 +507,7 @@ def test_activation_verifies_code_before_consent_and_preserves_code(
     p_tok = _extract_token(email_adapter.sent_messages[-1])
     p_id = client.post(
         "/api/v1/auth/accept-invite",
-        json={"token": p_tok, "full_name": "Meera Kumar", "new_password": "ParentStrong!123"},
+        json={"token": p_tok, "full_name": "Meera Kumar", "new_password": p_pw},
     ).json()["user_id"]
 
     client.post(
@@ -516,7 +520,7 @@ def test_activation_verifies_code_before_consent_and_preserves_code(
         school_code=school.code,
         role="PARENT",
         email=p_email,
-        password="ParentStrong!123",
+        password=p_pw,
     )
     client.post(
         f"/api/v1/parent/children/{stu_uuid}/consents",
@@ -642,6 +646,7 @@ def test_offline_admin_form_never_overrides_parent_personal_revocation(
     )
 
     p_email = f"p_ov_{_uid_tag().lower()}@school.test"
+    p_pw = f"ParentTest!{secrets.token_hex(6)}"
     client.post(
         "/api/v1/school/invites",
         json={"role": "PARENT", "full_name": "Sunita Devi", "email": p_email},
@@ -652,7 +657,7 @@ def test_offline_admin_form_never_overrides_parent_personal_revocation(
         json={
             "token": _extract_token(email_adapter.sent_messages[-1]),
             "full_name": "Sunita Devi",
-            "new_password": "ParentStrong!123",
+            "new_password": p_pw,
         },
     ).json()["user_id"]
     p_hdr = _auth_headers(
@@ -660,7 +665,7 @@ def test_offline_admin_form_never_overrides_parent_personal_revocation(
         school_code=school.code,
         role="PARENT",
         email=p_email,
-        password="ParentStrong!123",
+        password=p_pw,
     )
 
     stu = client.post(
@@ -763,6 +768,7 @@ def test_multi_parent_conflict_and_revoked_link_handling(
     parents: list[tuple[str, dict[str, str]]] = []
     for idx in range(2):
         pe = f"mp_{idx}_{_uid_tag().lower()}@school.test"
+        p_pw = f"ParentTest!{secrets.token_hex(6)}"
         client.post(
             "/api/v1/school/invites",
             json={"role": "PARENT", "full_name": f"Parent {idx}", "email": pe},
@@ -773,7 +779,7 @@ def test_multi_parent_conflict_and_revoked_link_handling(
             json={
                 "token": _extract_token(email_adapter.sent_messages[-1]),
                 "full_name": f"Parent {idx}",
-                "new_password": "ParentStrong!123",
+                "new_password": p_pw,
             },
         ).json()["user_id"]
         ph = _auth_headers(
@@ -781,7 +787,7 @@ def test_multi_parent_conflict_and_revoked_link_handling(
             school_code=school.code,
             role="PARENT",
             email=pe,
-            password="ParentStrong!123",
+            password=p_pw,
         )
         parents.append((pid, ph))
 
@@ -868,6 +874,7 @@ def test_post_activation_consent_revocation_rule(
     )
 
     p_email = f"post_p_{_uid_tag().lower()}@school.test"
+    p_pw = f"ParentTest!{secrets.token_hex(6)}"
     client.post(
         "/api/v1/school/invites",
         json={"role": "PARENT", "full_name": "Kiran Rao", "email": p_email},
@@ -878,7 +885,7 @@ def test_post_activation_consent_revocation_rule(
         json={
             "token": _extract_token(email_adapter.sent_messages[-1]),
             "full_name": "Kiran Rao",
-            "new_password": "ParentStrong!123",
+            "new_password": p_pw,
         },
     ).json()["user_id"]
     p_hdr = _auth_headers(
@@ -886,7 +893,7 @@ def test_post_activation_consent_revocation_rule(
         school_code=school.code,
         role="PARENT",
         email=p_email,
-        password="ParentStrong!123",
+        password=p_pw,
     )
 
     stu = client.post(
@@ -1020,6 +1027,7 @@ def test_cross_school_and_cross_child_idor_matrix(
 
     # Onboard Parent A + Student A1 + unrelated Student A2 in School A, and Parent B + Student B.
     pa_email = f"pa_{_uid_tag().lower()}@a.test"
+    pa_pw = f"ParentTest!{secrets.token_hex(6)}"
     client.post(
         "/api/v1/school/invites",
         json={"role": "PARENT", "full_name": "Parent A", "email": pa_email},
@@ -1030,7 +1038,7 @@ def test_cross_school_and_cross_child_idor_matrix(
         json={
             "token": _extract_token(email_adapter.sent_messages[-1]),
             "full_name": "Parent A",
-            "new_password": "ParentStrong!123",
+            "new_password": pa_pw,
         },
     ).json()["user_id"]
     pa_hdr = _auth_headers(
@@ -1038,7 +1046,7 @@ def test_cross_school_and_cross_child_idor_matrix(
         school_code=school_a.code,
         role="PARENT",
         email=pa_email,
-        password="ParentStrong!123",
+        password=pa_pw,
     )
 
     stu_a1 = client.post(

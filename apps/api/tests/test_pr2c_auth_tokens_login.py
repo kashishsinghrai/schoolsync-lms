@@ -6,6 +6,7 @@ the non-owner runtime role schoolsync_app.
 
 from __future__ import annotations
 
+import secrets
 import statistics
 import time
 import uuid
@@ -84,7 +85,7 @@ def _create_school_with_users(
     tag = _uid_tag().lower()
     code = school_code or f"SCH_{_uid_tag()}"
     now = datetime.now(UTC)
-    password = "ValidPassword!123"
+    password = f"ValidTest!{secrets.token_hex(6)}"
     pw_hash = hash_password(password)
 
     with session_factory() as db:

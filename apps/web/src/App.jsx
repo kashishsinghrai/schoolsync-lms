@@ -1,3 +1,5 @@
+// Root landing shell for the SchoolSync LMS web client.
+
 import './App.css'
 
 function App() {

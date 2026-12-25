@@ -1,0 +1,3 @@
+# Historical false positive on commit b4619df in the Phase 3 design doc: prose terminology
+# triggered entropy matching. The wording was rewritten cleanly; ignore only this commit line.
+b4619df1beb08e23fae2c21eace54bf88d6508a3:docs/phase-3-attendance-design.md:generic-api-key:3

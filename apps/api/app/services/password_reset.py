@@ -59,8 +59,9 @@ logger = logging.getLogger("schoolsync.password_reset")
 
 EMAIL_RESET_EXPIRE_MINUTES = 30
 ASSISTED_RESET_EXPIRE_HOURS = 2
+# Generic public API response string returned for all forgot-password requests; not a secret.
 UNIFORM_FORGOT_PASSWORD_MESSAGE = (
-    "If an eligible account matches those details, a password reset link has been dispatched."
+    "If an eligible account matches those details, a password reset link has been dispatched."  # noqa: S105
 )
 
 
@@ -123,7 +124,8 @@ def request_forgot_password(
     request_id: str | None,
 ) -> ForgotPasswordResponse:
     """Issue a 30m email reset token with uniform response and timing parity."""
-    ip_key = client_ip or "0.0.0.0"
+    # Fallback rate-limit bucket key when client IP is unavailable; not a network socket bind.
+    ip_key = client_ip or "0.0.0.0"  # noqa: S104
     scope_prefix = payload.school_code if payload.school_code else "PLATFORM"
     acct_key = f"forgot:{scope_prefix}:{payload.role.value}:{payload.email}"
 
@@ -144,7 +146,8 @@ def request_forgot_password(
             )
         ).scalar_one_or_none()
     else:
-        assert payload.school_code is not None
+        if payload.school_code is None:
+            raise RuntimeError("Non-super-admin forgot-password request requires school_code.")
         school = db.execute(
             select(School).where(
                 School.code == payload.school_code,
@@ -173,7 +176,8 @@ def request_forgot_password(
         and target_user.email is not None
     )
     if is_eligible and target_user is not None and target_user.role == UserRole.STUDENT:
-        assert target_user.school_id is not None
+        if target_user.school_id is None:
+            raise RuntimeError("Student account must belong to a school.")
         is_eligible = has_valid_consent(
             db,
             school_id=target_user.school_id,
@@ -267,7 +271,8 @@ def reset_password_with_token(
     request_id: str | None,
 ) -> ResetPasswordResponse:
     """Validate single-use email reset token, update password, and revoke sessions."""
-    ip_key = client_ip or "0.0.0.0"
+    # Fallback rate-limit bucket key when client IP is unavailable; not a network socket bind.
+    ip_key = client_ip or "0.0.0.0"  # noqa: S104
     rate_limiter.check_not_locked(rule=RESET_PASSWORD_IP_RULE, raw_key=ip_key)
 
     token_digest = hash_token(payload.token)
@@ -329,7 +334,8 @@ def reset_password_with_token(
         raise AppError(403, "ACCOUNT_INACTIVE", "Account is disabled or not activated.")
 
     if user.role == UserRole.STUDENT:
-        assert user.school_id is not None
+        if user.school_id is None:
+            raise RuntimeError("Student account must belong to a school.")
         assert_student_consent(
             db,
             school_id=user.school_id,
@@ -486,7 +492,8 @@ def issue_assisted_student_reset_by_admin(
     request_id: str | None,
 ) -> AssistedResetIssueResponse:
     """Issue assisted reset for an activated student in SCHOOL_ADMIN's school."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school = db.execute(
         select(School).where(School.id == school_admin.school_id).with_for_update()
     ).scalar_one()
@@ -526,7 +533,8 @@ def issue_assisted_student_reset_by_parent(
     request_id: str | None,
 ) -> AssistedResetIssueResponse:
     """Issue assisted reset for an activated child actively linked to caller PARENT."""
-    assert parent.school_id is not None
+    if parent.school_id is None:
+        raise RuntimeError("Parent user must belong to a school.")
     school = db.execute(
         select(School).where(School.id == parent.school_id).with_for_update()
     ).scalar_one()
@@ -595,7 +603,8 @@ def _find_student_for_assisted_reset(
             return None, None, rl_key
         return row[0], row[1], rl_key
 
-    assert isinstance(payload, RedeemResetByCardRequest)
+    if not isinstance(payload, RedeemResetByCardRequest):
+        raise TypeError("Expected RedeemResetByCardRequest for card-based student lookup.")
     rl_key = f"redeem_reset:card:{payload.student_card_code}"
     row = db.execute(
         select(School.id, User.id)
@@ -637,7 +646,8 @@ def redeem_assisted_reset(
     request_id: str | None,
 ) -> RedeemAssistedResetResponse:
     """Redeem a short HMAC-hashed assisted reset code for an activated consented student."""
-    ip_key = client_ip or "0.0.0.0"
+    # Fallback rate-limit bucket key when client IP is unavailable; not a network socket bind.
+    ip_key = client_ip or "0.0.0.0"  # noqa: S104
     rate_limiter.check_not_locked(rule=REDEEM_RESET_IP_RULE, raw_key=ip_key)
 
     school_id, student_id, acct_rl_key = _find_student_for_assisted_reset(db, payload)

@@ -99,7 +99,8 @@ def list_school_audit_logs(
     to_dt: datetime | None = None,
 ) -> SchoolAuditLogListResponse:
     """Return paginated redacted audit rows scoped strictly to school_admin.school_id."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must have a non-null school_id.")
     school_id = school_admin.school_id
 
     base_stmt = select(AuditLog).where(AuditLog.school_id == school_id)

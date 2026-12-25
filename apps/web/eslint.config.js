@@ -1,3 +1,5 @@
+// ESLint flat configuration for the SchoolSync React web client.
+
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

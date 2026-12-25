@@ -124,6 +124,21 @@ class Settings(BaseSettings):
             )
         return value
 
+    def validate_jwt_secret(self) -> str:
+        """Validate that JWT_SECRET_KEY is configured, non-placeholder, and >= 32 bytes."""
+        secret = (self.jwt_secret_key or "").strip()
+        if (
+            not secret
+            or secret.startswith("CHANGE_ME")
+            or len(secret.encode("utf-8")) < 32
+        ):
+            raise ValueError(
+                "Startup configuration error: JWT_SECRET_KEY must be set to a random "
+                "non-placeholder secret of at least 32 bytes. Generate one with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+        return secret
+
     @model_validator(mode="after")
     def enforce_production_guards(self) -> Self:
         """Refuse insecure email adapters and weak secrets in production."""
@@ -137,15 +152,7 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "APP_ENV=production requires SMTP_HOST and SMTP_FROM_EMAIL."
                 )
-            if (
-                not self.jwt_secret_key
-                or self.jwt_secret_key.startswith("CHANGE_ME")
-                or len(self.jwt_secret_key.encode("utf-8")) < 32
-            ):
-                raise ValueError(
-                    "APP_ENV=production requires a non-placeholder JWT_SECRET_KEY "
-                    "of at least 32 bytes."
-                )
+            self.validate_jwt_secret()
         return self
 
 

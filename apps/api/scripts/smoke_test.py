@@ -1,0 +1,545 @@
+"""End-to-end local auth smoke test against a running API and the test database.
+
+Safety guarantees:
+- Refuses to run when APP_ENV=production.
+- Refuses any non-loopback API URL or non-loopback database host.
+- Connects strictly to SCHOOLSYNC_TEST_DATABASE_URL (never DATABASE_URL / schoolsync_db).
+- Uses runtime-generated ephemeral passwords only (no hardcoded passwords).
+- Never prints access tokens, refresh tokens, CSRF tokens, or passwords.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import secrets
+import sys
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+import httpx
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.orm import Session, sessionmaker
+
+API_DIR = Path(__file__).resolve().parents[1]
+if str(API_DIR) not in sys.path:
+    sys.path.insert(0, str(API_DIR))
+
+from app.core.config import Settings  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.models import School, SchoolStatus, StudentProfile, User, UserRole  # noqa: E402
+
+ALLOWED_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+FORBIDDEN_DB_NAMES = frozenset({"schoolsync_db", "postgres", "template0", "template1"})
+
+
+class SmokeTestError(RuntimeError):
+    """Raised when a smoke check fails."""
+
+
+@dataclass(frozen=True, slots=True)
+class SmokeConfig:
+    """Validated local-only smoke test configuration."""
+
+    base_url: str
+    origin: str
+    test_database_url: URL
+    app_db_user: str
+
+
+def _ephemeral_password() -> str:
+    """Generate a high-entropy random password for a single smoke-test run."""
+    return secrets.token_urlsafe(24)
+
+
+def _validate_local_http_url(raw_url: str, label: str) -> str:
+    """Ensure API or Origin URL uses http/https on a local loopback host only."""
+    parsed = urlparse(raw_url.strip())
+    host = (parsed.hostname or "").strip("[]").lower()
+    if parsed.scheme not in {"http", "https"} or host not in ALLOWED_LOCAL_HOSTS:
+        raise SystemExit(
+            f"{label} must target a local loopback address "
+            f"(localhost, 127.0.0.1, ::1); got {raw_url!r}."
+        )
+    return raw_url.strip().rstrip("/")
+
+
+def _validate_test_db_url(raw_url: str | None) -> URL:
+    """Ensure target database URL is local, non-placeholder, and strictly a test DB."""
+    if not raw_url:
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL must be configured to run smoke_test.py."
+        )
+    parsed = make_url(raw_url)
+    host = (parsed.host or "").strip("[]").lower()
+    if host not in ALLOWED_LOCAL_HOSTS:
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL must target local PostgreSQL only "
+            f"(localhost, 127.0.0.1, ::1); got {parsed.host!r}."
+        )
+    if not parsed.username or not parsed.password or not parsed.database:
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL must include username, password, and database."
+        )
+    if parsed.password.startswith("CHANGE_ME"):
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL still uses a placeholder password."
+        )
+    db_name = parsed.database
+    if (
+        db_name in FORBIDDEN_DB_NAMES
+        or not db_name.startswith("schoolsync_")
+        or "test" not in db_name.lower()
+    ):
+        raise SystemExit(
+            f"Refusing non-test database {db_name!r}; smoke_test.py requires a "
+            "dedicated schoolsync_*_test database."
+        )
+    return parsed
+
+
+def validate_smoke_config(settings: Settings, *, base_url: str) -> SmokeConfig:
+    """Validate production refusal, loopback API URL, and test database constraints."""
+    env_override = os.environ.get("APP_ENV", "").strip().lower()
+    if env_override == "production" or settings.app_env == "production":
+        raise SystemExit("Refusing to run smoke_test.py when APP_ENV=production.")
+
+    clean_base_url = _validate_local_http_url(base_url, "--base-url")
+    raw_origin = settings.cors_origins[0] if settings.cors_origins else "http://localhost:5173"
+    clean_origin = _validate_local_http_url(raw_origin, "CORS_ORIGINS[0]")
+    test_db_url = _validate_test_db_url(settings.schoolsync_test_database_url)
+
+    return SmokeConfig(
+        base_url=clean_base_url,
+        origin=clean_origin,
+        test_database_url=test_db_url,
+        app_db_user=settings.app_db_user,
+    )
+
+
+def _uid_tag() -> str:
+    return uuid.uuid4().hex[:8].upper()
+
+
+def _digits8() -> str:
+    return str(uuid.uuid4().int % 100_000_000).zfill(8)
+
+
+def _assert_step(condition: bool, label: str, detail: str = "") -> None:
+    if not condition:
+        suffix = f" ({detail})" if detail else ""
+        raise SmokeTestError(f"{label}{suffix}")
+    print(f"[PASS] {label}")
+
+
+def _seed_smoke_principals(
+    session_factory: sessionmaker[Session],
+) -> dict[str, object]:
+    """Insert ephemeral APPROVED school, TEACHER, STUDENT, and SUPER_ADMIN in test DB."""
+    tag = _uid_tag()
+    code = f"SMK_{tag}"
+    now = datetime.now(UTC)
+
+    teacher_password = _ephemeral_password()
+    student_password = _ephemeral_password()
+    super_admin_password = _ephemeral_password()
+    teacher_email = f"smk_teacher_{tag.lower()}@smoke.test"
+    super_admin_email = f"smk_sa_{tag.lower()}@smoke.test"
+    admission_no = f"SMKADM{tag}"
+    card_code = f"{code}-{secrets.token_hex(4).upper()}"
+
+    with session_factory() as db:
+        with db.begin():
+            school = School(
+                name=f"Smoke Academy {tag}",
+                code=code,
+                city="Jaipur",
+                state="Rajasthan",
+                status=SchoolStatus.APPROVED,
+            )
+            db.add(school)
+            db.flush()
+
+            teacher = User(
+                school_id=school.id,
+                role=UserRole.TEACHER,
+                full_name=f"Smoke Teacher {tag}",
+                email=teacher_email,
+                phone=f"+9195{_digits8()}",
+                password_hash=hash_password(teacher_password),
+                activated_at=now,
+                is_active=True,
+                token_version=1,
+            )
+            student = User(
+                school_id=school.id,
+                role=UserRole.STUDENT,
+                full_name=f"Smoke Student {tag}",
+                username=admission_no.lower(),
+                password_hash=hash_password(student_password),
+                activated_at=now,
+                is_active=True,
+                token_version=1,
+            )
+            super_admin = User(
+                school_id=None,
+                role=UserRole.SUPER_ADMIN,
+                full_name=f"Smoke Platform {tag}",
+                email=super_admin_email,
+                password_hash=hash_password(super_admin_password),
+                email_verified_at=now,
+                activated_at=now,
+                is_active=True,
+                token_version=1,
+            )
+            db.add_all([teacher, student, super_admin])
+            db.flush()
+
+            profile = StudentProfile(
+                school_id=school.id,
+                user_id=student.id,
+                admission_number=admission_no,
+                student_card_code=card_code,
+                grade_level=8,
+            )
+            db.add(profile)
+
+    return {
+        "school_code": code,
+        "teacher_id": str(teacher.id),
+        "teacher_email": teacher_email,
+        "teacher_password": teacher_password,
+        "card_code": card_code,
+        "student_password": student_password,
+        "super_admin_email": super_admin_email,
+        "super_admin_password": super_admin_password,
+    }
+
+
+def _error_code(response: httpx.Response) -> str:
+    try:
+        data = response.json()
+        if isinstance(data, dict) and isinstance(data.get("error"), dict):
+            return str(data["error"].get("code", ""))
+    except ValueError:
+        pass
+    return f"HTTP_{response.status_code}"
+
+
+def run_smoke_suite(config: SmokeConfig) -> int:
+    """Execute the end-to-end local auth smoke test suite."""
+    steps_passed = 0
+
+    def passed(condition: bool, label: str, detail: str = "") -> None:
+        nonlocal steps_passed
+        _assert_step(condition, label, detail)
+        steps_passed += 1
+
+    engine = create_engine(
+        config.test_database_url,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 5},
+    )
+    try:
+        with engine.connect() as conn:
+            current_user, current_db = conn.execute(
+                text("SELECT current_user, current_database()")
+            ).one()
+            if current_db in FORBIDDEN_DB_NAMES or current_user != config.app_db_user:
+                raise SystemExit(
+                    f"Unexpected database target db={current_db!r}, user={current_user!r}."
+                )
+
+        session_factory = sessionmaker(
+            bind=engine,
+            autoflush=False,
+            autocommit=False,
+            expire_on_commit=False,
+        )
+        principals = _seed_smoke_principals(session_factory)
+
+        with httpx.Client(base_url=config.base_url, timeout=15.0) as client:
+            # 1. Health & security headers
+            health = client.get("/api/v1/health")
+            passed(
+                health.status_code == 200
+                and health.json() == {"ok": True}
+                and bool(health.headers.get("X-Request-Id"))
+                and health.headers.get("X-Content-Type-Options") == "nosniff",
+                "Health endpoint and security headers",
+                f"status={health.status_code}",
+            )
+
+            # 2. Bad password rejected before login
+            bad_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "identifier_type": "email",
+                    "identifier": principals["teacher_email"],
+                    "password": _ephemeral_password(),
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            passed(
+                bad_login.status_code == 401
+                and _error_code(bad_login) == "INVALID_CREDENTIALS",
+                "Wrong password returns generic 401 INVALID_CREDENTIALS",
+                f"status={bad_login.status_code}, code={_error_code(bad_login)}",
+            )
+
+            # 3. Mobile teacher login proves live API reads test DB
+            mobile_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "identifier_type": "email",
+                    "identifier": principals["teacher_email"],
+                    "password": principals["teacher_password"],
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            if mobile_login.status_code == 401:
+                raise SmokeTestError(
+                    "Running API rejected test-DB credentials (status=401). "
+                    "Ensure uvicorn was started with DATABASE_URL set to "
+                    "SCHOOLSYNC_TEST_DATABASE_URL."
+                )
+            login_json = mobile_login.json() if mobile_login.status_code == 200 else {}
+            access_token = str(login_json.get("access_token") or "")
+            t1 = str(login_json.get("refresh_token") or "")
+            passed(
+                mobile_login.status_code == 200 and bool(access_token) and bool(t1),
+                "Mobile TEACHER login returns access and refresh tokens",
+                f"status={mobile_login.status_code}",
+            )
+
+            # 4. /auth/me verification
+            me_res = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            me_body = me_res.json() if me_res.status_code == 200 else {}
+            passed(
+                me_res.status_code == 200
+                and me_body.get("user", {}).get("id") == principals["teacher_id"]
+                and me_body.get("school", {}).get("code") == principals["school_code"],
+                "GET /api/v1/auth/me verifies teacher principal and school",
+                f"status={me_res.status_code}",
+            )
+
+            # 5. Refresh rotation + 10s concurrent grace 409 without family kill
+            rot_res = client.post(
+                "/api/v1/auth/refresh",
+                json={"refresh_token": t1},
+                headers={"X-Client-Platform": "mobile"},
+            )
+            rot_json = rot_res.json() if rot_res.status_code == 200 else {}
+            t2 = str(rot_json.get("refresh_token") or "")
+            rotated_access = str(rot_json.get("access_token") or "")
+            passed(
+                rot_res.status_code == 200 and bool(t2) and t2 != t1 and bool(rotated_access),
+                "Mobile refresh rotation issues new token pair",
+                f"status={rot_res.status_code}",
+            )
+
+            grace_res = client.post(
+                "/api/v1/auth/refresh",
+                json={"refresh_token": t1},
+                headers={"X-Client-Platform": "mobile"},
+            )
+            passed(
+                grace_res.status_code == 409
+                and _error_code(grace_res) == "REFRESH_CONCURRENT_RETRY",
+                "Immediate rotated token replay returns 409 REFRESH_CONCURRENT_RETRY",
+                f"status={grace_res.status_code}, code={_error_code(grace_res)}",
+            )
+
+            rot2_res = client.post(
+                "/api/v1/auth/refresh",
+                json={"refresh_token": t2},
+                headers={"X-Client-Platform": "mobile"},
+            )
+            rot2_json = rot2_res.json() if rot2_res.status_code == 200 else {}
+            t3 = str(rot2_json.get("refresh_token") or "")
+            latest_access = str(rot2_json.get("access_token") or "")
+            passed(
+                rot2_res.status_code == 200 and bool(t3) and t3 != t2 and bool(latest_access),
+                "Grace conflict preserves token family for latest rotated token",
+                f"status={rot2_res.status_code}",
+            )
+
+            # 6. Student card login + /auth/me student_profile check
+            card_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "student_card_code": principals["card_code"],
+                    "password": principals["student_password"],
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            card_access = (
+                str(card_login.json().get("access_token") or "")
+                if card_login.status_code == 200
+                else ""
+            )
+            student_me = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {card_access}"},
+            )
+            passed(
+                card_login.status_code == 200
+                and student_me.status_code == 200
+                and student_me.json().get("student_profile", {}).get("student_card_code")
+                == principals["card_code"],
+                "Student card code login and /auth/me profile resolution",
+                f"login={card_login.status_code}, me={student_me.status_code}",
+            )
+
+            # 7. logout-all immediately invalidates JWT token_version and refresh family
+            logout_all = client.post(
+                "/api/v1/auth/logout-all",
+                headers={"Authorization": f"Bearer {latest_access}"},
+            )
+            stale_me = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {latest_access}"},
+            )
+            stale_ref = client.post(
+                "/api/v1/auth/refresh",
+                json={"refresh_token": t3},
+                headers={"X-Client-Platform": "mobile"},
+            )
+            passed(
+                logout_all.status_code == 200
+                and logout_all.json().get("logged_out_all") is True
+                and stale_me.status_code == 401
+                and stale_ref.status_code == 401,
+                "POST /api/v1/auth/logout-all immediately revokes JWT and refresh sessions",
+                f"me={stale_me.status_code}, ref={stale_ref.status_code}",
+            )
+
+            # 8. Browser Origin cookie + double-submit CSRF flow
+            client.cookies.clear()
+            web_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "identifier_type": "email",
+                    "identifier": principals["teacher_email"],
+                    "password": principals["teacher_password"],
+                },
+                headers={"Origin": config.origin},
+            )
+            csrf_cookie = client.cookies.get("schoolsync_csrf", path="/")
+            refresh_cookie = client.cookies.get("schoolsync_refresh", path="/api/v1/auth")
+            web_json = web_login.json() if web_login.status_code == 200 else {}
+            passed(
+                web_login.status_code == 200
+                and web_json.get("refresh_token") is None
+                and bool(csrf_cookie)
+                and bool(refresh_cookie),
+                "Browser Origin login omits JSON refresh_token and sets auth cookies",
+                f"status={web_login.status_code}",
+            )
+
+            no_csrf = client.post(
+                "/api/v1/auth/refresh",
+                headers={"Origin": config.origin},
+            )
+            passed(
+                no_csrf.status_code == 403
+                and _error_code(no_csrf) == "CSRF_VALIDATION_FAILED",
+                "Cookie refresh without X-CSRF-Token returns 403 CSRF_VALIDATION_FAILED",
+                f"status={no_csrf.status_code}, code={_error_code(no_csrf)}",
+            )
+
+            with_csrf = client.post(
+                "/api/v1/auth/refresh",
+                headers={"Origin": config.origin, "X-CSRF-Token": csrf_cookie or ""},
+            )
+            next_csrf = client.cookies.get("schoolsync_csrf", path="/")
+            passed(
+                with_csrf.status_code == 200
+                and with_csrf.json().get("refresh_token") is None
+                and bool(next_csrf),
+                "Cookie refresh with valid X-CSRF-Token rotates session cleanly",
+                f"status={with_csrf.status_code}",
+            )
+
+            web_logout = client.post(
+                "/api/v1/auth/logout",
+                headers={"Origin": config.origin, "X-CSRF-Token": next_csrf or ""},
+            )
+            passed(
+                web_logout.status_code == 200
+                and web_logout.json().get("logged_out") is True,
+                "Browser cookie logout clears session cleanly",
+                f"status={web_logout.status_code}",
+            )
+
+            # 9. Platform SUPER_ADMIN login and /platform/schools metadata endpoint
+            client.cookies.clear()
+            sa_login = client.post(
+                "/api/v1/platform/auth/login",
+                json={
+                    "email": principals["super_admin_email"],
+                    "password": principals["super_admin_password"],
+                },
+                headers={"Origin": config.origin},
+            )
+            sa_json = sa_login.json() if sa_login.status_code == 200 else {}
+            sa_access = str(sa_json.get("access_token") or "")
+            sa_csrf = client.cookies.get("schoolsync_csrf", path="/")
+            schools_res = client.get(
+                "/api/v1/platform/schools",
+                headers={"Authorization": f"Bearer {sa_access}"},
+            )
+            sa_logout = client.post(
+                "/api/v1/auth/logout",
+                headers={"Origin": config.origin, "X-CSRF-Token": sa_csrf or ""},
+            )
+            passed(
+                sa_login.status_code == 200
+                and sa_json.get("refresh_token") is None
+                and schools_res.status_code == 200
+                and sa_logout.status_code == 200,
+                "Platform SUPER_ADMIN login and /api/v1/platform/schools metadata check",
+                f"login={sa_login.status_code}, schools={schools_res.status_code}",
+            )
+
+        print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")
+        return 0
+    except SmokeTestError as exc:
+        print(f"[FAIL] {exc}", file=sys.stderr)
+        print("SMOKE TEST: FAIL", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse CLI options, enforce safety guards, and execute the smoke suite."""
+    parser = argparse.ArgumentParser(description="Run local auth smoke tests against running API")
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("SMOKE_API_BASE_URL", "http://127.0.0.1:4000"),
+        help="Local loopback API base URL (default: http://127.0.0.1:4000).",
+    )
+    args = parser.parse_args(argv)
+
+    env_file = API_DIR / ".env"
+    loaded_settings = Settings(_env_file=env_file if env_file.exists() else None)
+    config = validate_smoke_config(loaded_settings, base_url=args.base_url)
+    return run_smoke_suite(config)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

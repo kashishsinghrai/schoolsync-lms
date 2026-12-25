@@ -96,6 +96,53 @@ class RateLimitScope(enum.StrEnum):
     SESSION = "SESSION"
 
 
+class EnrolmentStatus(enum.StrEnum):
+    """Lifecycle status of a date-bounded student section enrolment."""
+
+    ACTIVE = "ACTIVE"
+    TRANSFERRED = "TRANSFERRED"
+    WITHDRAWN = "WITHDRAWN"
+
+
+class TeacherAssignmentRole(enum.StrEnum):
+    """Role held by an assigned teacher within a class section."""
+
+    CLASS_TEACHER = "CLASS_TEACHER"
+    CO_TEACHER = "CO_TEACHER"
+
+
+class AttendanceSessionStatus(enum.StrEnum):
+    """Workflow lock state of a daily section attendance session."""
+
+    OPEN = "OPEN"
+    SUBMITTED = "SUBMITTED"
+    LOCKED = "LOCKED"
+
+
+class AttendanceStatus(enum.StrEnum):
+    """Explicit attendance mark for an enrolled student (omitted rows mean NOT_MARKED)."""
+
+    PRESENT = "PRESENT"
+    ABSENT = "ABSENT"
+    LATE = "LATE"
+    HALF_DAY = "HALF_DAY"
+    EXCUSED = "EXCUSED"
+
+
+class AttendanceCaptureMode(enum.StrEnum):
+    """Recording channel enforcing different consent rules."""
+
+    ROSTER = "ROSTER"
+    CARD_SCAN = "CARD_SCAN"
+
+
+class AttendanceConsentState(enum.StrEnum):
+    """Parental DATA_PROCESSING consent snapshot stored on each attendance mark."""
+
+    GRANTED = "GRANTED"
+    CONSENT_PENDING = "CONSENT_PENDING"
+
+
 def pg_enum[EnumT: enum.Enum](enum_cls: type[EnumT], name: str) -> sa.Enum:
     """Create a named PostgreSQL native enum column type using string values."""
     return sa.Enum(

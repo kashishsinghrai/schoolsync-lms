@@ -1,3 +1,5 @@
+/* Theme tokens and global base typography rules for the web client. */
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;

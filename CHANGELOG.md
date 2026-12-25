@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Enabled Ruff docstring (`D`) and security (`S`) rule sets in `apps/api/pyproject.toml` with documented exceptions only for conflicting PEP 257 pairs (`D203`, `D213`) and pytest `assert`s (`tests/*.py` `S101`).
+- Replaced runtime `assert` statements across `app/services/`, `scripts/init_db_roles.py`, and `scripts/smoke_test.py` with explicit exception checks so invariants hold under `python -O`, added missing docstrings and per-line documented `# noqa` exceptions, generated runtime test passwords in `tests/test_pr2*.py`, and added header comments across `apps/api/alembic/script.py.mako` and `apps/web` source/config files.
+- Added a `secret-scan` job to `.github/workflows/ci.yml` running pinned `gitleaks` `v8.30.1` across full git history and checked-out files, with `.gitleaksignore` and prose cleanup in `docs/phase-3-attendance-design.md` covering the single historical `b4619df` false positive.
+
 ### Documentation
 - Added clear module docstrings, helper docstrings, and inline rationale comments across backend services, core security/transport modules, Alembic migrations, and tests (explaining lock hierarchies, transaction boundaries, rate-limit persistence, and consent/token gates) with zero runtime behavior changes.
 

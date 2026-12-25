@@ -1,3 +1,5 @@
+// Application entry point mounting the React root into the DOM.
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

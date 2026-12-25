@@ -1,3 +1,4 @@
+import secrets
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -41,7 +42,15 @@ def test_security_headers_present(client: TestClient, test_settings: Settings) -
     assert res.headers["Cache-Control"] == "no-store"
     assert "Strict-Transport-Security" not in res.headers
 
-    prod_settings = test_settings.model_copy(update={"app_env": "production"})
+    prod_settings = test_settings.model_copy(
+        update={
+            "app_env": "production",
+            "email_backend": "smtp",
+            "smtp_host": "smtp.example.test",
+            "smtp_from_email": "noreply@example.test",
+            "jwt_secret_key": secrets.token_urlsafe(32),
+        }
+    )
     prod_app = create_app(prod_settings)
     with TestClient(prod_app) as prod_client:
         prod_res = prod_client.get("/api/v1/health")

@@ -57,6 +57,7 @@ STUDENT_ACTIVATION_EXPIRE_DAYS = 7
 
 
 def _generate_unique_card_code(db: Session, *, school_code: str) -> str:
+    """Allocate a globally unique non-sequential card code with bounded collision retries."""
     for _ in range(5):
         candidate = generate_student_card_code(school_code)
         exists = db.execute(
@@ -262,6 +263,8 @@ def create_invite(
             "expires_at": expires_at,
         },
     )
+    # Commit DB records before sending email so slow SMTP I/O holds no locks and failed
+    # dispatches never roll back persisted invites.
     db.commit()
 
     email_dispatched = True
@@ -482,6 +485,7 @@ def _record_activation_failure(
     acct_rl_key: str,
     ip_key: str,
 ) -> None:
+    """Increment both per-student and per-IP failed activation buckets."""
     rate_limiter.record_failure(rule=ACTIVATE_STUDENT_ACCOUNT_RULE, raw_key=acct_rl_key)
     rate_limiter.record_failure(rule=ACTIVATE_STUDENT_IP_RULE, raw_key=ip_key)
 
@@ -552,6 +556,8 @@ def accept_invite(
                 "PASSWORD_TOO_SHORT",
                 f"Password must be at least {MIN_STUDENT_PASSWORD_LENGTH} characters long.",
             )
+        # Enforce DATA_PROCESSING consent only after valid invite token proof so unauthenticated
+        # callers cannot probe a student's consent status before redemption.
         assert_student_consent(
             db,
             school_id=school.id,
@@ -709,7 +715,7 @@ def activate_student_with_code(
         _record_activation_failure(rate_limiter, acct_rl_key=acct_rl_key, ip_key=ip_key)
         raise AppError(400, "INVALID_ACTIVATION_CODE", "Invalid activation details or code.")
 
-    # Acquire locks strictly in hierarchy order: School -> User -> Invite
+    # Global lock hierarchy (School -> User -> Invite) prevents deadlocks under concurrency.
     school = db.execute(
         select(School).where(School.id == school_id).with_for_update()
     ).scalar_one()

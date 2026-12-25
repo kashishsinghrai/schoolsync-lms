@@ -91,6 +91,7 @@ def _revoke_open_reset_tokens(
     now: datetime,
     exclude_token_id: uuid.UUID | None = None,
 ) -> int:
+    """Revoke prior unused reset tokens deterministically so only the newest token works."""
     stmt = (
         select(PasswordResetToken)
         .where(
@@ -151,6 +152,8 @@ def request_forgot_password(
             )
         ).scalar_one_or_none()
         if school is not None:
+            # Guard against multiple sibling STUDENT accounts sharing one guardian email; treat
+            # duplicate matches as ineligible silently to avoid resetting the wrong child.
             matching_users = list(
                 db.execute(
                     select(User).where(
@@ -398,6 +401,7 @@ def _issue_assisted_reset_locked(
     """Issue a short 2h assisted reset code for an already-activated consented student."""
     assert_school_active_for_auth(school)
 
+    # Block assisted resets on unactivated accounts so reset codes cannot bypass onboarding consent.
     if student.activated_at is None:
         raise AppError(
             409,
@@ -617,6 +621,7 @@ def _record_redeem_failure(
     acct_rl_key: str,
     ip_key: str,
 ) -> None:
+    """Increment both per-student and per-IP failed assisted-reset attempt buckets."""
     rate_limiter.record_failure(rule=REDEEM_RESET_ACCOUNT_RULE, raw_key=acct_rl_key)
     rate_limiter.record_failure(rule=REDEEM_RESET_IP_RULE, raw_key=ip_key)
 
@@ -656,6 +661,8 @@ def redeem_assisted_reset(
         PasswordResetChannel.ADMIN_ASSISTED,
         PasswordResetChannel.PARENT_ASSISTED,
     )
+    # Lock all assisted tokens including used rows so under READ COMMITTED a concurrent
+    # loser still sees the newly used latest row instead of falling back to an older locked row.
     assisted_tokens = list(
         db.execute(
             select(PasswordResetToken)

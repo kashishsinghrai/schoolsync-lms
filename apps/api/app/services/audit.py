@@ -15,6 +15,7 @@ from app.models.governance import AuditLog
 
 REDACTED_VALUE = "[REDACTED]"
 
+# Explicit non-secret metadata keys that match generic *_code or *token* substrings.
 SAFE_KEY_EXCEPTIONS = frozenset(
     {
         "token_version",

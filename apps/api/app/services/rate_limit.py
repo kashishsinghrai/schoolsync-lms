@@ -56,6 +56,7 @@ LOGIN_ACCOUNT_RULE = RateLimitRule(
     window_seconds=900,
     lockout_seconds=900,
 )
+# High campus-safe IP ceiling avoids locking out shared school Wi-Fi/NAT during login peaks.
 LOGIN_IP_RULE = RateLimitRule(
     endpoint="login",
     scope=RateLimitScope.IP,
@@ -63,6 +64,7 @@ LOGIN_IP_RULE = RateLimitRule(
     window_seconds=900,
     lockout_seconds=900,
 )
+# Scoped strictly per token family so shared school networks never throttle refresh calls.
 REFRESH_SESSION_RULE = RateLimitRule(
     endpoint="refresh",
     scope=RateLimitScope.SESSION,
@@ -162,7 +164,11 @@ def _raise_rate_limited(retry_after: int) -> None:
 
 
 class DatabaseRateLimiter:
-    """Row-locked PostgreSQL rate limiter that persists counters independently of route TXs."""
+    """Row-locked PostgreSQL rate limiter persisting counters independently of route TXs.
+
+    Using a separate short session prevents failed HTTP responses (e.g. 401/403/409)
+    or route rollbacks from erasing recorded brute-force attempt counters.
+    """
 
     def __init__(self, session_factory: Callable[[], Session]) -> None:
         self._session_factory = session_factory
@@ -180,6 +186,7 @@ class DatabaseRateLimiter:
         endpoint: str,
         now: datetime,
     ) -> AuthRateLimit:
+        """Create bucket if missing without race errors, then lock row FOR UPDATE."""
         insert_stmt = (
             pg_insert(AuthRateLimit)
             .values(

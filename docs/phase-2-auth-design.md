@@ -356,14 +356,20 @@ This document translates [phase-2-auth-requirements.md](./phase-2-auth-requireme
 - **Short Typeable Codes (Student Activation & Assisted Password Reset):**
   - `8` uppercase unambiguous characters (`XXXX-XXXX` display, normalized uppercase without hyphens on verify, ~40 bits entropy).
   - Stored in `invites.token_hash` / `password_reset_tokens.token_hash` as **`HMAC-SHA256(CODE_HASH_SECRET, f"{user_id}:{normalized_code}")`**.
+  - `CODE_HASH_SECRET` is validated at API startup alongside `JWT_SECRET_KEY` (non-placeholder, `>= 32` bytes).
   - **Attempt limit:** `attempt_count` increments atomically (`SELECT ... FOR UPDATE`) on every wrong guess. At `5` failed attempts (`attempt_count >= max_attempts`), the code is marked revoked (`revoked_at = now()` -> `403 CODE_LOCKED_MAX_ATTEMPTS`).
   - **Expiry:** `7 days` for student activation slip, `2 hours` for assisted reset code.
   - **Single-use:** Marked `accepted_at` / `used_at` inside transaction on success.
 
-### Role Onboarding Summary
-- **`SCHOOL_ADMIN` / `TEACHER` / `PARENT` / contact-enabled `STUDENT`:** Invited via `POST /api/v1/school/invites` with `(school_id, role, email/phone)` (`STUDENT` exempt from email/phone uniqueness); 32-byte random URL token stored as SHA-256 hash (`48h` expiry, `5` max attempts) sent via `EmailAdapter`.
-- **Contact-less `STUDENT`:** Created by `SCHOOL_ADMIN` with `email = NULL`, `phone = NULL`, `username = admission_number`, random `student_card_code`, and a short `8`-char activation code (`invites.target_user_id = student.id`).
-- **Activation Gate:** Student activation (`accept-invite` / `activate-student`) checks **multi-parent `DATA_PROCESSING` consent** (`403 CONSENT_REQUIRED` if missing or any active parent revoked).
+### Role Onboarding Summary & Consent-First Activation Order
+- **`SCHOOL_ADMIN` / `TEACHER` / `PARENT` / contact-enabled `STUDENT`:** Invited via `POST /api/v1/school/invites` with `(school_id, role, email/phone)` (`STUDENT` exempt from email/phone uniqueness; minimum `12` characters password for staff/parents, `8` characters for students); `32`-byte random URL token stored as SHA-256 hash (`48h` expiry, `5` max attempts) sent via `EmailAdapter`. For a `STUDENT` invite, the unactivated `User` and `StudentProfile` are pre-created (`activated_at = NULL`) so `ParentStudent` linking and `ParentConsent` can occur before `accept-invite`.
+- **Contact-less `STUDENT`:** Provisioned via `POST /api/v1/school/students` in a pending/unactivated state (`email`/`phone` optional, `activated_at = NULL`, login blocked with `403 ACCOUNT_INACTIVE`), with unique `(school_id, username)` (`admission_number`), random `student_card_code`, and a short `8`-char activation code (`invites.target_user_id = student.id`). Provisioning never activates the account.
+- **Activation Code Reissue:** `POST /api/v1/school/students/{student_id}/reissue-activation-code` revokes all open prior activation invites for an unactivated student, issues a new `8`-char HMAC-hashed code, returns it once to the `SCHOOL_ADMIN`, and appends an `AuditLog` entry without logging the raw code.
+- **Strict Code-Before-Consent Verification Order (`POST /api/v1/auth/activate-student` and student `/accept-invite`):**
+  1. Acquire row locks (`School -> User -> Invite` via `SELECT ... FOR UPDATE`).
+  2. Verify the submitted activation code / invite token HMAC/SHA-256 digest, expiry, and `attempt_count < max_attempts` **before** querying `parent_consents`. Wrong codes increment `attempt_count` (revoking at `5`) and return `400 INVALID_ACTIVATION_CODE` / `403 CODE_LOCKED_MAX_ATTEMPTS` without ever revealing whether parental consent exists.
+  3. Only after the code validates cleanly, evaluate multi-parent `DATA_PROCESSING` consent (`403 CONSENT_REQUIRED` if missing or any active parent revoked). A `403 CONSENT_REQUIRED` outcome leaves `attempt_count`, `accepted_at`, and `revoked_at` untouched so the code is not consumed or burned.
+  4. Once both code and consent succeed, hash `new_password` with Argon2id, set `activated_at = now()`, mark `Invite.accepted_at = now()`, increment `token_version += 1`, and record `AuditLog`.
 
 ---
 
@@ -445,7 +451,7 @@ Behind a swappable `RateLimiter` protocol (`DatabaseRateLimiter` in Phase 2 -> `
 
 ---
 
-## 8. Multi-Parent Consent Evaluation, Legal Flag, and DB Immutability
+## 8. Multi-Parent Consent Evaluation, Revocation Rules, Legal Flag, and DB Immutability
 
 ### Multi-Parent Consent Evaluation Rule
 For a given `(school_id, student_id, consent_type)`:
@@ -455,19 +461,35 @@ For a given `(school_id, student_id, consent_type)`:
 4. **Decision check:**
    - If **any** active linked parent's latest row has `status == 'REVOKED'` -> **BLOCKED (`403 CONSENT_REQUIRED`)**.
    - Otherwise, require **at least one** active linked parent's latest row has `status == 'GRANTED'`.
+
+### Offline Admin Form Protection Against Personal Parent Revocation
+- When `SCHOOL_ADMIN` records a decision via `POST /api/v1/school/students/{student_id}/consents` (`captured_via = ADMIN_OFFLINE_FORM`), the server checks the latest `parent_consents` row for `(school_id, parent_id, student_id, consent_type)`:
+  - If `status == 'GRANTED'` is requested and the latest entry for that parent has `status == 'REVOKED'` with `captured_via IN ('MOBILE_APP', 'WEB_PORTAL')`, reject immediately with **`403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN`**.
+  - An admin offline paper form can **never** override a revocation recorded personally by a parent; only that parent personally submitting `GRANTED` via `MOBILE_APP` or `WEB_PORTAL` can restore their grant.
+
+### Post-Activation Consent Revocation Rule
+1. **`DATA_PROCESSING` revocation after activation (or revoking the only granting `ParentStudent` link):**
+   - On write, re-evaluate `DATA_PROCESSING` consent for the student; if no longer valid and `student.activated_at IS NOT NULL`, atomically bump `student.token_version += 1`, revoke all active student `refresh_tokens` (`revoked_reason = 'CONSENT_REVOKED'`), and record `AuditLog (STUDENT_CONSENT_ACCESS_SUSPENDED)`.
+   - All `STUDENT` login, refresh, and authenticated JWT checks enforce active `DATA_PROCESSING` consent (`403 CONSENT_REQUIRED`), pausing portal access immediately while preserving `activated_at`, `parent_consents`, enrollment, and `audit_logs` records (never hard-deleting).
+   - If that parent personally re-grants `DATA_PROCESSING` later (and no other active parent has `REVOKED`), student login and portal access resume without requiring re-activation.
+2. **`ATTENDANCE_CARD` revocation after activation:**
+   - Does **not** suspend LMS portal login (`DATA_PROCESSING` remains satisfied); disables `CARD_SCAN` attendance in Phase 4 while manual `ROSTER` attendance continues flagged `CONSENT_PENDING`.
+
+### Checkpoints & Legal Review Flag
 - **Checkpoints:**
   - Student activation (`activate-student` / student `accept-invite`): Requires `DATA_PROCESSING` satisfied.
+  - Active `STUDENT` login, refresh, and bearer session: Requires `DATA_PROCESSING` satisfied.
   - Card-scan attendance (`CARD_SCAN`, Phase 4): Requires **both** `DATA_PROCESSING` and `ATTENDANCE_CARD` satisfied.
   - Manual roster attendance (`ROSTER`, Phase 4): Allowed when missing or revoked, tagged `CONSENT_PENDING` (`"consent_pending"`).
-- **Legal Review Flag:** Allowing manual roster attendance prior to parental consent and the multi-parent revocation precedence rule must undergo formal legal compliance review before onboarding real schools or real student data.
+- **Legal Review Flag:** Allowing manual roster attendance prior to parental consent, the multi-parent revocation precedence rule, and post-activation login suspension while retaining academic/audit/enrollment history must undergo formal legal compliance review before onboarding real schools or real student data.
 
 ---
 
 ## 9. Security Impact, Per-PR Security Tests, and Build Split
 
 ### Security Impact Summary
-- **Controls:** Argon2id hashing, SHA-256 / HMAC-SHA256 one-way token storage (zero recoverable refresh tokens), composite `school_id` foreign keys, PostgreSQL triggers blocking `UPDATE`/`DELETE`/`TRUNCATE` on `audit_logs` and `parent_consents`, non-owner runtime DB role (`schoolsync_app`), `token_version` immediate JWT invalidation, browser `Origin` refresh-JSON block, `409` concurrent refresh grace without family kill, school-NAT-safe rate limiting (`429`), `24h` unverified school expiry releasing codes, and multi-parent consent evaluation.
-- **Remaining risks:** Allowing manual roster attendance before consent requires legal review before real data; physical activation/reset slips depend on school handover controls; multi-worker Redis rate limiting waits until Phase 7.
+- **Controls:** Argon2id hashing, SHA-256 / HMAC-SHA256 one-way token storage (zero recoverable refresh tokens), composite `school_id` foreign keys, PostgreSQL triggers blocking `UPDATE`/`DELETE`/`TRUNCATE` on `audit_logs` and `parent_consents`, non-owner runtime DB user (`schoolsync_app`), `token_version` immediate JWT invalidation, browser `Origin` refresh-JSON block, `409` concurrent refresh grace without family kill, school-NAT-safe rate limiting (`429`), `24h` unverified school expiry releasing codes, multi-parent consent evaluation, code-before-consent verification ordering, offline-form anti-override guard, and immediate session/login suspension on post-activation `DATA_PROCESSING` revocation.
+- **Remaining risks:** Allowing manual roster attendance before consent and post-activation access suspension with record retention require legal review before real data; physical activation/reset slips depend on school handover controls; multi-worker Redis rate limiting waits until Phase 7.
 
 ### Small PR Split Plan (With Security Tests in Every PR)
 
@@ -480,9 +502,9 @@ For a given `(school_id, student_id, consent_type)`:
 3. **PR 2C (`feature/auth-tokens-login`):**
    - **Code:** `RateLimiter` interface + `DatabaseRateLimiter`, `token_version` JWT claims, `/login` (email/phone requiring `school_code` + `role`, student `admission_number`/`card_code` + password), `/platform/auth/login`, browser `Origin` JSON-refresh block, `/refresh` (`10s` `409` grace + post-`10s` theft family revocation), `/logout`, `/logout-all`, `/me`.
    - **Security Tests in PR 2C:** Email/phone login without matching `role` rejected (`401`/`403`); card code without password rejected; browser `Origin` never gets `refresh_token` in JSON even with `X-Client-Platform: mobile`; `10s` grace reuse returns `409` without killing family while post-`10s` replay revokes family (`401 TOKEN_REUSE_DETECTED`); `logout-all` immediately invalidates active access JWTs via `token_version`; failed login triggers `429` per account without blocking shared school IP on normal traffic; refresh throttles per session (`family_id`), not per IP.
-4. **PR 2D (`feature/onboarding-password-reset`):**
-   - **Code:** School Admin invites, contact-less student creation with random `student_card_code` + HMAC-hashed `8`-char activation code (`max_attempts=5`), self-service reset (`/forgot-password`, `/reset-password`), `SCHOOL_ADMIN` & linked `PARENT` assisted student reset + **`POST /api/v1/auth/redeem-assisted-reset`**.
-   - **Security Tests in PR 2D:** Activation blocked without `DATA_PROCESSING` consent (`403`); assisted reset blocked (`409 STUDENT_NOT_ACTIVATED`) on unactivated students; `5` wrong activation/reset guesses permanently burn code (`403`); unlinked or `REVOKED` parent assisted reset returns `404`; issuing or redeeming assisted reset immediately revokes student refresh sessions and invalidates active access JWTs via `token_version` + logs `AuditLog`; card codes verified non-sequential.
-5. **PR 2E (`feature/parent-consent-audit`):**
-   - **Code:** `ParentStudent` linking endpoints, append-only `ParentConsent` endpoints (`POST`/`GET`), `AuditLog` read endpoint (`SCHOOL_ADMIN` own school, `SUPER_ADMIN` metadata).
-   - **Security Tests in PR 2E:** Cross-school IDOR matrix (`404`); cross-child parent IDOR (`404`); two-parent consent tests (parent 1 `GRANTED` + parent 2 `REVOKED` blocks activation/card-check, `REVOKED` parent link ignored); verifying `parent_consents` keeps full append-only history; `ruff check .`, `pytest`, `pip-audit`, and `CHANGELOG.md`.
+4. **PR 2D (`feature/onboarding-consent`):**
+   - **Code:** `CODE_HASH_SECRET` startup/CI validation, `POST /api/v1/school/invites` + `POST /api/v1/auth/accept-invite`, pending contact-less student creation (`POST /api/v1/school/students` with random `student_card_code` + HMAC-hashed `8`-char activation code), `POST /api/v1/school/students/{student_id}/reissue-activation-code`, `ParentStudent` linking endpoints (`/school/students/{student_id}/parents*`), append-only `ParentConsent` service + endpoints (`/parent/children/{student_id}/consents`, `/school/students/{student_id}/consents`), post-activation `DATA_PROCESSING` revocation enforcement, and consent-gated `POST /api/v1/auth/activate-student` (verifying code before consent).
+   - **Security Tests in PR 2D:** Wrong activation code fails (`400`) without revealing missing/revoked consent; valid code rejected (`403 CONSENT_REQUIRED`) without consuming attempts or burning code when unlinked/missing/revoked; `5` wrong activation guesses burn code (`403 CODE_LOCKED_MAX_ATTEMPTS`) including concurrent threads; admin reissue revokes prior open codes and is audited; `ADMIN_OFFLINE_FORM` `GRANTED` cannot override a parent's personal `REVOKED` (`403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN`); two-parent conflict (`GRANTED` + `REVOKED`) blocks activation while `REVOKED` link is ignored; revoking `DATA_PROCESSING` after activation immediately invalidates JWTs/refresh tokens and blocks student login until personally re-granted; cross-school and cross-child IDOR returns `404`; `parent_consents` preserves append-only history.
+5. **PR 2E (`feature/password-reset-audit`):**
+   - **Code:** Self-service reset (`/forgot-password`, `/reset-password`), `SCHOOL_ADMIN` & linked `PARENT` assisted student reset (`/school/students/{student_id}/reset-password`, `/parent/children/{student_id}/reset-password`) + **`POST /api/v1/auth/redeem-assisted-reset`**, and `AuditLog` read endpoints (`GET /api/v1/school/audit-logs`, `GET /api/v1/platform/audit-logs`).
+   - **Security Tests in PR 2E:** Assisted reset blocked (`409 STUDENT_NOT_ACTIVATED`) on unactivated students; `5` wrong reset guesses permanently burn code (`403`); unlinked or `REVOKED` parent assisted reset returns `404`; issuing or redeeming assisted reset immediately revokes student refresh sessions and invalidates active access JWTs via `token_version` + logs `AuditLog`; audit read endpoints isolate school data strictly from other schools and redact secrets; `ruff check .`, `pytest`, `pip-audit`, and `CHANGELOG.md`.

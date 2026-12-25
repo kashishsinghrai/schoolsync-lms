@@ -63,8 +63,9 @@ jobs:
           mig_pw = secrets.token_hex(16)
           app_pw = secrets.token_hex(16)
           jwt_secret = secrets.token_urlsafe(48)
+          code_hash_secret = secrets.token_urlsafe(48)
 
-          for secret_value in (mig_pw, app_pw, jwt_secret):
+          for secret_value in (mig_pw, app_pw, jwt_secret, code_hash_secret):
               print(f"::add-mask::{secret_value}")
 
           env_map = {
@@ -72,6 +73,7 @@ jobs:
               "EMAIL_BACKEND": "test",
               "APP_DB_USER": "schoolsync_app",
               "JWT_SECRET_KEY": jwt_secret,
+              "CODE_HASH_SECRET": code_hash_secret,
               "SCHOOLSYNC_BOOTSTRAP_DATABASE_URL": "postgresql+psycopg://schoolsync:ci_pg_bootstrap_password@localhost:5432/postgres",
               "DATABASE_URL": f"postgresql+psycopg://schoolsync_app:{app_pw}@localhost:5432/schoolsync_db",
               "MIGRATION_DATABASE_URL": f"postgresql+psycopg://schoolsync_migrator:{mig_pw}@localhost:5432/schoolsync_db",

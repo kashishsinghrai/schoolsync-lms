@@ -199,6 +199,7 @@ def test_production_guard_refuses_non_smtp_and_weak_secrets(test_settings: Setti
                 smtp_host="smtp.example.test",
                 smtp_from_email="noreply@example.test",
                 jwt_secret_key=secrets.token_urlsafe(32),
+                code_hash_secret=secrets.token_urlsafe(32),
             )
 
         bypassed = test_settings.model_copy(
@@ -220,6 +221,18 @@ def test_production_guard_refuses_non_smtp_and_weak_secrets(test_settings: Setti
             smtp_host="smtp.example.test",
             smtp_from_email="noreply@example.test",
             jwt_secret_key="short",
+            code_hash_secret=secrets.token_urlsafe(32),
+        )
+
+    with pytest.raises(ValueError, match="CODE_HASH_SECRET"):
+        Settings(
+            app_env="production",
+            database_url=test_settings.database_url,
+            email_backend="smtp",
+            smtp_host="smtp.example.test",
+            smtp_from_email="noreply@example.test",
+            jwt_secret_key=secrets.token_urlsafe(32),
+            code_hash_secret="short",
         )
 
 

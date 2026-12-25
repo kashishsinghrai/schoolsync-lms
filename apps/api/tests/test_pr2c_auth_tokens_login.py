@@ -25,8 +25,15 @@ from app.models import (
     AuditLog,
     AuthRateLimit,
     ClientPlatform,
+    ConsentCaptureChannel,
+    ConsentStatus,
+    ConsentType,
+    LinkStatus,
+    ParentConsent,
+    ParentStudent,
     RateLimitScope,
     RefreshToken,
+    RelationshipType,
     School,
     SchoolStatus,
     StudentProfile,
@@ -151,6 +158,29 @@ def _create_school_with_users(
                 grade_level=8,
             )
             db.add(profile)
+            db.add(
+                ParentStudent(
+                    school_id=school.id,
+                    parent_id=parent.id,
+                    student_id=student.id,
+                    relationship_type=RelationshipType.GUARDIAN,
+                    status=LinkStatus.ACTIVE,
+                    verified_by_id=admin.id,
+                )
+            )
+            db.flush()
+            db.add(
+                ParentConsent(
+                    school_id=school.id,
+                    parent_id=parent.id,
+                    student_id=student.id,
+                    consent_type=ConsentType.DATA_PROCESSING,
+                    consent_version="v1.0",
+                    status=ConsentStatus.GRANTED,
+                    captured_via=ConsentCaptureChannel.MOBILE_APP,
+                    recorded_by_id=parent.id,
+                )
+            )
 
         return {
             "school": school,

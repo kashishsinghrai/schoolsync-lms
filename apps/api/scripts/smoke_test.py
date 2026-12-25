@@ -30,8 +30,22 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 from app.core.config import Settings  # noqa: E402
-from app.core.security import hash_password  # noqa: E402
-from app.models import School, SchoolStatus, StudentProfile, User, UserRole  # noqa: E402
+from app.core.security import hash_password, hash_token  # noqa: E402
+from app.models import (  # noqa: E402
+    ConsentCaptureChannel,
+    ConsentStatus,
+    ConsentType,
+    Invite,
+    LinkStatus,
+    ParentConsent,
+    ParentStudent,
+    RelationshipType,
+    School,
+    SchoolStatus,
+    StudentProfile,
+    User,
+    UserRole,
+)
 
 ALLOWED_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 FORBIDDEN_DB_NAMES = frozenset({"schoolsync_db", "postgres", "template0", "template1"})
@@ -144,10 +158,14 @@ def _seed_smoke_principals(
     code = f"SMK_{tag}"
     now = datetime.now(UTC)
 
+    admin_password = _ephemeral_password()
     teacher_password = _ephemeral_password()
+    parent_password = _ephemeral_password()
     student_password = _ephemeral_password()
     super_admin_password = _ephemeral_password()
+    admin_email = f"smk_admin_{tag.lower()}@smoke.test"
     teacher_email = f"smk_teacher_{tag.lower()}@smoke.test"
+    seed_parent_email = f"smk_seedparent_{tag.lower()}@smoke.test"
     super_admin_email = f"smk_sa_{tag.lower()}@smoke.test"
     admission_no = f"SMKADM{tag}"
     card_code = f"{code}-{secrets.token_hex(4).upper()}"
@@ -164,6 +182,18 @@ def _seed_smoke_principals(
             db.add(school)
             db.flush()
 
+            admin = User(
+                school_id=school.id,
+                role=UserRole.SCHOOL_ADMIN,
+                full_name=f"Smoke Admin {tag}",
+                email=admin_email,
+                phone=f"+9194{_digits8()}",
+                password_hash=hash_password(admin_password),
+                email_verified_at=now,
+                activated_at=now,
+                is_active=True,
+                token_version=1,
+            )
             teacher = User(
                 school_id=school.id,
                 role=UserRole.TEACHER,
@@ -171,6 +201,18 @@ def _seed_smoke_principals(
                 email=teacher_email,
                 phone=f"+9195{_digits8()}",
                 password_hash=hash_password(teacher_password),
+                activated_at=now,
+                is_active=True,
+                token_version=1,
+            )
+            seed_parent = User(
+                school_id=school.id,
+                role=UserRole.PARENT,
+                full_name=f"Smoke Seed Parent {tag}",
+                email=seed_parent_email,
+                phone=f"+9196{_digits8()}",
+                password_hash=hash_password(parent_password),
+                email_verified_at=now,
                 activated_at=now,
                 is_active=True,
                 token_version=1,
@@ -196,7 +238,7 @@ def _seed_smoke_principals(
                 is_active=True,
                 token_version=1,
             )
-            db.add_all([teacher, student, super_admin])
+            db.add_all([admin, teacher, seed_parent, student, super_admin])
             db.flush()
 
             profile = StudentProfile(
@@ -207,9 +249,34 @@ def _seed_smoke_principals(
                 grade_level=8,
             )
             db.add(profile)
+            db.add(
+                ParentStudent(
+                    school_id=school.id,
+                    parent_id=seed_parent.id,
+                    student_id=student.id,
+                    relationship_type=RelationshipType.GUARDIAN,
+                    status=LinkStatus.ACTIVE,
+                    verified_by_id=admin.id,
+                )
+            )
+            db.flush()
+            db.add(
+                ParentConsent(
+                    school_id=school.id,
+                    parent_id=seed_parent.id,
+                    student_id=student.id,
+                    consent_type=ConsentType.DATA_PROCESSING,
+                    consent_version="v1.0",
+                    status=ConsentStatus.GRANTED,
+                    captured_via=ConsentCaptureChannel.MOBILE_APP,
+                    recorded_by_id=seed_parent.id,
+                )
+            )
 
     return {
         "school_code": code,
+        "admin_email": admin_email,
+        "admin_password": admin_password,
         "teacher_id": str(teacher.id),
         "teacher_email": teacher_email,
         "teacher_password": teacher_password,
@@ -513,6 +580,273 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 and sa_logout.status_code == 200,
                 "Platform SUPER_ADMIN login and /api/v1/platform/schools metadata check",
                 f"login={sa_login.status_code}, schools={schools_res.status_code}",
+            )
+
+            # 10. PR 2D: Invite parent, accept invite, provision student, reissue, link, consent
+            client.cookies.clear()
+            admin_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "SCHOOL_ADMIN",
+                    "identifier_type": "email",
+                    "identifier": principals["admin_email"],
+                    "password": principals["admin_password"],
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            admin_access = (
+                str(admin_login.json().get("access_token") or "")
+                if admin_login.status_code == 200
+                else ""
+            )
+            passed(
+                admin_login.status_code == 200 and bool(admin_access),
+                "SCHOOL_ADMIN login succeeds for onboarding smoke steps",
+                f"status={admin_login.status_code}",
+            )
+
+            onb_tag = _uid_tag().lower()
+            invited_parent_email = f"smk_inv_parent_{onb_tag}@smoke.test"
+            inv_res = client.post(
+                "/api/v1/school/invites",
+                json={
+                    "role": "PARENT",
+                    "full_name": f"Smoke Parent {onb_tag}",
+                    "email": invited_parent_email,
+                    "phone": f"+9197{_digits8()}",
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            inv_id = inv_res.json().get("invite_id") if inv_res.status_code == 201 else None
+            passed(
+                inv_res.status_code == 201 and bool(inv_id),
+                "SCHOOL_ADMIN creates PARENT onboarding invite",
+                f"status={inv_res.status_code}",
+            )
+
+            # Bind a runtime opaque invite token in test DB to verify /accept-invite over HTTP.
+            raw_invite_secret = secrets.token_urlsafe(32)
+            with session_factory() as db:
+                with db.begin():
+                    inv_row = db.get(Invite, uuid.UUID(str(inv_id)))
+                    assert inv_row is not None
+                    inv_row.token_hash = hash_token(raw_invite_secret)
+
+            invited_parent_secret = _ephemeral_password()
+            accept_res = client.post(
+                "/api/v1/auth/accept-invite",
+                json={
+                    "token": raw_invite_secret,
+                    "full_name": f"Smoke Parent {onb_tag}",
+                    "new_password": invited_parent_secret,
+                },
+            )
+            new_parent_id = (
+                str(accept_res.json().get("user_id") or "")
+                if accept_res.status_code == 200
+                else ""
+            )
+            passed(
+                accept_res.status_code == 200
+                and accept_res.json().get("accepted") is True
+                and bool(new_parent_id),
+                "PARENT accepts onboarding invite over /api/v1/auth/accept-invite",
+                f"status={accept_res.status_code}",
+            )
+
+            parent_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "PARENT",
+                    "identifier_type": "email",
+                    "identifier": invited_parent_email,
+                    "password": invited_parent_secret,
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            parent_access = (
+                str(parent_login.json().get("access_token") or "")
+                if parent_login.status_code == 200
+                else ""
+            )
+            passed(
+                parent_login.status_code == 200 and bool(parent_access),
+                "Newly onboarded PARENT logs in successfully",
+                f"status={parent_login.status_code}",
+            )
+
+            # 11. Provision contact-less pending student and reissue activation code
+            prov_res = client.post(
+                "/api/v1/school/students",
+                json={
+                    "full_name": f"Smoke Onboarded Student {onb_tag}",
+                    "admission_number": f"SMK2-{onb_tag.upper()}",
+                    "grade_level": 6,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            prov_json = prov_res.json() if prov_res.status_code == 201 else {}
+            new_student_id = str(prov_json.get("student_id") or "")
+            new_card_code = str(prov_json.get("student_card_code") or "")
+            first_code = str(prov_json.get("activation_code") or "")
+            passed(
+                prov_res.status_code == 201
+                and prov_json.get("activated") is False
+                and bool(new_card_code)
+                and bool(first_code),
+                "SCHOOL_ADMIN provisions contact-less pending student",
+                f"status={prov_res.status_code}",
+            )
+
+            reissue_res = client.post(
+                f"/api/v1/school/students/{new_student_id}/reissue-activation-code",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            reissue_json = reissue_res.json() if reissue_res.status_code == 200 else {}
+            fresh_code = str(reissue_json.get("activation_code") or "")
+            passed(
+                reissue_res.status_code == 200
+                and reissue_json.get("revoked_previous_codes") == 1
+                and bool(fresh_code)
+                and fresh_code != first_code,
+                "SCHOOL_ADMIN reissues student activation code and revokes old code",
+                f"status={reissue_res.status_code}",
+            )
+
+            # 12. Verify code-before-consent order & non-burning consent failure
+            new_student_secret = _ephemeral_password()
+            wrong_code_no_consent = client.post(
+                "/api/v1/auth/activate-student",
+                json={
+                    "student_card_code": new_card_code,
+                    "activation_code": "ZZZZ-ZZZZ",
+                    "new_password": new_student_secret,
+                },
+            )
+            passed(
+                wrong_code_no_consent.status_code == 400
+                and _error_code(wrong_code_no_consent) == "INVALID_ACTIVATION_CODE",
+                "Wrong activation code hides missing consent status (400 INVALID_ACTIVATION_CODE)",
+                f"status={wrong_code_no_consent.status_code}",
+            )
+
+            valid_code_no_consent = client.post(
+                "/api/v1/auth/activate-student",
+                json={
+                    "student_card_code": new_card_code,
+                    "activation_code": fresh_code,
+                    "new_password": new_student_secret,
+                },
+            )
+            passed(
+                valid_code_no_consent.status_code == 403
+                and _error_code(valid_code_no_consent) == "CONSENT_REQUIRED",
+                "Valid code fails with 403 CONSENT_REQUIRED before parent grant",
+                f"status={valid_code_no_consent.status_code}",
+            )
+
+            # 13. Link parent, grant DATA_PROCESSING consent, activate with same code, and login
+            link_res = client.post(
+                f"/api/v1/school/students/{new_student_id}/parents",
+                json={"parent_id": new_parent_id, "relationship_type": "MOTHER"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            children_res = client.get(
+                "/api/v1/parent/children",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            consent_res = client.post(
+                f"/api/v1/parent/children/{new_student_id}/consents",
+                json={
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "GRANTED",
+                    "consent_version": "v1.0",
+                },
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            passed(
+                link_res.status_code == 201
+                and children_res.status_code == 200
+                and consent_res.status_code == 201
+                and consent_res.json()["summary"]["data_processing_granted"] is True,
+                "Parent-student link and parent DATA_PROCESSING consent grant succeed",
+                f"link={link_res.status_code}, consent={consent_res.status_code}",
+            )
+
+            activate_ok = client.post(
+                "/api/v1/auth/activate-student",
+                json={
+                    "student_card_code": new_card_code,
+                    "activation_code": fresh_code,
+                    "new_password": new_student_secret,
+                },
+            )
+            new_student_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "student_card_code": new_card_code,
+                    "password": new_student_secret,
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            new_student_access = (
+                str(new_student_login.json().get("access_token") or "")
+                if new_student_login.status_code == 200
+                else ""
+            )
+            passed(
+                activate_ok.status_code == 200
+                and activate_ok.json().get("activated") is True
+                and new_student_login.status_code == 200
+                and bool(new_student_access),
+                "Student activates with preserved code after consent and logs in",
+                f"activate={activate_ok.status_code}, login={new_student_login.status_code}",
+            )
+
+            # 14. Parent revocation suspends student immediately and blocks admin offline override
+            revoke_res = client.post(
+                f"/api/v1/parent/children/{new_student_id}/consents",
+                json={
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "REVOKED",
+                    "consent_version": "v1.0",
+                },
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            offline_override = client.post(
+                f"/api/v1/school/students/{new_student_id}/consents",
+                json={
+                    "parent_id": new_parent_id,
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "GRANTED",
+                    "consent_version": "v1.0",
+                    "notes": "Signed paper slip #SMK-101",
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            revoked_me = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {new_student_access}"},
+            )
+            revoked_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "student_card_code": new_card_code,
+                    "password": new_student_secret,
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            passed(
+                revoke_res.status_code == 201
+                and offline_override.status_code == 403
+                and _error_code(offline_override) == "PARENT_REVOCATION_OVERRIDE_FORBIDDEN"
+                and revoked_me.status_code in {401, 403}
+                and revoked_login.status_code == 403
+                and _error_code(revoked_login) == "CONSENT_REQUIRED",
+                "Personal parent revocation suspends student and blocks offline admin override",
+                f"override={offline_override.status_code}, login={revoked_login.status_code}",
             )
 
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")

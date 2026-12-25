@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 from collections.abc import Generator
@@ -22,6 +23,8 @@ if not os.environ.get("DATABASE_URL") and not ENV_FILE.exists():
     )
 if not os.environ.get("JWT_SECRET_KEY") and not ENV_FILE.exists():
     os.environ["JWT_SECRET_KEY"] = secrets.token_urlsafe(48)
+if not os.environ.get("CODE_HASH_SECRET") and not ENV_FILE.exists():
+    os.environ["CODE_HASH_SECRET"] = secrets.token_urlsafe(48)
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -47,6 +50,7 @@ def test_settings() -> Settings:
         ),
         email_backend="test",
         jwt_secret_key=secrets.token_urlsafe(48),
+        code_hash_secret=secrets.token_urlsafe(48),
     )
 
 
@@ -84,6 +88,12 @@ def pg_app_engine() -> Generator[Engine]:
         assert current_db != "schoolsync_db", (
             "Security tests must run in a dedicated test database, never development DB."
         )
+        # Clear shared Starlette TestClient IP rate-limit rows across repeat local pytest runs.
+        conn.execute(
+            text("DELETE FROM auth_rate_limits WHERE bucket_key = :tc_hash"),
+            {"tc_hash": hashlib.sha256(b"testclient").hexdigest()},
+        )
+        conn.commit()
     try:
         yield engine
     finally:

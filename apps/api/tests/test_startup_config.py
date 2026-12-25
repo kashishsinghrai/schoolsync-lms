@@ -81,7 +81,8 @@ def test_uvicorn_module_import_fails_at_startup_without_jwt_secret(tmp_path: Pat
     }
     clean_env["APP_ENV"] = "development"
     clean_env["DATABASE_URL"] = "postgresql+psycopg://app:pw@localhost:5432/schoolsync_db"
-    clean_env["JWT_SECRET_KEY"] = "short"
+    # Intentional <32 char key to prove process startup exits cleanly before serving traffic.
+    clean_env["JWT_SECRET_KEY"] = "short"  # noqa: S105
     clean_env["CODE_HASH_SECRET"] = secrets.token_urlsafe(48)
 
     # Execute from tmp_path so Pydantic Settings does not read workspace .env.
@@ -108,7 +109,8 @@ def test_uvicorn_module_import_fails_at_startup_without_code_hash_secret(tmp_pat
     clean_env["APP_ENV"] = "development"
     clean_env["DATABASE_URL"] = "postgresql+psycopg://app:pw@localhost:5432/schoolsync_db"
     clean_env["JWT_SECRET_KEY"] = secrets.token_urlsafe(48)
-    clean_env["CODE_HASH_SECRET"] = "short"
+    # Intentional <32 char key to prove process startup exits cleanly before serving traffic.
+    clean_env["CODE_HASH_SECRET"] = "short"  # noqa: S105
     clean_env["PYTHONPATH"] = str(API_DIR)
 
     proc = subprocess.run(

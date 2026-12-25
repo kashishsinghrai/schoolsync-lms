@@ -24,6 +24,7 @@ class AppError(Exception):
         details: Any = None,
         headers: dict[str, str] | None = None,
     ) -> None:
+        """Initialize an application error with HTTP status, code, message, and optional headers."""
         super().__init__(message)
         self.status_code = status_code
         self.code = code

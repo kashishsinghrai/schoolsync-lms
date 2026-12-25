@@ -111,7 +111,8 @@ def redact_audit_state(state: Mapping[str, Any] | None) -> dict[str, Any] | None
     if state is None:
         return None
     sanitized = _normalize_json_value(dict(state))
-    assert isinstance(sanitized, dict)
+    if not isinstance(sanitized, dict):
+        raise TypeError("Sanitized audit state must serialize to a JSON object.")
     return sanitized
 
 

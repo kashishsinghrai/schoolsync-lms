@@ -244,7 +244,8 @@ def _suspend_student_sessions_if_consent_missing(
     """Revoke active tokens and bump token_version if DATA_PROCESSING becomes invalid."""
     if student.role != UserRole.STUDENT or student.activated_at is None:
         return 0
-    assert student.school_id is not None
+    if student.school_id is None:
+        raise RuntimeError("Student record must belong to a school.")
 
     if has_valid_consent(
         db,
@@ -319,7 +320,8 @@ def link_parent_to_student(
     request_id: str | None,
 ) -> ParentLinkSummary:
     """Create or re-activate a tenant-scoped ParentStudent ownership link."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
 
     if parent_id == student_id:
@@ -428,7 +430,8 @@ def list_student_parent_links(
     student_id: uuid.UUID,
 ) -> StudentParentLinksResponse:
     """List all parent links (active and revoked) for a student in caller's school."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
     _get_school_student_or_404(db, school_id=school_id, student_id=student_id)
 
@@ -461,7 +464,8 @@ def revoke_parent_student_link(
     request_id: str | None,
 ) -> ParentLinkSummary:
     """Revoke a parent link and suspend activated student sessions if consent becomes missing."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
 
     student = _get_school_student_or_404(
@@ -648,7 +652,8 @@ def record_consent_as_parent(
     request_id: str | None,
 ) -> ConsentWriteResponse:
     """Append a parent's personal consent decision strictly for an actively linked child."""
-    assert parent.school_id is not None
+    if parent.school_id is None:
+        raise RuntimeError("Parent user must belong to a school.")
     school_id = parent.school_id
 
     student = db.execute(
@@ -707,7 +712,8 @@ def record_consent_as_admin_offline(
     request_id: str | None,
 ) -> ConsentWriteResponse:
     """Append an offline signed form consent decision for an actively linked parent."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
 
     student = _get_school_student_or_404(
@@ -758,7 +764,8 @@ def get_student_consent_history_for_admin(
     student_id: uuid.UUID,
 ) -> ConsentHistoryResponse:
     """Return full append-only consent ledger and summary for a student in caller's school."""
-    assert school_admin.school_id is not None
+    if school_admin.school_id is None:
+        raise RuntimeError("School admin user must belong to a school.")
     school_id = school_admin.school_id
     _get_school_student_or_404(db, school_id=school_id, student_id=student_id)
 
@@ -787,7 +794,8 @@ def get_child_consent_history_for_parent(
     student_id: uuid.UUID,
 ) -> ConsentHistoryResponse:
     """Return caller parent's consent rows and child summary strictly if actively linked."""
-    assert parent.school_id is not None
+    if parent.school_id is None:
+        raise RuntimeError("Parent user must belong to a school.")
     school_id = parent.school_id
 
     link = db.execute(
@@ -822,7 +830,8 @@ def get_child_consent_history_for_parent(
 
 def list_parent_children(db: Session, *, parent: User) -> ParentChildrenResponse:
     """List actively linked children belonging to caller PARENT."""
-    assert parent.school_id is not None
+    if parent.school_id is None:
+        raise RuntimeError("Parent user must belong to a school.")
     school_id = parent.school_id
 
     rows = db.execute(

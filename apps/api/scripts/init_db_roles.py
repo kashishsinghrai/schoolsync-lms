@@ -108,7 +108,8 @@ def validate_and_resolve_config(settings: Settings) -> BootstrapConfig:
     migrator_password = migration_url.password
     app_role = app_url.username
     app_password = app_url.password
-    assert bootstrap_role and migrator_role and migrator_password and app_role and app_password
+    if not (bootstrap_role and migrator_role and migrator_password and app_role and app_password):
+        raise SystemExit("All configured database URLs must include both username and password.")
 
     if migrator_role == app_role:
         raise SystemExit(
@@ -134,7 +135,8 @@ def validate_and_resolve_config(settings: Settings) -> BootstrapConfig:
             "MIGRATION_DATABASE_URL and DATABASE_URL must target the same development database."
         )
 
-    assert app_url.database
+    if not app_url.database:
+        raise SystemExit("DATABASE_URL must specify a target database name.")
     dev_db = _validate_target_database(app_url.database, "DATABASE_URL")
     target_databases = [dev_db]
 
@@ -168,7 +170,8 @@ def validate_and_resolve_config(settings: Settings) -> BootstrapConfig:
             raise SystemExit(
                 "Test database name must be separate from development database name."
             )
-        assert test_app_url.database
+        if not test_app_url.database:
+            raise SystemExit("SCHOOLSYNC_TEST_DATABASE_URL must specify a target database name.")
         target_databases.append(
             _validate_target_database(test_app_url.database, "SCHOOLSYNC_TEST_DATABASE_URL")
         )

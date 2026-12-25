@@ -171,6 +171,7 @@ class DatabaseRateLimiter:
     """
 
     def __init__(self, session_factory: Callable[[], Session]) -> None:
+        """Store the session factory used for isolated rate-limit transactions."""
         self._session_factory = session_factory
 
     @staticmethod

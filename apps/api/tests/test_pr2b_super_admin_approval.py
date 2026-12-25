@@ -82,7 +82,7 @@ def _get_or_create_test_super_admin(session_factory: sessionmaker[Session]) -> U
             db,
             email=f"sa_{_uid_tag().lower()}@schoolsync.test",
             full_name="Platform Reviewer",
-            password="SuperStrongPassword!123",
+            password=f"SuperTest!{secrets.token_hex(8)}",
         )
 
 
@@ -90,7 +90,7 @@ def _register_payload(
     *,
     school_code: str,
     email: str | None = None,
-    password: str = "SchoolAdminPass!123",
+    password: str | None = None,
 ) -> dict[str, str]:
     tag = _uid_tag().lower()
     digits = str(uuid.uuid4().int % 100_000_000).zfill(8)
@@ -103,7 +103,7 @@ def _register_payload(
         "admin_full_name": f"Admin {tag}",
         "admin_email": email or f"admin_{tag}@academy.test",
         "admin_phone": f"+9198{digits}",
-        "password": password,
+        "password": password or f"SchoolAdminTest!{secrets.token_hex(6)}",
     }
 
 
@@ -221,7 +221,8 @@ def test_production_guard_refuses_non_smtp_and_weak_secrets(test_settings: Setti
             email_backend="smtp",
             smtp_host="smtp.example.test",
             smtp_from_email="noreply@example.test",
-            jwt_secret_key="short",
+            # Intentional <32 char string verifying production startup rejects weak signing keys.
+            jwt_secret_key="short",  # noqa: S106
             code_hash_secret=secrets.token_urlsafe(32),
         )
 
@@ -233,7 +234,8 @@ def test_production_guard_refuses_non_smtp_and_weak_secrets(test_settings: Setti
             smtp_host="smtp.example.test",
             smtp_from_email="noreply@example.test",
             jwt_secret_key=secrets.token_urlsafe(32),
-            code_hash_secret="short",
+            # Intentional <32 char string verifying production startup rejects weak code HMAC keys.
+            code_hash_secret="short",  # noqa: S106
         )
 
 
@@ -243,7 +245,7 @@ def test_bootstrap_super_admin_cli_prompt_and_duplicate_abort(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Verify bootstrap CLI masked getpass, min 12 chars, single-use guard, and no secret print."""
-    secret_pw = "MyBootstrapSecret!99"
+    secret_pw = f"BootTest!{secrets.token_hex(8)}"
     monkeypatch.setattr(cli, "SessionLocal", pg_session_factory)
     monkeypatch.delenv("BOOTSTRAP_SUPER_ADMIN_PASSWORD", raising=False)
 
@@ -470,7 +472,7 @@ def test_dev_console_email_adapter_prints_token_only_in_development(
     assert isinstance(app.state.email_adapter, DevConsoleEmailAdapter)
 
     code = f"DEV_{_uid_tag()}"
-    secret_pw = "DevAdminPassword!123"
+    secret_pw = f"DevTest!{secrets.token_hex(8)}"
     capsys.readouterr()
 
     with TestClient(app) as local_client:
@@ -541,7 +543,7 @@ def test_production_never_outputs_or_logs_tokens_or_passwords(
     )
     app = create_app(prod_settings, session_factory=pg_session_factory)
     code = f"PROD_{_uid_tag()}"
-    secret_pw = "ProdAdminPassword!123"
+    secret_pw = f"ProdTest!{secrets.token_hex(8)}"
     capsys.readouterr()
 
     with TestClient(app) as local_client:

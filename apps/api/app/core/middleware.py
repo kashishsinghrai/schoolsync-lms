@@ -22,9 +22,11 @@ class RequestIDMiddleware:
     """Attach a validated or generated X-Request-Id to scope state and response headers."""
 
     def __init__(self, app: ASGIApp) -> None:
+        """Wrap the downstream ASGI application."""
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Validate or generate X-Request-Id and echo it on HTTP response headers."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -50,10 +52,12 @@ class SecurityHeadersMiddleware:
     """Add baseline HTTP security headers to every API response."""
 
     def __init__(self, app: ASGIApp, *, is_production: bool = False) -> None:
+        """Configure security headers, enabling HSTS only in production."""
         self.app = app
         self.is_production = is_production
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Inject defensive security headers into outgoing HTTP responses."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -82,10 +86,12 @@ class RequestSizeLimitMiddleware:
     """Reject requests whose Content-Length or streamed body exceeds max_bytes."""
 
     def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+        """Configure the maximum allowed HTTP request body size in bytes."""
         self.app = app
         self.max_bytes = max_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Reject oversized requests via Content-Length or streamed chunk tracking."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return

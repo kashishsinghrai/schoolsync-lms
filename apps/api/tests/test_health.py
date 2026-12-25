@@ -13,6 +13,7 @@ from app.main import create_app
 
 
 def test_health_endpoint_exact_response(client: TestClient) -> None:
+    """Health endpoint returns exact minimal JSON status payload."""
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
@@ -20,6 +21,7 @@ def test_health_endpoint_exact_response(client: TestClient) -> None:
 
 
 def test_request_id_generated_and_echoed(client: TestClient) -> None:
+    """Middleware generates valid UUIDs and replaces malformed incoming X-Request-Id values."""
     generated_res = client.get("/api/v1/health")
     generated_id = generated_res.headers.get("X-Request-Id")
     assert generated_id is not None
@@ -36,6 +38,7 @@ def test_request_id_generated_and_echoed(client: TestClient) -> None:
 
 
 def test_security_headers_present(client: TestClient, test_settings: Settings) -> None:
+    """Baseline security headers appear on every response and HSTS only in production."""
     res = client.get("/api/v1/health")
     assert res.headers["X-Content-Type-Options"] == "nosniff"
     assert res.headers["X-Frame-Options"] == "DENY"
@@ -63,6 +66,7 @@ def test_security_headers_present(client: TestClient, test_settings: Settings) -
 
 
 def test_cors_allows_configured_origin_only(client: TestClient) -> None:
+    """CORS headers echo only explicitly allowlisted origins."""
     allowed = client.get("/api/v1/health", headers={"Origin": "http://localhost:5173"})
     assert allowed.headers.get("Access-Control-Allow-Origin") == "http://localhost:5173"
 
@@ -71,6 +75,7 @@ def test_cors_allows_configured_origin_only(client: TestClient) -> None:
 
 
 def test_404_returns_uniform_json_error(client: TestClient) -> None:
+    """Unknown routes return the standardized JSON error envelope."""
     response = client.get("/api/v1/does-not-exist")
 
     assert response.status_code == 404
@@ -82,6 +87,7 @@ def test_404_returns_uniform_json_error(client: TestClient) -> None:
 
 
 def test_central_error_handlers(test_settings: Settings) -> None:
+    """AppError, validation errors, and uncaught exceptions map to sanitized JSON envelopes."""
     app = create_app(test_settings)
 
     class SampleBody(BaseModel):
@@ -121,6 +127,7 @@ def test_central_error_handlers(test_settings: Settings) -> None:
 
 
 def test_request_size_limit_rejects_oversized_payload(test_settings: Settings) -> None:
+    """Middleware rejects request payloads exceeding configured max_request_bytes with 413."""
     small_limit_settings = test_settings.model_copy(update={"max_request_bytes": 32})
     app = create_app(small_limit_settings)
 
@@ -141,6 +148,7 @@ def test_request_size_limit_rejects_oversized_payload(test_settings: Settings) -
 
 
 def test_database_url_normalization_and_registered_metadata() -> None:
+    """PostgreSQL URLs normalize to psycopg driver and ORM metadata registers all tables."""
     import app.models  # noqa: F401
 
     normalized = Settings(

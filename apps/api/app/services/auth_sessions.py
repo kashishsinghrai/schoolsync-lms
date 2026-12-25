@@ -162,7 +162,8 @@ def _resolve_school_principal(
             ).scalar_one_or_none()
         return user, school, rl_key
 
-    assert isinstance(payload, StudentCardLoginRequest)
+    if not isinstance(payload, StudentCardLoginRequest):
+        raise TypeError("Expected StudentCardLoginRequest for student card login lookup.")
     rl_key = f"card:STUDENT:{payload.student_card_code}"
     row = db.execute(
         select(User, School)

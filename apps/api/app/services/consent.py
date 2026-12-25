@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import select, update
@@ -228,6 +229,81 @@ def assert_student_consent(
             "CONSENT_REQUIRED",
             f"Parental {consent_type.value} consent is missing or revoked.",
         )
+
+
+def get_consent_flags_for_students(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    student_ids: Sequence[uuid.UUID],
+) -> dict[uuid.UUID, tuple[bool, bool]]:
+    """Batch-evaluate (DATA_PROCESSING, ATTENDANCE_CARD) consent flags for roster students."""
+    unique_ids = list(dict.fromkeys(student_ids))
+    if not unique_ids:
+        return {}
+
+    link_rows = db.execute(
+        select(ParentStudent.student_id, ParentStudent.parent_id).where(
+            ParentStudent.school_id == school_id,
+            ParentStudent.student_id.in_(unique_ids),
+            ParentStudent.status == LinkStatus.ACTIVE,
+        )
+    ).all()
+    active_parents_by_student: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for sid, pid in link_rows:
+        active_parents_by_student.setdefault(sid, set()).add(pid)
+
+    linked_student_ids = list(active_parents_by_student.keys())
+    grouped: dict[uuid.UUID, dict[ConsentType, dict[uuid.UUID, ParentConsent]]] = {}
+    if linked_student_ids:
+        latest_rows = list(
+            db.execute(
+                select(ParentConsent)
+                .where(
+                    ParentConsent.school_id == school_id,
+                    ParentConsent.student_id.in_(linked_student_ids),
+                    ParentConsent.consent_type.in_(
+                        [ConsentType.DATA_PROCESSING, ConsentType.ATTENDANCE_CARD]
+                    ),
+                )
+                .ext(
+                    distinct_on(
+                        ParentConsent.student_id,
+                        ParentConsent.consent_type,
+                        ParentConsent.parent_id,
+                    )
+                )
+                .order_by(
+                    ParentConsent.student_id.asc(),
+                    ParentConsent.consent_type.asc(),
+                    ParentConsent.parent_id.asc(),
+                    ParentConsent.created_at.desc(),
+                    ParentConsent.id.desc(),
+                )
+            ).scalars()
+        )
+        for row in latest_rows:
+            # Ignore historical rows authored by parents whose link has since been revoked.
+            if row.parent_id not in active_parents_by_student.get(row.student_id, ()):
+                continue
+            student_buckets = grouped.setdefault(row.student_id, {})
+            type_bucket = student_buckets.setdefault(row.consent_type, {})
+            type_bucket[row.parent_id] = row
+
+    result: dict[uuid.UUID, tuple[bool, bool]] = {}
+    for sid in unique_ids:
+        has_links = sid in active_parents_by_student
+        student_buckets = grouped.get(sid, {})
+        dp_granted, _ = _evaluate_type_from_latest(
+            has_active_links=has_links,
+            latest_by_parent=student_buckets.get(ConsentType.DATA_PROCESSING, {}),
+        )
+        card_granted, _ = _evaluate_type_from_latest(
+            has_active_links=has_links,
+            latest_by_parent=student_buckets.get(ConsentType.ATTENDANCE_CARD, {}),
+        )
+        result[sid] = (dp_granted, card_granted)
+    return result
 
 
 def _suspend_student_sessions_if_consent_missing(

@@ -7,6 +7,7 @@ non-owner runtime role schoolsync_app without any temporary auth bypasses.
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -46,7 +47,12 @@ from app.models import (
     UserRole,
 )
 from app.services.bootstrap import bootstrap_super_admin
-from app.services.email import EmailAdapter, EmailMessage, InMemoryTestEmailAdapter
+from app.services.email import (
+    DevConsoleEmailAdapter,
+    EmailAdapter,
+    EmailMessage,
+    InMemoryTestEmailAdapter,
+)
 
 
 def _uid_tag() -> str:
@@ -425,6 +431,148 @@ def test_post_commit_email_failure_does_not_rollback_or_log_token(
         assert school.status == SchoolStatus.PENDING_APPROVAL
     assert "Verification email dispatch failed" in caplog.text
     assert "token=" not in caplog.text
+
+
+def test_dev_console_email_adapter_prints_token_only_in_development(
+    pg_runtime_settings: Settings,
+    pg_session_factory: sessionmaker[Session],
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """DevConsoleEmailAdapter must print verification token to stderr in dev and verify cleanly."""
+    with pytest.raises(ValueError, match="APP_ENV=development"):
+        DevConsoleEmailAdapter(app_env="test")
+    with pytest.raises(ValueError, match="APP_ENV=development"):
+        DevConsoleEmailAdapter(app_env="production")
+
+    caplog.set_level(logging.INFO)
+    dev_settings = pg_runtime_settings.model_copy(
+        update={
+            "app_env": "development",
+            "email_backend": "dev",
+        }
+    )
+    app = create_app(dev_settings, session_factory=pg_session_factory)
+    assert isinstance(app.state.email_adapter, DevConsoleEmailAdapter)
+
+    code = f"DEV_{_uid_tag()}"
+    secret_pw = "DevAdminPassword!123"
+    capsys.readouterr()
+
+    with TestClient(app) as local_client:
+        res = local_client.post(
+            "/api/v1/auth/register-school",
+            json=_register_payload(school_code=code, password=secret_pw),
+        )
+        assert res.status_code == 201, res.text
+        assert res.json()["email_dispatched"] is True
+
+        captured = capsys.readouterr()
+        assert "[DEV EMAIL]" in captured.err
+        assert "token=" in captured.err
+        match = re.search(r"token=([A-Za-z0-9_-]+)", captured.err)
+        assert match is not None
+        raw_token = match.group(1)
+
+        assert raw_token not in res.text
+        assert raw_token not in caplog.text
+        assert secret_pw not in captured.out
+        assert secret_pw not in captured.err
+        assert secret_pw not in caplog.text
+
+        verify_res = local_client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+        assert verify_res.status_code == 200
+        assert verify_res.json()["verified"] is True
+
+
+def test_production_never_outputs_or_logs_tokens_or_passwords(
+    pg_runtime_settings: Settings,
+    pg_session_factory: sessionmaker[Session],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Production SMTP path and failure path must never print or log raw tokens or passwords."""
+    captured_mime_bodies: list[str] = []
+
+    class FakeSMTP:
+        def __init__(self, host: str, port: int, timeout: int = 10) -> None:
+            self.host = host
+            self.port = port
+
+        def __enter__(self) -> FakeSMTP:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def starttls(self) -> None:
+            return None
+
+        def send_message(self, mime_msg: object) -> None:
+            captured_mime_bodies.append(str(mime_msg))
+
+    monkeypatch.setattr("app.services.email.smtplib.SMTP", FakeSMTP)
+    caplog.set_level(logging.INFO)
+
+    prod_settings = pg_runtime_settings.model_copy(
+        update={
+            "app_env": "production",
+            "email_backend": "smtp",
+            "smtp_host": "smtp.example.test",
+            "smtp_from_email": "noreply@example.test",
+            "smtp_use_tls": True,
+            "jwt_secret_key": secrets.token_urlsafe(48),
+        }
+    )
+    app = create_app(prod_settings, session_factory=pg_session_factory)
+    code = f"PROD_{_uid_tag()}"
+    secret_pw = "ProdAdminPassword!123"
+    capsys.readouterr()
+
+    with TestClient(app) as local_client:
+        res = local_client.post(
+            "/api/v1/auth/register-school",
+            json=_register_payload(school_code=code, password=secret_pw),
+        )
+    assert res.status_code == 201, res.text
+    assert res.json()["email_dispatched"] is True
+    assert len(captured_mime_bodies) == 1
+
+    match = re.search(r"token=([A-Za-z0-9_-]+)", captured_mime_bodies[0])
+    assert match is not None
+    raw_token = match.group(1)
+
+    captured = capsys.readouterr()
+    for forbidden in (raw_token, secret_pw):
+        assert forbidden not in captured.out
+        assert forbidden not in captured.err
+        assert forbidden not in caplog.text
+        assert forbidden not in res.text
+    assert "[DEV EMAIL]" not in captured.err
+    assert secret_pw not in captured_mime_bodies[0]
+
+    # Even if SMTP fails in production, logs must not expose token or password.
+    class FailingSMTP(FakeSMTP):
+        def send_message(self, mime_msg: object) -> None:
+            raise OSError("SMTP send failed")
+
+    monkeypatch.setattr("app.services.email.smtplib.SMTP", FailingSMTP)
+    fail_code = f"PRDF_{_uid_tag()}"
+    with TestClient(app) as local_client:
+        fail_res = local_client.post(
+            "/api/v1/auth/register-school",
+            json=_register_payload(school_code=fail_code, password=secret_pw),
+        )
+    assert fail_res.status_code == 201
+    assert fail_res.json()["email_dispatched"] is False
+    fail_cap = capsys.readouterr()
+    assert "token=" not in fail_cap.out
+    assert "token=" not in fail_cap.err
+    assert "token=" not in caplog.text
+    assert secret_pw not in fail_cap.out
+    assert secret_pw not in fail_cap.err
+    assert secret_pw not in caplog.text
 
 
 def test_super_admin_review_auth_least_privilege_and_lifecycle(

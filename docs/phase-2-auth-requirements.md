@@ -12,7 +12,7 @@ This phase covers schema, authentication, onboarding, security boundaries, and p
 - `SCHOOL_ADMIN`: Manages a single approved school via the React web portal (staff invites, student onboarding, parent linking, consents, assisted resets, and school oversight).
 - `TEACHER`: Belongs to one school. Operates via the Flutter mobile app on assigned classes and students.
 - `PARENT`: Belongs to one school. Accesses data strictly for their own actively linked children, manages append-only parental consent, and may trigger assisted password resets for already-activated linked children.
-- `STUDENT`: Belongs to one school. Accesses their own learning, schedule, and attendance data. Supports accounts without personal email or phone numbers; student login never depends on unique email or phone.
+- `STUDENT`: Belongs to one school. Accesses their own learning, schedule, and attendance data. Supports accounts without personal email or phone numbers; student login never depends on unique email or phone. Requires at least an `8`-character password (`12` characters minimum for `SUPER_ADMIN`, `SCHOOL_ADMIN`, `TEACHER`, and `PARENT`).
 
 ## 3. Functional Requirements and Acceptance Criteria
 
@@ -51,10 +51,12 @@ This phase covers schema, authentication, onboarding, security boundaries, and p
   1. Non-student school roles (`SCHOOL_ADMIN`, `TEACHER`, `PARENT`) enforce unique `(school_id, role, email)` and `(school_id, role, phone)` where non-null. A Teacher who is also a Parent in the same school can hold both roles using the same email/phone as separate role-scoped user rows.
   2. Separate `SUPER_ADMIN` uniqueness enforces unique `email` and `phone` among `SUPER_ADMIN` rows (`school_id IS NULL`).
   3. `STUDENT` rows never enforce uniqueness on `email` or `phone` (supporting siblings sharing guardian contact info or students with `email = NULL` and `phone = NULL`).
-  4. Students without email or phone are created by `SCHOOL_ADMIN` with a unique `(school_id, username)` (`admission_number`), a globally unique non-sequential `student_card_code` containing a random component, and a short typeable one-time activation code (`8` uppercase characters).
-  5. Activation codes are random, expiring (`7d`), single-use, HMAC-hashed at rest, and permanently invalidated after `5` failed guesses (`attempt_count >= max_attempts`).
-  6. Student activation requires satisfied `DATA_PROCESSING` parental consent from actively linked parents; missing or revoked consent blocks student activation (`403 CONSENT_REQUIRED`).
-  7. Parents link to students in the same school via `ParentStudent`, enforced by composite `(school_id, id)` foreign keys at the database layer.
+  4. Students without email or phone are created by `SCHOOL_ADMIN` in a pending/unactivated state (`activated_at = NULL`) with a unique `(school_id, username)` (`admission_number`), a globally unique non-sequential `student_card_code` containing a random component, and a short typeable one-time activation code (`8` uppercase characters).
+  5. `SCHOOL_ADMIN` may reissue a lost or locked activation code for an unactivated student; reissuing revokes all prior open activation invites for that student and records an `AuditLog` entry without logging the raw code.
+  6. Activation codes are random, expiring (`7d`), single-use, HMAC-hashed at rest (`CODE_HASH_SECRET`), and permanently invalidated after `5` failed guesses (`attempt_count >= max_attempts`).
+  7. During student activation, the submitted activation code must be verified **before** evaluating parental consent so consent status is never disclosed to code guessers, and a `403 CONSENT_REQUIRED` failure must not increment attempts or consume the activation code.
+  8. Student activation requires satisfied `DATA_PROCESSING` parental consent from actively linked parents; missing or revoked consent blocks student activation (`403 CONSENT_REQUIRED`).
+  9. Parents link to students in the same school via `ParentStudent`, enforced by composite `(school_id, id)` foreign keys at the database layer.
 
 ### FR-5: Dual-Client Login (React Web and Flutter Mobile)
 - **Requirement:** Email/phone login requires `school_code` and `role` (verified by the server), student login uses `admission_number` or `student_card_code` plus password, and browser requests (`Origin` present) must never receive refresh tokens in JSON.
@@ -99,10 +101,12 @@ This phase covers schema, authentication, onboarding, security boundaries, and p
   1. `parent_consents` is append-only (`INSERT` and `SELECT` only; `UPDATE`, `DELETE`, and `TRUNCATE` are blocked by PostgreSQL triggers and DB user privileges).
   2. Only **actively linked parents** (`parent_students.status = ACTIVE` in the same school) count when evaluating consent.
   3. For any required `consent_type`, evaluate the **latest decision** (`created_at DESC, id DESC`) of **each** actively linked parent: **any** active parent whose latest decision is `REVOKED` blocks the action, and at least one active parent must have a latest decision of `GRANTED`.
-  4. Student activation requires `DATA_PROCESSING` consent satisfied; card-scan attendance (`CARD_SCAN`) requires **both** `DATA_PROCESSING` and `ATTENDANCE_CARD` consents satisfied (`403 CONSENT_REQUIRED` otherwise).
-  5. Manual roster attendance (`ROSTER`) remains allowed when consent is missing or revoked and must be flagged `"consent_pending"` (`CONSENT_PENDING`).
-  6. Every consent event writes an `AuditLog` entry in the same transaction.
-  7. **Legal Review Flag:** Both allowing manual roster attendance prior to parental consent and the multi-parent consent revocation rule require formal legal and privacy compliance review before onboarding real schools or real student data.
+  4. An `ADMIN_OFFLINE_FORM` entry submitted by `SCHOOL_ADMIN` must **never** override a `REVOKED` decision recorded personally by that parent (`MOBILE_APP` or `WEB_PORTAL`); only that parent personally recording a new `GRANTED` entry may restore their grant (`403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN` otherwise).
+  5. Student activation requires `DATA_PROCESSING` consent satisfied; card-scan attendance (`CARD_SCAN`) requires **both** `DATA_PROCESSING` and `ATTENDANCE_CARD` consents satisfied (`403 CONSENT_REQUIRED` otherwise).
+  6. If `DATA_PROCESSING` consent becomes missing or `REVOKED` **after** student activation (either by direct revocation or unlinking the only granting parent), the server immediately bumps `token_version`, revokes active student refresh tokens (`CONSENT_REVOKED`), and blocks subsequent student login, refresh, and authenticated access (`403 CONSENT_REQUIRED`) while preserving historical consent, activation, enrollment, and audit records; a personal parent re-grant restores access without re-issuing an activation code. Revoking `ATTENDANCE_CARD` leaves portal access active while disabling `CARD_SCAN` attendance.
+  7. Manual roster attendance (`ROSTER`) remains allowed when consent is missing or revoked and must be flagged `"consent_pending"` (`CONSENT_PENDING`).
+  8. Every consent event writes an `AuditLog` entry in the same transaction.
+  9. **Legal Review Flag:** Allowing manual roster attendance prior to parental consent, the multi-parent consent revocation precedence rule, and post-activation suspension with historical enrollment/audit retention require formal legal and privacy compliance review before onboarding real schools or real student data.
 
 ### FR-10: Database-Enforced Immutable Audit Logging and Least-Privilege DB Role
 - **Requirement:** Audit logs and consent history must be protected against `UPDATE`, `DELETE`, `TRUNCATE`, and trigger-tampering at the database level.

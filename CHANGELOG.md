@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Startup configuration guard, auth smoke test, and GitHub Actions CI:
+  - Enforced non-placeholder 32+ byte `JWT_SECRET_KEY` validation at API startup (`create_app` / `lifespan` in `apps/api/app/main.py` via `Settings.validate_jwt_secret` in `apps/api/app/core/config.py`) so invalid keys fail immediately at boot instead of returning 500 on login.
+  - Added local-only, non-production auth flow smoke test targeting `SCHOOLSYNC_TEST_DATABASE_URL` with ephemeral CSPRNG passwords and zero token printing (`apps/api/scripts/smoke_test.py`), plus unit/subprocess verification (`apps/api/tests/test_startup_config.py`).
+  - Added GitHub Actions workflow running `ruff check .`, `pip-audit`, and `pytest -v` against PostgreSQL on pull requests and pushes to `main` (`.github/workflows/ci.yml`).
 - PR 2C dual-client authentication, session rotation, and platform login:
   - `POST /api/v1/auth/login` (role-scoped email/phone login requiring `school_code` and `role`, and student `admission_number` or `student_card_code` + password login) and `POST /api/v1/platform/auth/login` for `SUPER_ADMIN` (`apps/api/app/api/v1/auth.py`, `apps/api/app/api/v1/platform/auth.py`, `apps/api/app/services/auth_sessions.py`).
   - `POST /api/v1/auth/refresh` with hash-only `RefreshToken` rotation, `10s` concurrent retry grace window (`409 REFRESH_CONCURRENT_RETRY` without family kill), and post-`10s` / post-logout family theft revocation (`401 TOKEN_REUSE_DETECTED` + `AuditLog`).

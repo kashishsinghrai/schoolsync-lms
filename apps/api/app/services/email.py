@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import sys
 from dataclasses import dataclass
 from email.message import EmailMessage as MimeEmailMessage
 from typing import Protocol
@@ -68,20 +69,24 @@ class SMTPEmailAdapter:
 
 
 class DevConsoleEmailAdapter:
-    """Development-only adapter that refuses production/test execution and never logs tokens."""
+    """Development-only adapter printing emails to local stderr; forbidden in prod/test."""
 
     def __init__(self, *, app_env: str) -> None:
         if app_env != "development":
             raise ValueError(
                 "DevConsoleEmailAdapter may only be instantiated when APP_ENV=development."
             )
+        self._app_env = app_env
 
     def send(self, message: EmailMessage) -> None:
-        """Record sanitized delivery metadata only (never log raw tokens or body content)."""
-        logger.info(
-            "Dev email delivery handled locally (template=%s, to=%s)",
-            message.template_name,
-            message.to_email,
+        """Print outbound email to local dev stderr console (bypassing uvicorn log filters)."""
+        if self._app_env != "development":
+            raise RuntimeError("DevConsoleEmailAdapter cannot run outside development.")
+        print(
+            f"\n[DEV EMAIL] template={message.template_name} to={message.to_email}\n"
+            f"Subject: {message.subject}\n{message.body_text}\n",
+            file=sys.stderr,
+            flush=True,
         )
 
 

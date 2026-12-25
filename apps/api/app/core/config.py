@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     app_db_user: str = Field(default="schoolsync_app", min_length=1, max_length=63)
 
     jwt_secret_key: str | None = None
+    code_hash_secret: str | None = None
     access_token_expire_minutes: int = Field(default=15, gt=0, le=1440)
     refresh_token_web_expire_days: int = Field(default=14, gt=0, le=90)
     refresh_token_mobile_expire_days: int = Field(default=30, gt=0, le=180)
@@ -124,20 +125,29 @@ class Settings(BaseSettings):
             )
         return value
 
-    def validate_jwt_secret(self) -> str:
-        """Validate that JWT_SECRET_KEY is configured, non-placeholder, and >= 32 bytes."""
-        secret = (self.jwt_secret_key or "").strip()
+    @staticmethod
+    def _validate_secret_key(raw_value: str | None, env_name: str) -> str:
+        """Validate that a secret setting is configured, non-placeholder, and >= 32 bytes."""
+        secret = (raw_value or "").strip()
         if (
             not secret
             or secret.startswith("CHANGE_ME")
             or len(secret.encode("utf-8")) < 32
         ):
             raise ValueError(
-                "Startup configuration error: JWT_SECRET_KEY must be set to a random "
+                f"Startup configuration error: {env_name} must be set to a random "
                 "non-placeholder secret of at least 32 bytes. Generate one with: "
                 'python -c "import secrets; print(secrets.token_urlsafe(48))"'
             )
         return secret
+
+    def validate_jwt_secret(self) -> str:
+        """Validate that JWT_SECRET_KEY is configured, non-placeholder, and >= 32 bytes."""
+        return self._validate_secret_key(self.jwt_secret_key, "JWT_SECRET_KEY")
+
+    def validate_code_hash_secret(self) -> str:
+        """Validate that CODE_HASH_SECRET is configured, non-placeholder, and >= 32 bytes."""
+        return self._validate_secret_key(self.code_hash_secret, "CODE_HASH_SECRET")
 
     @model_validator(mode="after")
     def enforce_production_guards(self) -> Self:
@@ -153,6 +163,7 @@ class Settings(BaseSettings):
                     "APP_ENV=production requires SMTP_HOST and SMTP_FROM_EMAIL."
                 )
             self.validate_jwt_secret()
+            self.validate_code_hash_secret()
         return self
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -19,7 +20,11 @@ from app.models.enums import UserRole
 from app.models.user import User
 
 MIN_PRIVILEGED_PASSWORD_LENGTH = 12
+MIN_STUDENT_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
+UNAMBIGUOUS_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+SHORT_CODE_LENGTH = 8
+CARD_SUFFIX_LENGTH = 8
 
 _PASSWORD_HASHER = PasswordHasher(type=Type.ID)
 # Precomputed in memory so unknown accounts execute the same Argon2id CPU work as known ones.
@@ -87,6 +92,59 @@ def generate_opaque_token() -> tuple[str, str]:
 def generate_verification_token() -> tuple[str, str]:
     """Generate a high-entropy URL-safe verification token and its SHA-256 digest."""
     return generate_opaque_token()
+
+
+def normalize_short_code(raw_code: str) -> str:
+    """Normalize a typed activation or reset code by removing spaces/hyphens."""
+    return raw_code.strip().replace("-", "").replace(" ", "").upper()
+
+
+def format_short_code_display(normalized_code: str) -> str:
+    """Format an 8-character uppercase code cleanly as XXXX-XXXX for printing."""
+    clean = normalize_short_code(normalized_code)
+    if len(clean) == 8:
+        return f"{clean[:4]}-{clean[4:]}"
+    return clean
+
+
+def hmac_hash_short_code(*, secret: str, user_id: uuid.UUID, raw_code: str) -> str:
+    """Compute HMAC-SHA256 digest binding a short typed code to user_id."""
+    normalized = normalize_short_code(raw_code)
+    message = f"{user_id}:{normalized}".encode()
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+def verify_short_code(
+    *,
+    secret: str,
+    user_id: uuid.UUID,
+    raw_code: str,
+    expected_digest: str,
+) -> bool:
+    """Constant-time verification of a short activation or reset code."""
+    normalized = normalize_short_code(raw_code)
+    if not normalized:
+        return False
+    computed = hmac_hash_short_code(secret=secret, user_id=user_id, raw_code=normalized)
+    return hmac.compare_digest(computed, expected_digest)
+
+
+def generate_short_code_token(*, app_settings: Settings, user_id: uuid.UUID) -> tuple[str, str]:
+    """Generate an unambiguous 8-char typed code (XXXX-XXXX) and its HMAC-SHA256 digest."""
+    secret = app_settings.validate_code_hash_secret()
+    raw_chars = "".join(
+        secrets.choice(UNAMBIGUOUS_CODE_ALPHABET) for _ in range(SHORT_CODE_LENGTH)
+    )
+    digest = hmac_hash_short_code(secret=secret, user_id=user_id, raw_code=raw_chars)
+    return format_short_code_display(raw_chars), digest
+
+
+def generate_student_card_code(school_code: str) -> str:
+    """Generate a non-sequential globally unique card code prefixed by school_code."""
+    suffix = "".join(
+        secrets.choice(UNAMBIGUOUS_CODE_ALPHABET) for _ in range(CARD_SUFFIX_LENGTH)
+    )
+    return f"{school_code.strip().upper()}-{suffix}"
 
 
 def _require_jwt_secret(app_settings: Settings) -> str:

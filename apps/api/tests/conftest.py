@@ -22,6 +22,8 @@ if not os.environ.get("DATABASE_URL") and not ENV_FILE.exists():
     )
 if not os.environ.get("JWT_SECRET_KEY") and not ENV_FILE.exists():
     os.environ["JWT_SECRET_KEY"] = secrets.token_urlsafe(48)
+if not os.environ.get("CODE_HASH_SECRET") and not ENV_FILE.exists():
+    os.environ["CODE_HASH_SECRET"] = secrets.token_urlsafe(48)
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -47,6 +49,7 @@ def test_settings() -> Settings:
         ),
         email_backend="test",
         jwt_secret_key=secrets.token_urlsafe(48),
+        code_hash_secret=secrets.token_urlsafe(48),
     )
 
 

@@ -78,7 +78,13 @@ def _sanitize_validation_errors(raw_errors: Sequence[Any]) -> list[dict[str, Any
         if any(
             marker in part
             for part in loc_parts
-            for marker in ("password", "token", "secret")
+            for marker in (
+                "password",
+                "token",
+                "secret",
+                "activation_code",
+                "reset_code",
+            )
         ):
             if "input" in item:
                 item["input"] = "[REDACTED]"

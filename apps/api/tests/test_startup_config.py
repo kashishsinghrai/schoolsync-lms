@@ -46,16 +46,43 @@ def test_create_app_fails_at_startup_on_missing_or_short_jwt_secret(
         create_app(bad_settings)
 
 
+@pytest.mark.parametrize(
+    "bad_secret",
+    [
+        None,
+        "",
+        "   ",
+        "CHANGE_ME_GENERATE_WITH_PYTHON_SECRETS",
+        "too-short-secret",
+        "x" * 31,
+    ],
+)
+def test_create_app_fails_at_startup_on_missing_or_short_code_hash_secret(
+    test_settings: Settings,
+    bad_secret: str | None,
+) -> None:
+    """API startup must fail immediately if CODE_HASH_SECRET is missing or weak."""
+    bad_settings = test_settings.model_copy(
+        update={
+            "app_env": "development",
+            "code_hash_secret": bad_secret,
+        }
+    )
+    with pytest.raises(ValueError, match="CODE_HASH_SECRET"):
+        create_app(bad_settings)
+
+
 def test_uvicorn_module_import_fails_at_startup_without_jwt_secret(tmp_path: Path) -> None:
     """Importing app.main with missing/short JWT_SECRET_KEY must exit non-zero clearly."""
     clean_env = {
         k: v
         for k, v in os.environ.items()
-        if k not in {"JWT_SECRET_KEY", "DATABASE_URL"}
+        if k not in {"JWT_SECRET_KEY", "CODE_HASH_SECRET", "DATABASE_URL"}
     }
     clean_env["APP_ENV"] = "development"
     clean_env["DATABASE_URL"] = "postgresql+psycopg://app:pw@localhost:5432/schoolsync_db"
     clean_env["JWT_SECRET_KEY"] = "short"
+    clean_env["CODE_HASH_SECRET"] = secrets.token_urlsafe(48)
 
     # Execute from tmp_path so Pydantic Settings does not read workspace .env.
     clean_env["PYTHONPATH"] = str(API_DIR)
@@ -71,6 +98,31 @@ def test_uvicorn_module_import_fails_at_startup_without_jwt_secret(tmp_path: Pat
     assert "JWT_SECRET_KEY" in proc.stderr
 
 
+def test_uvicorn_module_import_fails_at_startup_without_code_hash_secret(tmp_path: Path) -> None:
+    """Importing app.main with missing/short CODE_HASH_SECRET must exit non-zero clearly."""
+    clean_env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in {"JWT_SECRET_KEY", "CODE_HASH_SECRET", "DATABASE_URL"}
+    }
+    clean_env["APP_ENV"] = "development"
+    clean_env["DATABASE_URL"] = "postgresql+psycopg://app:pw@localhost:5432/schoolsync_db"
+    clean_env["JWT_SECRET_KEY"] = secrets.token_urlsafe(48)
+    clean_env["CODE_HASH_SECRET"] = "short"
+    clean_env["PYTHONPATH"] = str(API_DIR)
+
+    proc = subprocess.run(
+        [sys.executable, "-c", "import app.main"],
+        cwd=str(tmp_path),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "CODE_HASH_SECRET" in proc.stderr
+
+
 def _valid_smoke_settings(**overrides: object) -> Settings:
     payload: dict[str, object] = {
         "app_env": "test",
@@ -83,6 +135,7 @@ def _valid_smoke_settings(**overrides: object) -> Settings:
             "postgresql+psycopg://schoolsync_app:unit_pw@localhost:5432/schoolsync_test"
         ),
         "jwt_secret_key": secrets.token_urlsafe(48),
+        "code_hash_secret": secrets.token_urlsafe(48),
     }
     payload.update(overrides)
     return Settings(**payload)

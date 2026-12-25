@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app_settings: Settings = app.state.settings
     app_settings.enforce_production_guards()
     app_settings.validate_jwt_secret()
+    app_settings.validate_code_hash_secret()
     if app_settings.db_check_on_startup:
         verify_db_connection()
         logger.info("Database connection verified on startup")
@@ -57,6 +58,7 @@ def create_app(
     resolved_settings = app_settings or settings
     resolved_settings.enforce_production_guards()
     resolved_settings.validate_jwt_secret()
+    resolved_settings.validate_code_hash_secret()
 
     resolved_email_adapter = email_adapter or build_email_adapter(resolved_settings)
     if resolved_settings.app_env == "production" and not isinstance(

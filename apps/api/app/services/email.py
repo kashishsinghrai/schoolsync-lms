@@ -155,3 +155,38 @@ def send_school_verification_email(
             template_name="school_verification",
         )
     )
+
+
+def send_invite_email(
+    adapter: EmailAdapter,
+    *,
+    app_settings: Settings,
+    to_email: str,
+    school_name: str,
+    school_code: str,
+    role: str,
+    raw_token: str,
+) -> None:
+    """Build and dispatch an onboarding invitation link without logging raw tokens."""
+    base = app_settings.email_verification_base_url.rstrip("/")
+    invite_base = (
+        base.removesuffix("/verify-email") + "/accept-invite"
+        if base.endswith("/verify-email")
+        else base
+    )
+    query = urlencode({"token": raw_token})
+    accept_url = f"{invite_base}?{query}"
+    body_text = (
+        f"Hello,\n\n"
+        f"You have been invited as {role} at {school_name} ({school_code}).\n"
+        f"Accept your invitation within 48 hours by visiting:\n{accept_url}\n\n"
+        f"If you were not expecting this invitation, you can ignore this message."
+    )
+    adapter.send(
+        EmailMessage(
+            to_email=to_email,
+            subject=f"Invitation to join {school_name} ({school_code}) on SchoolSync",
+            body_text=body_text,
+            template_name="onboarding_invite",
+        )
+    )

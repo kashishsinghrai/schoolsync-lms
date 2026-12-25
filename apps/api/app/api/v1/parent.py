@@ -1,0 +1,86 @@
+"""Parent routes strictly scoped to actively linked children inside the parent's school."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, status
+
+from app.api.deps import AppSettings, DBSession, require_school_roles
+from app.core.network import extract_client_ip
+from app.models.enums import UserRole
+from app.models.user import User
+from app.schemas.onboarding import (
+    ConsentHistoryResponse,
+    ConsentWriteResponse,
+    ParentChildrenResponse,
+    ParentConsentDecisionRequest,
+)
+from app.services.consent import (
+    get_child_consent_history_for_parent,
+    list_parent_children,
+    record_consent_as_parent,
+)
+
+router = APIRouter(prefix="/parent", tags=["Parent Portal"])
+
+ParentUser = Annotated[User, Depends(require_school_roles(UserRole.PARENT))]
+
+
+@router.get(
+    "/children",
+    status_code=status.HTTP_200_OK,
+    response_model=ParentChildrenResponse,
+)
+def list_parent_children_endpoint(
+    db: DBSession,
+    parent: ParentUser,
+) -> ParentChildrenResponse:
+    """List actively linked children and their consent summaries."""
+    return list_parent_children(db, parent=parent)
+
+
+@router.post(
+    "/children/{student_id}/consents",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ConsentWriteResponse,
+)
+def record_parent_consent_endpoint(
+    student_id: uuid.UUID,
+    payload: ParentConsentDecisionRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    parent: ParentUser,
+) -> ConsentWriteResponse:
+    """Append a GRANTED or REVOKED parental consent decision for an actively linked child."""
+    has_origin = bool((request.headers.get("origin") or "").strip())
+    return record_consent_as_parent(
+        db,
+        parent=parent,
+        student_id=student_id,
+        payload=payload,
+        has_origin=has_origin,
+        client_ip=extract_client_ip(request, app_settings.trusted_proxies),
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/children/{student_id}/consents",
+    status_code=status.HTTP_200_OK,
+    response_model=ConsentHistoryResponse,
+)
+def get_child_consent_history_endpoint(
+    student_id: uuid.UUID,
+    db: DBSession,
+    parent: ParentUser,
+) -> ConsentHistoryResponse:
+    """Read caller parent's consent history for an actively linked child."""
+    return get_child_consent_history_for_parent(
+        db,
+        parent=parent,
+        student_id=student_id,
+    )

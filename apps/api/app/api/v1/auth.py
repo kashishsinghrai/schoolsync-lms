@@ -29,6 +29,12 @@ from app.schemas.auth import (
     VerifyEmailRequest,
     VerifyEmailResponse,
 )
+from app.schemas.onboarding import (
+    AcceptInviteRequest,
+    AcceptInviteResponse,
+    ActivateStudentRequest,
+    ActivateStudentResponse,
+)
 from app.services.auth_sessions import (
     IssuedSessionResult,
     get_me_profile,
@@ -37,7 +43,9 @@ from app.services.auth_sessions import (
     logout_session,
     refresh_session,
 )
+from app.services.onboarding import accept_invite, activate_student_with_code
 from app.services.rate_limit import (
+    ACCEPT_INVITE_IP_RULE,
     REGISTER_SCHOOL_ACCOUNT_RULE,
     REGISTER_SCHOOL_IP_RULE,
     VERIFY_EMAIL_IP_RULE,
@@ -251,3 +259,52 @@ def me_endpoint(
 ) -> MeResponse:
     """Return authenticated principal profile, tenant metadata, and self student profile."""
     return get_me_profile(db, current_user=current_user)
+
+
+@router.post(
+    "/accept-invite",
+    status_code=status.HTTP_200_OK,
+    response_model=AcceptInviteResponse,
+)
+def accept_invite_endpoint(
+    payload: AcceptInviteRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+) -> AcceptInviteResponse:
+    """Redeem an emailed invite token to activate staff, parent, or consented student."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    rate_limiter.enforce(rule=ACCEPT_INVITE_IP_RULE, raw_key=client_ip)
+    return accept_invite(
+        db,
+        payload=payload,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/activate-student",
+    status_code=status.HTTP_200_OK,
+    response_model=ActivateStudentResponse,
+)
+def activate_student_endpoint(
+    payload: ActivateStudentRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+) -> ActivateStudentResponse:
+    """Activate a student with an 8-char code verified strictly before consent check."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    return activate_student_with_code(
+        db,
+        payload=payload,
+        app_settings=app_settings,
+        rate_limiter=rate_limiter,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )

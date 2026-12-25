@@ -19,7 +19,11 @@ from app.models.user import User
 from app.services.email import EmailAdapter
 from app.services.rate_limit import RateLimiter
 
-_bearer_scheme = HTTPBearer(auto_error=False)
+_bearer_scheme = HTTPBearer(
+    auto_error=False,
+    scheme_name="BearerAuth",
+    description="Paste the JWT access_token returned by login.",
+)
 
 
 def get_settings_dep(request: Request) -> Settings:

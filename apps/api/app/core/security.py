@@ -22,6 +22,8 @@ MIN_PRIVILEGED_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 128
 
 _PASSWORD_HASHER = PasswordHasher(type=Type.ID)
+# Precomputed in memory so unknown accounts execute the same Argon2id CPU work as known ones.
+_DUMMY_PASSWORD_HASH = _PASSWORD_HASHER.hash("timing-safe-dummy-verification-secret")
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,15 +68,25 @@ def verify_password(plain_password: str, password_hash: str | None) -> bool:
         return False
 
 
+def verify_dummy_password(plain_password: str) -> None:
+    """Execute Argon2id verification against a dummy hash for timing parity."""
+    verify_password(plain_password, _DUMMY_PASSWORD_HASH)
+
+
 def hash_token(raw_token: str) -> str:
     """Return lowercase hex SHA-256 digest matching CHAR(64) database columns."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
-def generate_verification_token() -> tuple[str, str]:
-    """Generate a high-entropy URL-safe verification token and its SHA-256 digest."""
+def generate_opaque_token() -> tuple[str, str]:
+    """Generate a high-entropy URL-safe opaque token and its SHA-256 digest."""
     raw_token = secrets.token_urlsafe(32)
     return raw_token, hash_token(raw_token)
+
+
+def generate_verification_token() -> tuple[str, str]:
+    """Generate a high-entropy URL-safe verification token and its SHA-256 digest."""
+    return generate_opaque_token()
 
 
 def _require_jwt_secret(app_settings: Settings) -> str:

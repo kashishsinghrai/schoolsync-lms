@@ -1,16 +1,41 @@
-"""Public registration and email verification API routes."""
+"""Authentication routes: registration, verification, dual-client login, refresh, logout, /me."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request, status
+from typing import Annotated
 
-from app.api.deps import AppSettings, DBSession, EmailAdapterDep, RateLimiterDep
+from fastapi import APIRouter, Body, Request, Response, status
+from fastapi.responses import JSONResponse
+
+from app.api.deps import AppSettings, CurrentUser, DBSession, EmailAdapterDep, RateLimiterDep
 from app.core.network import extract_client_ip
+from app.core.transport import (
+    ClientTransportContext,
+    clear_auth_cookies,
+    resolve_login_transport,
+    resolve_refresh_or_logout_token,
+    set_auth_cookies,
+)
 from app.schemas.auth import (
+    LogoutAllResponse,
+    LogoutRequest,
+    LogoutResponse,
+    MeResponse,
+    RefreshTokenRequest,
     RegisterSchoolRequest,
     RegisterSchoolResponse,
+    SchoolLoginRequest,
+    TokenSessionResponse,
     VerifyEmailRequest,
     VerifyEmailResponse,
+)
+from app.services.auth_sessions import (
+    IssuedSessionResult,
+    get_me_profile,
+    login_school_user,
+    logout_all_sessions,
+    logout_session,
+    refresh_session,
 )
 from app.services.rate_limit import (
     REGISTER_SCHOOL_ACCOUNT_RULE,
@@ -20,6 +45,26 @@ from app.services.rate_limit import (
 from app.services.school_registration import register_school, verify_school_admin_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def build_token_json_response(
+    result: IssuedSessionResult,
+    *,
+    transport: ClientTransportContext,
+    app_settings: AppSettings,
+) -> JSONResponse:
+    """Serialize session payload and omit refresh_token completely when using cookie delivery."""
+    exclude_fields = {"refresh_token"} if transport.use_cookie_delivery else set()
+    content = result.payload.model_dump(mode="json", exclude=exclude_fields)
+    response = JSONResponse(status_code=status.HTTP_200_OK, content=content)
+    if transport.use_cookie_delivery:
+        set_auth_cookies(
+            response,
+            raw_refresh_token=result.raw_refresh_token,
+            app_settings=app_settings,
+            max_age_seconds=result.refresh_max_age_seconds,
+        )
+    return response
 
 
 @router.post(
@@ -77,3 +122,132 @@ def verify_email_endpoint(
         user_agent=request.headers.get("user-agent"),
         request_id=getattr(request.state, "request_id", None),
     )
+
+
+@router.post(
+    "/login",
+    status_code=status.HTTP_200_OK,
+    response_model=TokenSessionResponse,
+)
+def school_login_endpoint(
+    payload: SchoolLoginRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+) -> JSONResponse:
+    """Authenticate a school user (staff/parent with role, or student via admission/card)."""
+    transport = resolve_login_transport(request, app_settings)
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    result = login_school_user(
+        db,
+        payload=payload,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+        transport=transport,
+        app_settings=app_settings,
+        rate_limiter=rate_limiter,
+    )
+    return build_token_json_response(result, transport=transport, app_settings=app_settings)
+
+
+@router.post(
+    "/refresh",
+    status_code=status.HTTP_200_OK,
+    response_model=TokenSessionResponse,
+)
+def refresh_token_endpoint(
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+    payload: Annotated[RefreshTokenRequest | None, Body()] = None,
+) -> JSONResponse:
+    """Rotate refresh token with 10s 409 grace window and post-10s theft revocation."""
+    transport, raw_token = resolve_refresh_or_logout_token(
+        request,
+        body_refresh_token=payload.refresh_token if payload else None,
+        app_settings=app_settings,
+    )
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    result = refresh_session(
+        db,
+        raw_refresh_token=raw_token,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+        transport=transport,
+        app_settings=app_settings,
+        rate_limiter=rate_limiter,
+    )
+    return build_token_json_response(result, transport=transport, app_settings=app_settings)
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_200_OK,
+    response_model=LogoutResponse,
+)
+def logout_endpoint(
+    request: Request,
+    response: Response,
+    db: DBSession,
+    app_settings: AppSettings,
+    payload: Annotated[LogoutRequest | None, Body()] = None,
+) -> LogoutResponse:
+    """Revoke current refresh token family and clear browser session cookies."""
+    transport, raw_token = resolve_refresh_or_logout_token(
+        request,
+        body_refresh_token=payload.refresh_token if payload else None,
+        app_settings=app_settings,
+    )
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    result = logout_session(
+        db,
+        raw_refresh_token=raw_token,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+    if transport.use_cookie_delivery:
+        clear_auth_cookies(response, app_settings=app_settings)
+    return result
+
+
+@router.post(
+    "/logout-all",
+    status_code=status.HTTP_200_OK,
+    response_model=LogoutAllResponse,
+)
+def logout_all_endpoint(
+    request: Request,
+    response: Response,
+    db: DBSession,
+    app_settings: AppSettings,
+    current_user: CurrentUser,
+) -> LogoutAllResponse:
+    """Immediately revoke all sessions and bump token_version for the authenticated user."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    result = logout_all_sessions(
+        db,
+        current_user=current_user,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+    clear_auth_cookies(response, app_settings=app_settings)
+    return result
+
+
+@router.get(
+    "/me",
+    status_code=status.HTTP_200_OK,
+    response_model=MeResponse,
+)
+def me_endpoint(
+    db: DBSession,
+    current_user: CurrentUser,
+) -> MeResponse:
+    """Return authenticated principal profile, tenant metadata, and self student profile."""
+    return get_me_profile(db, current_user=current_user)

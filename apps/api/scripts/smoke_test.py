@@ -963,6 +963,151 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 f"school={school_audit.status_code}, platform={platform_audit.status_code}",
             )
 
+            # 18. PR 3B: Academic setup, timezone, enrol/transfer/withdraw, and PII-free roster
+            tz_res = client.patch(
+                "/api/v1/school/settings/timezone",
+                json={"timezone": "Asia/Kolkata"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            ay_res = client.post(
+                "/api/v1/school/academic-years",
+                json={
+                    "name": f"2026-2027-{onb_tag}",
+                    "start_date": "2026-04-01",
+                    "end_date": "2027-03-31",
+                    "is_current": False,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            ay_id = str(ay_res.json().get("id") or "") if ay_res.status_code == 201 else ""
+            ay_cur = client.post(
+                f"/api/v1/school/academic-years/{ay_id}/set-current",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            cls_res = client.post(
+                "/api/v1/school/classes",
+                json={"name": f"Grade 7 {onb_tag}", "grade_level": 7},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            cls_id = str(cls_res.json().get("id") or "") if cls_res.status_code == 201 else ""
+            sec_a_res = client.post(
+                "/api/v1/school/sections",
+                json={"academic_year_id": ay_id, "class_id": cls_id, "name": "A"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            sec_b_res = client.post(
+                "/api/v1/school/sections",
+                json={"academic_year_id": ay_id, "class_id": cls_id, "name": "B"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            sec_a_id = (
+                str(sec_a_res.json().get("id") or "") if sec_a_res.status_code == 201 else ""
+            )
+            sec_b_id = (
+                str(sec_b_res.json().get("id") or "") if sec_b_res.status_code == 201 else ""
+            )
+            assign_res = client.post(
+                f"/api/v1/school/sections/{sec_a_id}/teachers",
+                json={"teacher_id": principals["teacher_id"], "assignment_role": "CLASS_TEACHER"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            enrol_res = client.post(
+                f"/api/v1/school/sections/{sec_a_id}/enrolments",
+                json={
+                    "student_id": new_student_id,
+                    "start_date": "2026-04-01",
+                    "roll_number": 1,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            enr_id = str(enrol_res.json().get("id") or "") if enrol_res.status_code == 201 else ""
+            same_day_transfer = client.post(
+                f"/api/v1/school/enrolments/{enr_id}/transfer",
+                json={"target_section_id": sec_b_id, "effective_date": "2026-04-01"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            passed(
+                tz_res.status_code == 200
+                and ay_res.status_code == 201
+                and ay_cur.status_code == 200
+                and cls_res.status_code == 201
+                and sec_a_res.status_code == 201
+                and sec_b_res.status_code == 201
+                and assign_res.status_code == 201
+                and enrol_res.status_code == 201
+                and same_day_transfer.status_code == 400
+                and _error_code(same_day_transfer) == "INVALID_EFFECTIVE_DATE",
+                "PR 3B academic setup, teacher assign, enrolment, and same-day transfer guard",
+                f"ay={ay_cur.status_code}, enrol={enrol_res.status_code}",
+            )
+
+            smoke_teacher_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "identifier_type": "email",
+                    "identifier": principals["teacher_email"],
+                    "password": principals["teacher_password"],
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            smoke_teacher_hdr = {
+                "Authorization": f"Bearer {smoke_teacher_login.json().get('access_token', '')}"
+            }
+            teacher_secs = client.get(
+                "/api/v1/teacher/sections?limit=20&offset=0",
+                headers=smoke_teacher_hdr,
+            )
+            unassigned_b = client.get(
+                f"/api/v1/teacher/sections/{sec_b_id}/roster?attendance_date=2026-04-05",
+                headers=smoke_teacher_hdr,
+            )
+            roster_apr5 = client.get(
+                f"/api/v1/teacher/sections/{sec_a_id}/roster?attendance_date=2026-04-05",
+                headers=smoke_teacher_hdr,
+            )
+            transfer_ok = client.post(
+                f"/api/v1/school/enrolments/{enr_id}/transfer",
+                json={
+                    "target_section_id": sec_b_id,
+                    "effective_date": "2026-04-10",
+                    "roll_number": 4,
+                },
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            new_enr_id = (
+                str(transfer_ok.json().get("new_enrolment", {}).get("id") or "")
+                if transfer_ok.status_code == 200
+                else ""
+            )
+            roster_apr10_old = client.get(
+                f"/api/v1/teacher/sections/{sec_a_id}/roster?attendance_date=2026-04-10",
+                headers=smoke_teacher_hdr,
+            )
+            withdraw_ok = client.post(
+                f"/api/v1/school/enrolments/{new_enr_id}/withdraw",
+                json={"effective_date": "2026-04-15"},
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            passed(
+                smoke_teacher_login.status_code == 200
+                and teacher_secs.status_code == 200
+                and teacher_secs.json().get("total") == 1
+                and unassigned_b.status_code == 403
+                and roster_apr5.status_code == 200
+                and roster_apr5.json().get("total") == 1
+                and '"email"' not in roster_apr5.text
+                and '"phone"' not in roster_apr5.text
+                and transfer_ok.status_code == 200
+                and roster_apr10_old.status_code == 200
+                and roster_apr10_old.json().get("total") == 0
+                and withdraw_ok.status_code == 200
+                and withdraw_ok.json().get("status") == "WITHDRAWN",
+                "PR 3B teacher roster PII isolation, date-effective transfer, and withdrawal",
+                f"transfer={transfer_ok.status_code}, withdraw={withdraw_ok.status_code}",
+            )
+
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")
         return 0
     except SmokeTestError as exc:

@@ -148,7 +148,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         request_id = getattr(request.state, "request_id", None)
-        logger.exception("Unhandled exception for request_id=%s: %s", request_id, exc)
+        # Log only correlation ID, HTTP method, and exception class name so bound SQL
+        # parameters (card codes, emails, tokens, student names) never hit log sinks.
+        logger.error(
+            "Unhandled exception for request_id=%s method=%s error_type=%s",
+            request_id,
+            request.method,
+            type(exc).__name__,
+        )
         return _error_response(
             request,
             status.HTTP_500_INTERNAL_SERVER_ERROR,

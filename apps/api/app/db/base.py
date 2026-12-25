@@ -1,3 +1,5 @@
+"""Shared SQLAlchemy 2 DeclarativeBase for all ORM models."""
+
 from sqlalchemy.orm import DeclarativeBase
 
 

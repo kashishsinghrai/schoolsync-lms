@@ -1,3 +1,5 @@
+"""HTTP security, request-ID correlation, and request size limit middlewares."""
+
 import re
 from collections.abc import MutableMapping
 from typing import Any
@@ -29,6 +31,7 @@ class RequestIDMiddleware:
 
         headers = Headers(scope=scope)
         incoming_id = headers.get("x-request-id", "").strip()
+        # Reject untrusted X-Request-Id formats to avoid log injection or malformed headers.
         request_id = incoming_id if _VALID_REQUEST_ID.match(incoming_id) else str(uuid4())
 
         state: MutableMapping[str, Any] = scope.setdefault("state", {})
@@ -64,6 +67,7 @@ class SecurityHeadersMiddleware:
                 response_headers["Permissions-Policy"] = (
                     "geolocation=(), microphone=(), camera=()"
                 )
+                # Prevent shared browsers or proxies from caching auth responses or student PII.
                 response_headers.setdefault("Cache-Control", "no-store")
                 if self.is_production:
                     response_headers["Strict-Transport-Security"] = (
@@ -90,6 +94,7 @@ class RequestSizeLimitMiddleware:
         headers = Headers(scope=scope)
         content_length_raw = headers.get("content-length")
 
+        # Guard both Content-Length and streamed chunks because chunked uploads can omit the header.
         if content_length_raw is not None:
             try:
                 content_length = int(content_length_raw)

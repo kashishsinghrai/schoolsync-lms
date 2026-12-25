@@ -444,6 +444,9 @@ class ParentChildSummary(BaseModel):
 
 
 class ParentChildrenResponse(BaseModel):
-    """List of actively linked children belonging to the authenticated parent."""
+    """Paginated list of actively linked children belonging to the authenticated parent."""
 
     children: list[ParentChildSummary]
+    total: int
+    limit: int
+    offset: int

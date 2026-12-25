@@ -1,4 +1,4 @@
-"""Pydantic schemas for PR 3C daily attendance saves, card scans, corrections, and reports."""
+"""Pydantic schemas for daily attendance marking, corrections, reports, and views."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from app.models.enums import (
     AttendanceStatus,
     EnrolmentStatus,
 )
+from app.schemas.onboarding import ConsentSummaryResponse
 
 
 def _clean_optional_text(value: str | None) -> str | None:
@@ -248,6 +249,79 @@ class DailyAttendanceReportResponse(BaseModel):
     attendance_date: date
     totals: AttendanceSummaryCounts
     items: list[DailyReportSectionItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class PersonalAttendanceSummary(BaseModel):
+    """Single-student attendance counts across a bounded date range."""
+
+    total_days: int = 0
+    marked_count: int = 0
+    not_marked_count: int = 0
+    present_count: int = 0
+    absent_count: int = 0
+    late_count: int = 0
+    half_day_count: int = 0
+    excused_count: int = 0
+    consent_pending_count: int = 0
+
+
+class PersonalAttendanceEntryItem(BaseModel):
+    """Privacy-filtered daily entry for parent child view and student self view.
+
+    Intentionally excludes staff IDs (marked_by_id, corrected_by_id), internal remarks,
+    late_mark_reason, and raw correction_reason audit notes to avoid leaking staff or
+    other-student details.
+    """
+
+    attendance_date: date
+    marking_status: Literal["MARKED", "NOT_MARKED"]
+    status: AttendanceStatus | None
+    capture_mode: AttendanceCaptureMode | None
+    consent_state: AttendanceConsentState | None
+    class_name: str
+    grade_level: int
+    section_name: str
+    academic_year_name: str
+    marked_at: datetime | None
+    was_corrected: bool
+    corrected_at: datetime | None
+
+
+class ParentChildAttendanceResponse(BaseModel):
+    """Paginated child attendance report for an actively linked parent."""
+
+    student_id: uuid.UUID
+    full_name: str
+    admission_number: str
+    student_card_code: str
+    grade_level: int | None
+    school_timezone: str
+    from_date: date
+    to_date: date
+    consent_summary: ConsentSummaryResponse
+    summary: PersonalAttendanceSummary
+    items: list[PersonalAttendanceEntryItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class StudentSelfAttendanceResponse(BaseModel):
+    """Paginated self-attendance report for the authenticated consented student."""
+
+    student_id: uuid.UUID
+    full_name: str
+    admission_number: str
+    student_card_code: str
+    grade_level: int | None
+    school_timezone: str
+    from_date: date
+    to_date: date
+    summary: PersonalAttendanceSummary
+    items: list[PersonalAttendanceEntryItem]
     total: int
     limit: int
     offset: int

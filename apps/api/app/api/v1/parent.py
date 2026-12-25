@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.api.deps import AppSettings, DBSession, require_school_roles
 from app.core.network import extract_client_ip
 from app.models.enums import UserRole
 from app.models.user import User
+from app.schemas.attendance import ParentChildAttendanceResponse
 from app.schemas.onboarding import (
     ConsentHistoryResponse,
     ConsentWriteResponse,
@@ -18,6 +20,7 @@ from app.schemas.onboarding import (
     ParentConsentDecisionRequest,
 )
 from app.schemas.password_reset import AssistedResetIssueResponse
+from app.services.attendance import get_parent_child_attendance
 from app.services.consent import (
     get_child_consent_history_for_parent,
     list_parent_children,
@@ -38,9 +41,37 @@ ParentUser = Annotated[User, Depends(require_school_roles(UserRole.PARENT))]
 def list_parent_children_endpoint(
     db: DBSession,
     parent: ParentUser,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ParentChildrenResponse:
-    """List actively linked children and their consent summaries."""
-    return list_parent_children(db, parent=parent)
+    """List paginated actively linked children and their consent summaries."""
+    return list_parent_children(db, parent=parent, limit=limit, offset=offset)
+
+
+@router.get(
+    "/children/{student_id}/attendance",
+    status_code=status.HTTP_200_OK,
+    response_model=ParentChildAttendanceResponse,
+)
+def get_parent_child_attendance_endpoint(
+    student_id: uuid.UUID,
+    db: DBSession,
+    parent: ParentUser,
+    from_date: date | None = None,
+    to_date: date | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 31,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ParentChildAttendanceResponse:
+    """Read bounded child attendance history strictly for an actively linked child."""
+    return get_parent_child_attendance(
+        db,
+        parent=parent,
+        student_id=student_id,
+        from_date=from_date,
+        to_date=to_date,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post(

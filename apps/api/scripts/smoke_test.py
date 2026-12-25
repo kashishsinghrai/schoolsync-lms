@@ -1243,6 +1243,79 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 f"lock={lock_ok.status_code}, override={admin_override.status_code}",
             )
 
+            # 20. PR 3D: Parent child view (including under revoked consent), student self view,
+            # date bounds, and field redaction
+            stu_view_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "student_card_code": new_card_code,
+                    "password": student_reset_secret,
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            stu_view_token = (
+                str(stu_view_login.json().get("access_token") or "")
+                if stu_view_login.status_code == 200
+                else ""
+            )
+            stu_view_hdr = {"Authorization": f"Bearer {stu_view_token}"}
+            stu_att = client.get(
+                f"/api/v1/student/attendance?from_date={today_iso}&to_date={today_iso}",
+                headers=stu_view_hdr,
+            )
+            parent_att = client.get(
+                f"/api/v1/parent/children/{new_student_id}/attendance"
+                f"?from_date={today_iso}&to_date={today_iso}",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            tomorrow_iso = (today_kolkata + timedelta(days=1)).isoformat()
+            bad_future = client.get(
+                f"/api/v1/parent/children/{new_student_id}/attendance?to_date={tomorrow_iso}",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            rev_for_3d = client.post(
+                f"/api/v1/parent/children/{new_student_id}/consents",
+                json={
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "REVOKED",
+                    "consent_version": "v1.0",
+                },
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            parent_att_revoked = client.get(
+                f"/api/v1/parent/children/{new_student_id}/attendance"
+                f"?from_date={today_iso}&to_date={today_iso}",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            stu_att_revoked = client.get(
+                f"/api/v1/student/attendance?from_date={today_iso}&to_date={today_iso}",
+                headers=stu_view_hdr,
+            )
+            passed(
+                stu_view_login.status_code == 200
+                and stu_att.status_code == 200
+                and stu_att.json()["summary"]["late_count"] == 1
+                and stu_att.json()["items"][0]["was_corrected"] is True
+                and '"correction_reason"' not in stu_att.text
+                and '"marked_by_id"' not in stu_att.text
+                and '"remarks"' not in stu_att.text
+                and parent_att.status_code == 200
+                and parent_att.json()["items"][0]["was_corrected"] is True
+                and '"correction_reason"' not in parent_att.text
+                and bad_future.status_code == 400
+                and _error_code(bad_future) == "FUTURE_ATTENDANCE_FORBIDDEN"
+                and rev_for_3d.status_code == 201
+                and parent_att_revoked.status_code == 200
+                and parent_att_revoked.json()["consent_summary"]["data_processing_granted"]
+                is False
+                and stu_att_revoked.status_code in (401, 403),
+                "PR 3D parent/student views, field redaction, bounds, and revoked consent rule",
+                (
+                    f"parent={parent_att_revoked.status_code}, "
+                    f"stu_revoked={stu_att_revoked.status_code}"
+                ),
+            )
+
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")
         return 0
     except SmokeTestError as exc:

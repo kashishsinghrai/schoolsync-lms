@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -904,13 +904,19 @@ def get_child_consent_history_for_parent(
     )
 
 
-def list_parent_children(db: Session, *, parent: User) -> ParentChildrenResponse:
-    """List actively linked children belonging to caller PARENT."""
+def list_parent_children(
+    db: Session,
+    *,
+    parent: User,
+    limit: int = 20,
+    offset: int = 0,
+) -> ParentChildrenResponse:
+    """List paginated actively linked children belonging to caller PARENT."""
     if parent.school_id is None:
         raise RuntimeError("Parent user must belong to a school.")
     school_id = parent.school_id
 
-    rows = db.execute(
+    base_stmt = (
         select(ParentStudent, User, StudentProfile)
         .join(
             User,
@@ -925,7 +931,14 @@ def list_parent_children(db: Session, *, parent: User) -> ParentChildrenResponse
             ParentStudent.parent_id == parent.id,
             ParentStudent.status == LinkStatus.ACTIVE,
         )
-        .order_by(User.full_name.asc(), User.id.asc())
+    )
+    total = int(
+        db.execute(select(func.count()).select_from(base_stmt.subquery())).scalar_one()
+    )
+    rows = db.execute(
+        base_stmt.order_by(User.full_name.asc(), User.id.asc())
+        .limit(limit)
+        .offset(offset)
     ).all()
 
     children = [
@@ -945,4 +958,9 @@ def list_parent_children(db: Session, *, parent: User) -> ParentChildrenResponse
         )
         for link, student, profile in rows
     ]
-    return ParentChildrenResponse(children=children)
+    return ParentChildrenResponse(
+        children=children,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )

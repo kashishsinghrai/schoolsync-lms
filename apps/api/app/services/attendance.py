@@ -28,10 +28,11 @@ from app.models.enums import (
     AttendanceSessionStatus,
     AttendanceStatus,
     ConsentType,
+    LinkStatus,
     UserRole,
 )
 from app.models.school import School
-from app.models.user import StudentProfile, User
+from app.models.user import ParentStudent, StudentProfile, User
 from app.schemas.attendance import (
     AttendanceEntryItem,
     AttendanceRecordResponse,
@@ -41,15 +42,28 @@ from app.schemas.attendance import (
     CorrectAttendanceRequest,
     DailyAttendanceReportResponse,
     DailyReportSectionItem,
+    ParentChildAttendanceResponse,
+    PersonalAttendanceEntryItem,
+    PersonalAttendanceSummary,
     RosterSaveRequest,
     SectionAttendanceResponse,
+    StudentSelfAttendanceResponse,
 )
 from app.services.academic_setup import (
     compute_teacher_edit_deadline,
     school_local_today,
 )
 from app.services.audit import record_audit_log
-from app.services.consent import get_consent_flags_for_students, has_valid_consent
+from app.services.consent import (
+    assert_student_consent,
+    get_consent_flags_for_students,
+    get_consent_summary,
+    has_valid_consent,
+)
+
+# Cap parent/student history lookups to one school term (~3 months) so unbounded
+# historical queries cannot force oversized full-range scans or summaries.
+MAX_ATTENDANCE_VIEW_RANGE_DAYS = 93
 
 _ATTENDANCE_CONSTRAINTS: dict[str, tuple[str, str]] = {
     "uq_attendance_session_section_date": (
@@ -1548,6 +1562,327 @@ def get_daily_attendance_report(
         totals=school_totals,
         items=paged_items,
         total=len(section_items),
+        limit=limit,
+        offset=offset,
+    )
+
+
+def _resolve_bounded_view_date_range(
+    school: School,
+    *,
+    from_date: date | None,
+    to_date: date | None,
+) -> tuple[date, date]:
+    """Validate optional view bounds against school local today and maximum term span."""
+    local_today = school_local_today(school)
+    resolved_to = to_date if to_date is not None else local_today
+    resolved_from = from_date if from_date is not None else resolved_to.replace(day=1)
+
+    if resolved_to > local_today or resolved_from > local_today:
+        raise AppError(
+            400,
+            "FUTURE_ATTENDANCE_FORBIDDEN",
+            f"Cannot inspect attendance beyond today ({local_today.isoformat()} in "
+            f"{school.timezone}).",
+        )
+    if resolved_from > resolved_to:
+        raise AppError(
+            400,
+            "INVALID_DATE_RANGE",
+            "from_date must not be after to_date.",
+        )
+
+    span_days = (resolved_to - resolved_from).days + 1
+    if span_days > MAX_ATTENDANCE_VIEW_RANGE_DAYS:
+        raise AppError(
+            400,
+            "DATE_RANGE_TOO_LARGE",
+            f"Requested date range exceeds maximum allowed window of "
+            f"{MAX_ATTENDANCE_VIEW_RANGE_DAYS} days.",
+            details={
+                "max_days": MAX_ATTENDANCE_VIEW_RANGE_DAYS,
+                "requested_days": span_days,
+            },
+        )
+    return resolved_from, resolved_to
+
+
+def _load_personal_attendance_window(
+    db: Session,
+    *,
+    school: School,
+    student_id: uuid.UUID,
+    from_date: date,
+    to_date: date,
+    limit: int,
+    offset: int,
+) -> tuple[PersonalAttendanceSummary, list[PersonalAttendanceEntryItem], int]:
+    """Load bounded dated attendance entries for one student without staff or peer data.
+
+    Both parent and student views share this helper so field redaction is identical:
+    no staff IDs, no internal remarks/late_mark_reason, and no free-text
+    correction_reason (exposed only as a boolean was_corrected + timestamp).
+    """
+    marked_rows = db.execute(
+        select(AttendanceRecord, Section, SchoolClass, AcademicYear)
+        .join(
+            Section,
+            (Section.school_id == AttendanceRecord.school_id)
+            & (Section.id == AttendanceRecord.section_id),
+        )
+        .join(
+            SchoolClass,
+            (SchoolClass.school_id == Section.school_id) & (SchoolClass.id == Section.class_id),
+        )
+        .join(
+            AcademicYear,
+            (AcademicYear.school_id == Section.school_id)
+            & (AcademicYear.id == Section.academic_year_id),
+        )
+        .where(
+            AttendanceRecord.school_id == school.id,
+            AttendanceRecord.student_id == student_id,
+            AttendanceRecord.attendance_date >= from_date,
+            AttendanceRecord.attendance_date <= to_date,
+        )
+        .order_by(AttendanceRecord.attendance_date.desc())
+    ).all()
+
+    entries_by_date: dict[date, PersonalAttendanceEntryItem] = {}
+    summary = PersonalAttendanceSummary()
+
+    for rec, sec, cls, yr in marked_rows:
+        entries_by_date[rec.attendance_date] = PersonalAttendanceEntryItem(
+            attendance_date=rec.attendance_date,
+            marking_status="MARKED",
+            status=rec.status,
+            capture_mode=rec.capture_mode,
+            consent_state=rec.consent_state,
+            class_name=cls.name,
+            grade_level=cls.grade_level,
+            section_name=sec.name,
+            academic_year_name=yr.name,
+            marked_at=rec.marked_at,
+            was_corrected=rec.corrected_at is not None,
+            corrected_at=rec.corrected_at,
+        )
+        summary.marked_count += 1
+        if rec.status == AttendanceStatus.PRESENT:
+            summary.present_count += 1
+        elif rec.status == AttendanceStatus.ABSENT:
+            summary.absent_count += 1
+        elif rec.status == AttendanceStatus.LATE:
+            summary.late_count += 1
+        elif rec.status == AttendanceStatus.HALF_DAY:
+            summary.half_day_count += 1
+        elif rec.status == AttendanceStatus.EXCUSED:
+            summary.excused_count += 1
+        if rec.consent_state == AttendanceConsentState.CONSENT_PENDING:
+            summary.consent_pending_count += 1
+
+    # Surface dates where the student was enrolled and their section opened a session
+    # without recording them yet as explicit NOT_MARKED rather than fabricating ABSENT.
+    open_session_rows = db.execute(
+        select(AttendanceSession, Section, SchoolClass, AcademicYear)
+        .join(
+            StudentEnrolment,
+            (StudentEnrolment.school_id == AttendanceSession.school_id)
+            & (StudentEnrolment.section_id == AttendanceSession.section_id),
+        )
+        .join(
+            Section,
+            (Section.school_id == AttendanceSession.school_id)
+            & (Section.id == AttendanceSession.section_id),
+        )
+        .join(
+            SchoolClass,
+            (SchoolClass.school_id == Section.school_id) & (SchoolClass.id == Section.class_id),
+        )
+        .join(
+            AcademicYear,
+            (AcademicYear.school_id == Section.school_id)
+            & (AcademicYear.id == Section.academic_year_id),
+        )
+        .where(
+            AttendanceSession.school_id == school.id,
+            AttendanceSession.attendance_date >= from_date,
+            AttendanceSession.attendance_date <= to_date,
+            StudentEnrolment.school_id == school.id,
+            StudentEnrolment.student_id == student_id,
+            StudentEnrolment.start_date <= AttendanceSession.attendance_date,
+            (
+                StudentEnrolment.end_date.is_(None)
+                | (StudentEnrolment.end_date >= AttendanceSession.attendance_date)
+            ),
+        )
+        .order_by(AttendanceSession.attendance_date.desc())
+    ).all()
+
+    for sess, sec, cls, yr in open_session_rows:
+        if sess.attendance_date in entries_by_date:
+            continue
+        entries_by_date[sess.attendance_date] = PersonalAttendanceEntryItem(
+            attendance_date=sess.attendance_date,
+            marking_status="NOT_MARKED",
+            status=None,
+            capture_mode=None,
+            consent_state=None,
+            class_name=cls.name,
+            grade_level=cls.grade_level,
+            section_name=sec.name,
+            academic_year_name=yr.name,
+            marked_at=None,
+            was_corrected=False,
+            corrected_at=None,
+        )
+        summary.not_marked_count += 1
+
+    summary.total_days = summary.marked_count + summary.not_marked_count
+    ordered_entries = sorted(
+        entries_by_date.values(),
+        key=lambda item: item.attendance_date,
+        reverse=True,
+    )
+    return summary, ordered_entries[offset : offset + limit], len(ordered_entries)
+
+
+def get_parent_child_attendance(
+    db: Session,
+    *,
+    parent: User,
+    student_id: uuid.UUID,
+    from_date: date | None,
+    to_date: date | None,
+    limit: int,
+    offset: int,
+) -> ParentChildAttendanceResponse:
+    """Return bounded, redacted attendance history strictly for an actively linked child.
+
+    Per Phase 3 policy (flagged for legal review), linked parents continue viewing
+    child attendance even while DATA_PROCESSING consent is revoked, paired with current
+    consent_summary status.
+    """
+    school_id = _require_school_id(parent)
+    school = db.get(School, school_id)
+    if school is None:
+        raise AppError(404, "SCHOOL_NOT_FOUND", "School not found.")
+
+    child_row = db.execute(
+        select(User, StudentProfile)
+        .join(
+            StudentProfile,
+            (StudentProfile.school_id == User.school_id) & (StudentProfile.user_id == User.id),
+        )
+        .join(
+            ParentStudent,
+            (ParentStudent.school_id == User.school_id) & (ParentStudent.student_id == User.id),
+        )
+        .where(
+            User.id == student_id,
+            User.school_id == school_id,
+            User.role == UserRole.STUDENT,
+            ParentStudent.parent_id == parent.id,
+            ParentStudent.status == LinkStatus.ACTIVE,
+        )
+    ).one_or_none()
+    if child_row is None:
+        raise AppError(404, "CHILD_NOT_FOUND", "Student not found.")
+
+    student, profile = child_row
+    resolved_from, resolved_to = _resolve_bounded_view_date_range(
+        school,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    consent_summary = get_consent_summary(db, school_id=school_id, student_id=student.id)
+    summary, paged_items, total = _load_personal_attendance_window(
+        db,
+        school=school,
+        student_id=student.id,
+        from_date=resolved_from,
+        to_date=resolved_to,
+        limit=limit,
+        offset=offset,
+    )
+    return ParentChildAttendanceResponse(
+        student_id=student.id,
+        full_name=student.full_name,
+        admission_number=profile.admission_number,
+        student_card_code=profile.student_card_code,
+        grade_level=profile.grade_level,
+        school_timezone=school.timezone,
+        from_date=resolved_from,
+        to_date=resolved_to,
+        consent_summary=consent_summary,
+        summary=summary,
+        items=paged_items,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def get_student_self_attendance(
+    db: Session,
+    *,
+    student: User,
+    from_date: date | None,
+    to_date: date | None,
+    limit: int,
+    offset: int,
+) -> StudentSelfAttendanceResponse:
+    """Return bounded, redacted self attendance strictly for an activated consented student."""
+    school_id = _require_school_id(student)
+    if student.role != UserRole.STUDENT:
+        raise AppError(403, "FORBIDDEN", "Student access required.")
+
+    # Defense-in-depth alongside get_current_user dependency consent check.
+    assert_student_consent(
+        db,
+        school_id=school_id,
+        student_id=student.id,
+        consent_type=ConsentType.DATA_PROCESSING,
+    )
+
+    school = db.get(School, school_id)
+    if school is None:
+        raise AppError(404, "SCHOOL_NOT_FOUND", "School not found.")
+
+    profile = db.execute(
+        select(StudentProfile).where(
+            StudentProfile.school_id == school_id,
+            StudentProfile.user_id == student.id,
+        )
+    ).scalar_one_or_none()
+    if profile is None:
+        raise AppError(404, "STUDENT_NOT_FOUND", "Student profile not found.")
+
+    resolved_from, resolved_to = _resolve_bounded_view_date_range(
+        school,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    summary, paged_items, total = _load_personal_attendance_window(
+        db,
+        school=school,
+        student_id=student.id,
+        from_date=resolved_from,
+        to_date=resolved_to,
+        limit=limit,
+        offset=offset,
+    )
+    return StudentSelfAttendanceResponse(
+        student_id=student.id,
+        full_name=student.full_name,
+        admission_number=profile.admission_number,
+        student_card_code=profile.student_card_code,
+        grade_level=profile.grade_level,
+        school_timezone=school.timezone,
+        from_date=resolved_from,
+        to_date=resolved_to,
+        summary=summary,
+        items=paged_items,
+        total=total,
         limit=limit,
         offset=offset,
     )

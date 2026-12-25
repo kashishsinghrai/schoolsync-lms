@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.api.deps import AppSettings, DBSession, EmailAdapterDep, require_school_roles
 from app.core.network import extract_client_ip
 from app.models.enums import UserRole
 from app.models.user import User
+from app.schemas.audit import SchoolAuditLogListResponse
 from app.schemas.onboarding import (
     AdminOfflineConsentRequest,
     ConsentHistoryResponse,
@@ -24,6 +26,8 @@ from app.schemas.onboarding import (
     ReissueActivationCodeResponse,
     StudentParentLinksResponse,
 )
+from app.schemas.password_reset import AssistedResetIssueResponse
+from app.services.audit_query import list_school_audit_logs
 from app.services.consent import (
     get_student_consent_history_for_admin,
     link_parent_to_student,
@@ -36,6 +40,7 @@ from app.services.onboarding import (
     provision_student,
     reissue_student_activation_code,
 )
+from app.services.password_reset import issue_assisted_student_reset_by_admin
 
 router = APIRouter(prefix="/school", tags=["School Onboarding & Consent"])
 
@@ -225,4 +230,60 @@ def get_student_consent_history_endpoint(
         db,
         school_admin=school_admin,
         student_id=student_id,
+    )
+
+
+@router.post(
+    "/students/{student_id}/reset-password",
+    status_code=status.HTTP_200_OK,
+    response_model=AssistedResetIssueResponse,
+)
+def issue_assisted_student_reset_endpoint(
+    student_id: uuid.UUID,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    school_admin: SchoolAdminUser,
+) -> AssistedResetIssueResponse:
+    """Issue a 2h assisted reset code for an already-activated consented school student."""
+    return issue_assisted_student_reset_by_admin(
+        db,
+        school_admin=school_admin,
+        student_id=student_id,
+        app_settings=app_settings,
+        client_ip=extract_client_ip(request, app_settings.trusted_proxies),
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/audit-logs",
+    status_code=status.HTTP_200_OK,
+    response_model=SchoolAuditLogListResponse,
+)
+def list_school_audit_logs_endpoint(
+    db: DBSession,
+    school_admin: SchoolAdminUser,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    action: Annotated[str | None, Query(max_length=80)] = None,
+    entity_type: Annotated[str | None, Query(max_length=64)] = None,
+    entity_id: uuid.UUID | None = None,
+    actor_user_id: uuid.UUID | None = None,
+    from_dt: datetime | None = None,
+    to_dt: datetime | None = None,
+) -> SchoolAuditLogListResponse:
+    """Return paginated redacted audit logs strictly scoped to caller admin's school."""
+    return list_school_audit_logs(
+        db,
+        school_admin=school_admin,
+        limit=limit,
+        offset=offset,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        actor_user_id=actor_user_id,
+        from_dt=from_dt,
+        to_dt=to_dt,
     )

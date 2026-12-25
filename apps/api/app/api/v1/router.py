@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
 from app.api.v1.parent import router as parent_router
+from app.api.v1.platform.audit_logs import router as platform_audit_logs_router
 from app.api.v1.platform.auth import router as platform_auth_router
 from app.api.v1.platform.schools import router as platform_schools_router
 from app.api.v1.school import router as school_router
@@ -16,3 +17,4 @@ api_v1_router.include_router(school_router)
 api_v1_router.include_router(parent_router)
 api_v1_router.include_router(platform_auth_router)
 api_v1_router.include_router(platform_schools_router)
+api_v1_router.include_router(platform_audit_logs_router)

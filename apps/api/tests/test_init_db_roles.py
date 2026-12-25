@@ -58,8 +58,9 @@ def test_validate_and_resolve_config_accepts_local_hosts_only() -> None:
 
 def test_validate_and_resolve_config_blocks_production() -> None:
     """Refuse running local bootstrap script when APP_ENV=production."""
+    prod_settings = _valid_local_settings().model_copy(update={"app_env": "production"})
     with pytest.raises(SystemExit, match="production"):
-        validate_and_resolve_config(_valid_local_settings(app_env="production"))
+        validate_and_resolve_config(prod_settings)
 
 
 @pytest.mark.parametrize(

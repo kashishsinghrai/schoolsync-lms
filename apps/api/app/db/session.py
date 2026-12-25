@@ -1,5 +1,8 @@
+"""SQLAlchemy engine and scoped database session factory."""
+
 from collections.abc import Generator
 
+from fastapi import Request
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -18,9 +21,10 @@ SessionLocal = sessionmaker(
 )
 
 
-def get_db() -> Generator[Session]:
-    """Yield a scoped SQLAlchemy session and close it when the request finishes."""
-    db = SessionLocal()
+def get_db(request: Request) -> Generator[Session]:
+    """Yield a scoped SQLAlchemy session from app state and close it after request."""
+    session_factory = getattr(request.app.state, "session_factory", SessionLocal)
+    db = session_factory()
     try:
         yield db
     finally:

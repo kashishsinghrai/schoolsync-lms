@@ -1,8 +1,11 @@
+"""Application settings validated from environment variables at startup."""
+
 import json
 from functools import lru_cache
-from typing import Annotated, Literal
+from ipaddress import ip_network
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -22,6 +25,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
     )
+    trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
     max_request_bytes: int = Field(default=1_048_576, gt=0)
     db_check_on_startup: bool = True
     database_url: str = Field(min_length=1)
@@ -30,6 +34,18 @@ class Settings(BaseSettings):
     schoolsync_test_database_url: str | None = None
     schoolsync_test_migration_database_url: str | None = None
     app_db_user: str = Field(default="schoolsync_app", min_length=1, max_length=63)
+
+    jwt_secret_key: str | None = None
+    access_token_expire_minutes: int = Field(default=15, gt=0, le=1440)
+
+    email_backend: Literal["smtp", "dev", "test"] = "dev"
+    email_verification_base_url: str = "http://localhost:5173/verify-email"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, gt=0, le=65535)
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_use_tls: bool = True
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -49,6 +65,30 @@ class Settings(BaseSettings):
                 raise ValueError("CORS_ORIGINS must contain at least one origin")
             return origins
         return value
+
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def parse_trusted_proxies(cls, value: str | list[str] | None) -> list[str]:
+        """Parse and validate trusted reverse proxy IPs or CIDRs."""
+        if value is None:
+            return []
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return []
+            if stripped.startswith("["):
+                decoded = json.loads(stripped)
+                if not isinstance(decoded, list):
+                    raise ValueError("TRUSTED_PROXIES JSON value must be a list")
+                items = [str(item).strip() for item in decoded if str(item).strip()]
+            else:
+                items = [item.strip() for item in stripped.split(",") if item.strip()]
+        else:
+            items = [str(item).strip() for item in value if str(item).strip()]
+
+        for entry in items:
+            ip_network(entry, strict=False)
+        return items
 
     @field_validator(
         "database_url",
@@ -80,6 +120,30 @@ class Settings(BaseSettings):
                 "app_db_user may contain only lowercase ASCII letters, digits, and '_'."
             )
         return value
+
+    @model_validator(mode="after")
+    def enforce_production_guards(self) -> Self:
+        """Refuse insecure email adapters and weak secrets in production."""
+        if self.app_env == "production":
+            if self.email_backend != "smtp":
+                raise ValueError(
+                    "APP_ENV=production requires EMAIL_BACKEND='smtp'; "
+                    "dev and test email backends are forbidden."
+                )
+            if not self.smtp_host or not self.smtp_from_email:
+                raise ValueError(
+                    "APP_ENV=production requires SMTP_HOST and SMTP_FROM_EMAIL."
+                )
+            if (
+                not self.jwt_secret_key
+                or self.jwt_secret_key.startswith("CHANGE_ME")
+                or len(self.jwt_secret_key.encode("utf-8")) < 32
+            ):
+                raise ValueError(
+                    "APP_ENV=production requires a non-placeholder JWT_SECRET_KEY "
+                    "of at least 32 bytes."
+                )
+        return self
 
 
 @lru_cache

@@ -98,41 +98,6 @@ ACTIVATE_STUDENT_ACCOUNT_RULE = RateLimitRule(
     window_seconds=900,
     lockout_seconds=900,
 )
-FORGOT_PASSWORD_IP_RULE = RateLimitRule(
-    endpoint="forgot_password",
-    scope=RateLimitScope.IP,
-    max_attempts=200,
-    window_seconds=900,
-    lockout_seconds=900,
-)
-FORGOT_PASSWORD_ACCOUNT_RULE = RateLimitRule(
-    endpoint="forgot_password",
-    scope=RateLimitScope.ACCOUNT,
-    max_attempts=5,
-    window_seconds=900,
-    lockout_seconds=900,
-)
-RESET_PASSWORD_IP_RULE = RateLimitRule(
-    endpoint="reset_password",
-    scope=RateLimitScope.IP,
-    max_attempts=200,
-    window_seconds=900,
-    lockout_seconds=900,
-)
-REDEEM_RESET_IP_RULE = RateLimitRule(
-    endpoint="redeem_reset",
-    scope=RateLimitScope.IP,
-    max_attempts=200,
-    window_seconds=900,
-    lockout_seconds=900,
-)
-REDEEM_RESET_ACCOUNT_RULE = RateLimitRule(
-    endpoint="redeem_reset",
-    scope=RateLimitScope.ACCOUNT,
-    max_attempts=10,
-    window_seconds=900,
-    lockout_seconds=900,
-)
 
 
 class RateLimiter(Protocol):

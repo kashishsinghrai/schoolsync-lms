@@ -17,13 +17,11 @@ from app.schemas.onboarding import (
     ParentChildrenResponse,
     ParentConsentDecisionRequest,
 )
-from app.schemas.password_reset import AssistedResetIssueResponse
 from app.services.consent import (
     get_child_consent_history_for_parent,
     list_parent_children,
     record_consent_as_parent,
 )
-from app.services.password_reset import issue_assisted_student_reset_by_parent
 
 router = APIRouter(prefix="/parent", tags=["Parent Portal"])
 
@@ -85,28 +83,4 @@ def get_child_consent_history_endpoint(
         db,
         parent=parent,
         student_id=student_id,
-    )
-
-
-@router.post(
-    "/children/{student_id}/reset-password",
-    status_code=status.HTTP_200_OK,
-    response_model=AssistedResetIssueResponse,
-)
-def issue_parent_assisted_reset_endpoint(
-    student_id: uuid.UUID,
-    request: Request,
-    db: DBSession,
-    app_settings: AppSettings,
-    parent: ParentUser,
-) -> AssistedResetIssueResponse:
-    """Issue a 2h assisted reset code for an activated actively linked child."""
-    return issue_assisted_student_reset_by_parent(
-        db,
-        parent=parent,
-        student_id=student_id,
-        app_settings=app_settings,
-        client_ip=extract_client_ip(request, app_settings.trusted_proxies),
-        user_agent=request.headers.get("user-agent"),
-        request_id=getattr(request.state, "request_id", None),
     )

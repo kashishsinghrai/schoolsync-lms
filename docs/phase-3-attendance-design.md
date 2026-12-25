@@ -287,11 +287,20 @@ This document translates [phase-3-attendance-requirements.md](./phase-3-attendan
 - `GET /api/v1/school/attendance/reports/daily?attendance_date=YYYY-MM-DD` (computes per-section counts using date-effective enrolments, explicitly reporting `not_marked_count` alongside status totals).
 
 ### 2.3 Parent and Student Attendance Views
-- **`GET /api/v1/parent/children/{student_id}/attendance?from_date=...&to_date=...`:**
+- **`GET /api/v1/parent/children?limit=20&offset=0`:**
+  - Paginated (`limit` `1..100`, `offset >= 0`) list returning strictly actively linked children (`parent_students.status = ACTIVE`) inside `parent.school_id`.
+- **`GET /api/v1/parent/children/{student_id}/attendance?from_date=...&to_date=...&limit=31&offset=0`:**
   - Restricted to `UserRole.PARENT`; checks `ParentStudent.status == ACTIVE` inside `school_id` (`404 CHILD_NOT_FOUND` otherwise).
-  - Accessible even while `DATA_PROCESSING` consent is `REVOKED` *(flagged for legal review)*, returning `ConsentSummaryResponse`, summary counts, and recorded marks (`marking_status = "MARKED"`), never fabricating `ABSENT` on unrecorded dates.
-- **`GET /api/v1/student/attendance?from_date=...&to_date=...`:**
-  - Protected globally by `get_current_user` (`activated_at IS NOT NULL`, active `DATA_PROCESSING` consent -> `403 CONSENT_REQUIRED` if revoked); returns strictly caller's own records.
+  - Accessible even while `DATA_PROCESSING` consent is `REVOKED` *(flagged for legal review)*, returning `ConsentSummaryResponse`, full-window `PersonalAttendanceSummary` counts, and paginated attendance entries (`attendance_date DESC`), never fabricating `ABSENT` on unrecorded dates.
+- **`GET /api/v1/student/attendance?from_date=...&to_date=...&limit=31&offset=0`:**
+  - Protected globally by `get_current_user` (`activated_at IS NOT NULL`, active `DATA_PROCESSING` consent -> `403 CONSENT_REQUIRED` / `401 TOKEN_REVOKED` if revoked) plus service-level consent defense-in-depth; returns strictly caller's own records (`current_user.id`) with zero `student_id` parameter.
+- **Date Range Validation & Bounds (Both Views):**
+  - Default `to_date = school_local_today(school)` and default `from_date = to_date.replace(day=1)` (current month to date).
+  - Reject dates in the school's future (`> school_local_today`) -> `400 FUTURE_ATTENDANCE_FORBIDDEN`; reject `from_date > to_date` -> `400 INVALID_DATE_RANGE`; limit inclusive window span to **`93` days** (~1 term / 3 months) -> `400 DATE_RANGE_TOO_LARGE`.
+  - Unrecorded dates where the student had an enrolment covering an existing section `AttendanceSession` are surfaced explicitly as `marking_status = "NOT_MARKED"` (`status = null`), never `"ABSENT"`; dates without any section session are not fabricated as absent.
+- **Field Privacy & `correction_reason` Decision:**
+  - Parent and student responses omit all staff UUIDs (`marked_by_id`, `corrected_by_id`, `opened_by_id`, `submitted_by_id`, `locked_by_id`), internal record/session UUIDs, internal `remarks`, `late_mark_reason`, and any other student's data.
+  - **`correction_reason` is withheld from parent and student views:** `correction_reason` is an unmoderated internal audit string (`FR-A5`) that may reference another student during mix-up fixes, staff leave/operational context, or pastoral notes. Responses expose only `was_corrected: bool` and `corrected_at` timestamp instead, keeping free-text staff notes confined to school admin endpoints and `AuditLog`.
 
 ---
 
@@ -312,5 +321,5 @@ This document translates [phase-3-attendance-requirements.md](./phase-3-attendan
      - `CARD_SCAN` works when `activated_at IS NULL` + both consents, blocks `403` on missing `DATA_PROCESSING`/`ATTENDANCE_CARD`, and blocks `403` for `STUDENT`/`PARENT`/`SUPER_ADMIN`/unassigned teacher.
      - Teacher succeeds up to `23:59:59` of `attendance_date + 1 day` in `schools.timezone`, fails `403` right after cutoff; `SCHOOL_ADMIN` fails without `reason` on both first-time late marking and late edits, succeeds with `reason` + `AuditLog`.
 4. **PR 3D (`feature/attendance-parent-student-views`):**
-   - **Code:** Parent child view (works while linked even with revoked consent), student self view, extended `scripts/smoke_test.py`, and `CHANGELOG.md`.
-   - **Tests:** Cross-child/revoked-link `404` IDOR; linked parent reads `CONSENT_PENDING` attendance when `DATA_PROCESSING` is revoked; student blocked (`403 CONSENT_REQUIRED`) when revoked; `SUPER_ADMIN` `403` isolation.
+   - **Code:** Paginated `GET /api/v1/parent/children`, `GET /api/v1/parent/children/{student_id}/attendance`, and `GET /api/v1/student/attendance` with validated bounded date ranges (max `93` days, default current month to school local today, no future dates), explicit `NOT_MARKED` open-session entries, privacy filtering (omitting staff IDs, internal `remarks`, `late_mark_reason`, `correction_reason`, and peer data; keeping `was_corrected` + `corrected_at`), extended `scripts/smoke_test.py`, and `CHANGELOG.md`.
+   - **Tests:** Cross-child/revoked-link `404` IDOR; paginated child & attendance lists; bounded date-range validation (`400`); linked parent reads `CONSENT_PENDING` attendance when `DATA_PROCESSING` is revoked; student blocked (`403 CONSENT_REQUIRED` / `401 TOKEN_REVOKED`) when revoked; zero staff ID/remark/`correction_reason`/peer leak check; `SUPER_ADMIN`/`TEACHER`/`SCHOOL_ADMIN` role isolation.

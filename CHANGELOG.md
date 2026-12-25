@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- PR 2C dual-client authentication, session rotation, and platform login:
+  - `POST /api/v1/auth/login` (role-scoped email/phone login requiring `school_code` and `role`, and student `admission_number` or `student_card_code` + password login) and `POST /api/v1/platform/auth/login` for `SUPER_ADMIN` (`apps/api/app/api/v1/auth.py`, `apps/api/app/api/v1/platform/auth.py`, `apps/api/app/services/auth_sessions.py`).
+  - `POST /api/v1/auth/refresh` with hash-only `RefreshToken` rotation, `10s` concurrent retry grace window (`409 REFRESH_CONCURRENT_RETRY` without family kill), and post-`10s` / post-logout family theft revocation (`401 TOKEN_REUSE_DETECTED` + `AuditLog`).
+  - `POST /api/v1/auth/logout`, `POST /api/v1/auth/logout-all` (bumping `token_version` and revoking active sessions), and `GET /api/v1/auth/me`.
+  - Strict browser `Origin` and double-submit CSRF cookie/header protection (`apps/api/app/core/transport.py`), ensuring browser `Origin` requests never receive `refresh_token` in JSON while allowing same-origin non-production `/docs` Swagger login and `BearerAuth` authorization.
+  - Per-account (`5` failures / `15m`) and campus-safe per-IP (`200` / `15m`) login rate limits (with reset on successful login), per-session (`family_id`, `12` / `1m`) refresh rate limit, and Argon2id dummy-hash verification for unknown-account timing parity.
+  - PostgreSQL security, CSRF, timing-parity, rate-limit, Swagger `/docs` authorize, and concurrent refresh tests (`apps/api/tests/test_pr2c_auth_tokens_login.py`).
 - PR 2B platform governance, school registration, verification, and auth foundation:
   - Argon2id password hashing helper and `HS256` access JWT helpers (`sub`, `sid`, `role`, `tv`, `type`, `jti`, `iat`, `exp`), plus `get_current_user`, `require_super_admin`, `require_school_roles`, and school-status gate dependencies (`apps/api/app/core/security.py`, `apps/api/app/api/deps.py`).
   - Single-use `python -m app.cli bootstrap-super-admin` CLI with masked `getpass` prompt and `12`-character minimum password enforcement (`apps/api/app/cli.py`, `apps/api/app/services/bootstrap.py`).

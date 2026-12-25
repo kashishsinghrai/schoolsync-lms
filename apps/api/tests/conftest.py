@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 from collections.abc import Generator
@@ -87,6 +88,12 @@ def pg_app_engine() -> Generator[Engine]:
         assert current_db != "schoolsync_db", (
             "Security tests must run in a dedicated test database, never development DB."
         )
+        # Clear shared Starlette TestClient IP rate-limit rows across repeat local pytest runs.
+        conn.execute(
+            text("DELETE FROM auth_rate_limits WHERE bucket_key = :tc_hash"),
+            {"tc_hash": hashlib.sha256(b"testclient").hexdigest()},
+        )
+        conn.commit()
     try:
         yield engine
     finally:

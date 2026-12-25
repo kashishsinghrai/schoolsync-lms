@@ -1,0 +1,206 @@
+"""Read services for paginated school-isolated and PII-free platform audit trails."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.governance import AuditLog
+from app.models.user import User
+from app.schemas.audit import (
+    PlatformAuditLogItem,
+    PlatformAuditLogListResponse,
+    SchoolAuditLogItem,
+    SchoolAuditLogListResponse,
+)
+from app.services.audit import redact_audit_state
+
+PLATFORM_AUDIT_ALLOWED_METADATA_KEYS = frozenset(
+    {
+        "status",
+        "rejection_reason",
+        "identity_verified_note",
+        "school_code",
+        "verification_expires_at",
+        "expires_at",
+        "role",
+        "consent_type",
+        "consent_version",
+        "captured_via",
+        "client_platform",
+        "delivery_channel",
+        "email_verified",
+        "activated",
+        "revoked_sessions",
+        "revoked_tokens",
+        "revoked_previous_codes",
+        "attempt_count",
+        "token_version",
+        "trigger",
+        "reason",
+        "prior_revoked_reason",
+        "revoked_family_tokens",
+    }
+)
+
+
+def _apply_common_audit_filters(
+    stmt: Any,
+    *,
+    action: str | None,
+    entity_type: str | None,
+    from_dt: datetime | None,
+    to_dt: datetime | None,
+) -> Any:
+    if action:
+        stmt = stmt.where(AuditLog.action == action.strip())
+    if entity_type:
+        stmt = stmt.where(AuditLog.entity_type == entity_type.strip())
+    if from_dt is not None:
+        stmt = stmt.where(AuditLog.created_at >= from_dt)
+    if to_dt is not None:
+        stmt = stmt.where(AuditLog.created_at <= to_dt)
+    return stmt
+
+
+def _extract_non_pii_platform_metadata(row: AuditLog) -> dict[str, Any] | None:
+    """Allowlist strictly non-PII governance keys and apply secret redaction."""
+    metadata: dict[str, Any] = {}
+    for bucket_name, source in (("before", row.before_state), ("after", row.after_state)):
+        if not isinstance(source, dict):
+            continue
+        filtered = {
+            key: value
+            for key, value in source.items()
+            if key in PLATFORM_AUDIT_ALLOWED_METADATA_KEYS
+        }
+        redacted = redact_audit_state(filtered)
+        if redacted:
+            metadata[bucket_name] = redacted
+    return metadata or None
+
+
+def list_school_audit_logs(
+    db: Session,
+    *,
+    school_admin: User,
+    limit: int = 20,
+    offset: int = 0,
+    action: str | None = None,
+    entity_type: str | None = None,
+    entity_id: uuid.UUID | None = None,
+    actor_user_id: uuid.UUID | None = None,
+    from_dt: datetime | None = None,
+    to_dt: datetime | None = None,
+) -> SchoolAuditLogListResponse:
+    """Return paginated redacted audit rows scoped strictly to school_admin.school_id."""
+    assert school_admin.school_id is not None
+    school_id = school_admin.school_id
+
+    base_stmt = select(AuditLog).where(AuditLog.school_id == school_id)
+    base_stmt = _apply_common_audit_filters(
+        base_stmt,
+        action=action,
+        entity_type=entity_type,
+        from_dt=from_dt,
+        to_dt=to_dt,
+    )
+    if entity_id is not None:
+        base_stmt = base_stmt.where(AuditLog.entity_id == entity_id)
+    if actor_user_id is not None:
+        base_stmt = base_stmt.where(AuditLog.actor_user_id == actor_user_id)
+
+    total = int(
+        db.execute(select(func.count()).select_from(base_stmt.subquery())).scalar_one()
+    )
+    rows = list(
+        db.execute(
+            base_stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+            .limit(limit)
+            .offset(offset)
+        ).scalars()
+    )
+
+    items = [
+        SchoolAuditLogItem(
+            id=row.id,
+            school_id=school_id,
+            actor_user_id=row.actor_user_id,
+            actor_role=row.actor_role,
+            action=row.action,
+            entity_type=row.entity_type,
+            entity_id=row.entity_id,
+            request_id=row.request_id,
+            ip_address=row.ip_address,
+            before_state=redact_audit_state(row.before_state),
+            after_state=redact_audit_state(row.after_state),
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+    return SchoolAuditLogListResponse(
+        items=items,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def list_platform_audit_logs(
+    db: Session,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    school_id: uuid.UUID | None = None,
+    action: str | None = None,
+    entity_type: str | None = None,
+    from_dt: datetime | None = None,
+    to_dt: datetime | None = None,
+) -> PlatformAuditLogListResponse:
+    """Return paginated platform + school metadata audit rows with zero student/parent PII."""
+    base_stmt = select(AuditLog)
+    if school_id is not None:
+        base_stmt = base_stmt.where(AuditLog.school_id == school_id)
+    base_stmt = _apply_common_audit_filters(
+        base_stmt,
+        action=action,
+        entity_type=entity_type,
+        from_dt=from_dt,
+        to_dt=to_dt,
+    )
+
+    total = int(
+        db.execute(select(func.count()).select_from(base_stmt.subquery())).scalar_one()
+    )
+    rows = list(
+        db.execute(
+            base_stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+            .limit(limit)
+            .offset(offset)
+        ).scalars()
+    )
+
+    items = [
+        PlatformAuditLogItem(
+            id=row.id,
+            school_id=row.school_id,
+            action=row.action,
+            entity_type=row.entity_type,
+            school_entity_id=row.entity_id if row.entity_type == "school" else None,
+            actor_role=row.actor_role,
+            request_id=row.request_id,
+            metadata=_extract_non_pii_platform_metadata(row),
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+    return PlatformAuditLogListResponse(
+        items=items,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )

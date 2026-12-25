@@ -35,6 +35,14 @@ from app.schemas.onboarding import (
     ActivateStudentRequest,
     ActivateStudentResponse,
 )
+from app.schemas.password_reset import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
+    RedeemAssistedResetRequest,
+    RedeemAssistedResetResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+)
 from app.services.auth_sessions import (
     IssuedSessionResult,
     get_me_profile,
@@ -44,6 +52,11 @@ from app.services.auth_sessions import (
     refresh_session,
 )
 from app.services.onboarding import accept_invite, activate_student_with_code
+from app.services.password_reset import (
+    redeem_assisted_reset,
+    request_forgot_password,
+    reset_password_with_token,
+)
 from app.services.rate_limit import (
     REGISTER_SCHOOL_ACCOUNT_RULE,
     REGISTER_SCHOOL_IP_RULE,
@@ -299,6 +312,82 @@ def activate_student_endpoint(
     """Activate a student with an 8-char code verified strictly before consent check."""
     client_ip = extract_client_ip(request, app_settings.trusted_proxies)
     return activate_student_with_code(
+        db,
+        payload=payload,
+        app_settings=app_settings,
+        rate_limiter=rate_limiter,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/forgot-password",
+    status_code=status.HTTP_200_OK,
+    response_model=ForgotPasswordResponse,
+)
+def forgot_password_endpoint(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    email_adapter: EmailAdapterDep,
+    rate_limiter: RateLimiterDep,
+) -> ForgotPasswordResponse:
+    """Dispatch a 30m email reset link with anti-enumeration response and timing parity."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    return request_forgot_password(
+        db,
+        payload=payload,
+        app_settings=app_settings,
+        email_adapter=email_adapter,
+        rate_limiter=rate_limiter,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/reset-password",
+    status_code=status.HTTP_200_OK,
+    response_model=ResetPasswordResponse,
+)
+def reset_password_endpoint(
+    payload: ResetPasswordRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+) -> ResetPasswordResponse:
+    """Redeem an emailed reset token, update password, and revoke active sessions."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    return reset_password_with_token(
+        db,
+        payload=payload,
+        rate_limiter=rate_limiter,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/redeem-assisted-reset",
+    status_code=status.HTTP_200_OK,
+    response_model=RedeemAssistedResetResponse,
+)
+def redeem_assisted_reset_endpoint(
+    payload: RedeemAssistedResetRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    rate_limiter: RateLimiterDep,
+) -> RedeemAssistedResetResponse:
+    """Redeem an assisted student reset code for an already-activated consented student."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    return redeem_assisted_reset(
         db,
         payload=payload,
         app_settings=app_settings,

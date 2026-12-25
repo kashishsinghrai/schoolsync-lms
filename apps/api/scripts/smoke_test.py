@@ -849,6 +849,117 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 f"override={offline_override.status_code}, login={revoked_login.status_code}",
             )
 
+            # 15. PR 2E: Parent re-grants consent, issues reset, student redeems and logs in
+            blocked_reset = client.post(
+                f"/api/v1/parent/children/{new_student_id}/reset-password",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            regrant_res = client.post(
+                f"/api/v1/parent/children/{new_student_id}/consents",
+                json={
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "GRANTED",
+                    "consent_version": "v1.0",
+                },
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            parent_issue = client.post(
+                f"/api/v1/parent/children/{new_student_id}/reset-password",
+                headers={"Authorization": f"Bearer {parent_access}"},
+            )
+            parent_reset_code = (
+                str(parent_issue.json().get("reset_code") or "")
+                if parent_issue.status_code == 200
+                else ""
+            )
+            student_reset_secret = _ephemeral_password()
+            redeem_res = client.post(
+                "/api/v1/auth/redeem-assisted-reset",
+                json={
+                    "student_card_code": new_card_code,
+                    "reset_code": parent_reset_code,
+                    "new_password": student_reset_secret,
+                },
+            )
+            reset_login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "student_card_code": new_card_code,
+                    "password": student_reset_secret,
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            passed(
+                blocked_reset.status_code == 403
+                and regrant_res.status_code == 201
+                and parent_issue.status_code == 200
+                and bool(parent_reset_code)
+                and redeem_res.status_code == 200
+                and redeem_res.json().get("reset") is True
+                and reset_login.status_code == 200,
+                "Parent assisted student reset, redemption, and login succeed under consent guard",
+                f"issue={parent_issue.status_code}, redeem={redeem_res.status_code}",
+            )
+
+            # 16. PR 2E: /auth/forgot-password returns uniform 200 for unknown and active users
+            forgot_missing = client.post(
+                "/api/v1/auth/forgot-password",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "email": f"missing_{onb_tag}@smoke.test",
+                },
+            )
+            forgot_active = client.post(
+                "/api/v1/auth/forgot-password",
+                json={
+                    "school_code": principals["school_code"],
+                    "role": "TEACHER",
+                    "email": principals["teacher_email"],
+                },
+            )
+            passed(
+                forgot_missing.status_code == 200
+                and forgot_active.status_code == 200
+                and forgot_missing.json() == forgot_active.json(),
+                "POST /api/v1/auth/forgot-password returns identical payload for missing vs active",
+                f"missing={forgot_missing.status_code}, active={forgot_active.status_code}",
+            )
+
+            # 17. PR 2E: School audit logs scoped to school; Platform audit logs exclude PII
+            school_audit = client.get(
+                "/api/v1/school/audit-logs?limit=20&offset=0",
+                headers={"Authorization": f"Bearer {admin_access}"},
+            )
+            sa_audit_login = client.post(
+                "/api/v1/platform/auth/login",
+                json={
+                    "email": principals["super_admin_email"],
+                    "password": principals["super_admin_password"],
+                },
+                headers={"X-Client-Platform": "mobile"},
+            )
+            sa_audit_token = (
+                str(sa_audit_login.json().get("access_token") or "")
+                if sa_audit_login.status_code == 200
+                else ""
+            )
+            platform_audit = client.get(
+                "/api/v1/platform/audit-logs?limit=20&offset=0",
+                headers={"Authorization": f"Bearer {sa_audit_token}"},
+            )
+            passed(
+                school_audit.status_code == 200
+                and school_audit.json().get("total", 0) >= 1
+                and platform_audit.status_code == 200
+                and platform_audit.json().get("total", 0) >= 1
+                and invited_parent_email not in platform_audit.text
+                and new_card_code not in platform_audit.text
+                and '"actor_user_id"' not in platform_audit.text,
+                "School and non-PII platform audit log endpoints enforce tenant and privacy bounds",
+                f"school={school_audit.status_code}, platform={platform_audit.status_code}",
+            )
+
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")
         return 0
     except SmokeTestError as exc:

@@ -1,9 +1,12 @@
+"""FastAPI application factory, lifecycle management, and middleware stack."""
+
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, settings
@@ -13,7 +16,9 @@ from app.core.middleware import (
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.db.session import close_db_connection, verify_db_connection
+from app.db.session import SessionLocal, close_db_connection, verify_db_connection
+from app.services.email import EmailAdapter, SMTPEmailAdapter, build_email_adapter
+from app.services.rate_limit import DatabaseRateLimiter, RateLimiter
 
 logger = logging.getLogger("schoolsync.api")
 
@@ -39,9 +44,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("Graceful shutdown complete; database connection pool disposed")
 
 
-def create_app(app_settings: Settings | None = None) -> FastAPI:
-    """Create and configure the FastAPI application instance."""
+def create_app(
+    app_settings: Settings | None = None,
+    *,
+    session_factory: Callable[[], Session] | None = None,
+    email_adapter: EmailAdapter | None = None,
+    rate_limiter: RateLimiter | None = None,
+) -> FastAPI:
+    """Create and configure the FastAPI application instance with startup security guards."""
     resolved_settings = app_settings or settings
+    resolved_settings.enforce_production_guards()
+
+    resolved_email_adapter = email_adapter or build_email_adapter(resolved_settings)
+    if resolved_settings.app_env == "production" and not isinstance(
+        resolved_email_adapter,
+        SMTPEmailAdapter,
+    ):
+        raise ValueError("APP_ENV=production requires SMTPEmailAdapter.")
+
+    resolved_session_factory = session_factory or SessionLocal
+    resolved_rate_limiter = rate_limiter or DatabaseRateLimiter(resolved_session_factory)
 
     app = FastAPI(
         title=resolved_settings.app_name,
@@ -51,6 +73,9 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = resolved_settings
+    app.state.session_factory = resolved_session_factory
+    app.state.email_adapter = resolved_email_adapter
+    app.state.rate_limiter = resolved_rate_limiter
 
     # Registered innermost-to-outermost so RequestIDMiddleware runs first on every request.
     app.add_middleware(

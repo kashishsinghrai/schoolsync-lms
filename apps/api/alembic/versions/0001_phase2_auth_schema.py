@@ -187,6 +187,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name="pk_schools"),
     )
+    # Unique only for non-rejected schools so rejected or expired registrations free the code.
     op.create_index(
         "uq_schools_code_active",
         "schools",
@@ -267,6 +268,7 @@ def upgrade() -> None:
             ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_users"),
+        # Exposes (school_id, id) so child tables enforce same-school FKs inside PostgreSQL.
         sa.UniqueConstraint("school_id", "id", name="uq_users_school_id_id"),
     )
     op.create_index(
@@ -283,6 +285,7 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("role = 'SUPER_ADMIN' AND phone IS NOT NULL"),
     )
+    # Exempt STUDENT rows so siblings can share guardian contacts without blocking enrollment.
     op.create_index(
         "uq_users_school_role_email",
         "users",
@@ -832,7 +835,8 @@ def upgrade() -> None:
         unique=False,
     )
 
-    # Append-only immutability function and triggers on parent_consents and audit_logs.
+    # Triggers enforce append-only immutability on ledgers even against privileged sessions,
+    # while runtime grants restrict schoolsync_app to SELECT and INSERT only.
     op.execute(
         """
         CREATE OR REPLACE FUNCTION prevent_append_only_mutation()

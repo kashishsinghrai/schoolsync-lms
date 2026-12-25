@@ -26,6 +26,7 @@ _PHONE_E164_RE = re.compile(r"^\+[1-9]\d{7,14}$")
 
 
 def _clean_required_text(value: str, *, min_len: int = 2) -> str:
+    """Trim whitespace and enforce minimum visible length for required text fields."""
     stripped = value.strip()
     if len(stripped) < min_len:
         raise ValueError(f"Field must contain at least {min_len} non-whitespace characters.")
@@ -33,6 +34,7 @@ def _clean_required_text(value: str, *, min_len: int = 2) -> str:
 
 
 def _clean_optional_phone(value: str | None) -> str | None:
+    """Normalize blank optional strings to None and validate E.164 phone format."""
     if value is None:
         return None
     stripped = value.strip()
@@ -44,6 +46,7 @@ def _clean_optional_phone(value: str | None) -> str | None:
 
 
 def _clean_optional_email(value: str | None) -> str | None:
+    """Normalize optional email addresses while treating empty strings as omitted."""
     if value is None:
         return None
     stripped = value.strip()

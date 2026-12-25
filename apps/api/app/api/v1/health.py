@@ -1,3 +1,5 @@
+"""System health-check router."""
+
 from fastapi import APIRouter, status
 
 router = APIRouter()

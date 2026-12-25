@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Added clear module docstrings, helper docstrings, and inline rationale comments across backend services, core security/transport modules, Alembic migrations, and tests (explaining lock hierarchies, transaction boundaries, rate-limit persistence, and consent/token gates) with zero runtime behavior changes.
+
 ### Fixed
 - Normalized direct-peer IPv6 client addresses canonically in `extract_client_ip` (`apps/api/app/core/network.py`) and deterministic RFC 5952 IPv6 test expectations in `test_rate_limits_persist_on_failure_and_ignore_untrusted_xff` (`apps/api/tests/test_pr2b_super_admin_approval.py`) to eliminate leading-zero IPv6 bucket mismatches under rate limiting.
 

@@ -90,6 +90,7 @@ def register_school(
     now = datetime.now(UTC)
     expires_at = now + timedelta(hours=REGISTRATION_VERIFICATION_HOURS)
 
+    # Lock active non-rejected registration for this code and reclaim if 24h verification lapsed.
     existing_school = db.execute(
         select(School)
         .where(School.code == payload.school_code, School.status != SchoolStatus.REJECTED)
@@ -182,6 +183,7 @@ def register_school(
         },
     )
 
+    # Commit registration before SMTP dispatch so DB locks are never held during email I/O.
     try:
         db.commit()
     except IntegrityError as exc:
@@ -200,6 +202,7 @@ def register_school(
         )
     except Exception as exc:
         email_dispatched = False
+        # Log failure type and trace ID only; never write verification tokens to logs.
         logger.error(
             "Verification email dispatch failed for school_id=%s request_id=%s error_type=%s",
             school.id,

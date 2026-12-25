@@ -85,7 +85,11 @@ def _to_auth_school(school: School | None) -> AuthSchoolResponse | None:
 
 
 def _lookup_school_by_code(db: Session, school_code: str) -> School | None:
-    """Find active/non-rejected school by code, falling back to latest rejected school."""
+    """Find active/non-rejected school by code, falling back to latest rejected school.
+
+    Falling back lets login report 403 SCHOOL_REJECTED after valid credentials instead of
+    returning a misleading 401 INVALID_CREDENTIALS when a school registration was denied.
+    """
     active_school = db.execute(
         select(School).where(School.code == school_code, School.status != SchoolStatus.REJECTED)
     ).scalar_one_or_none()
@@ -195,6 +199,8 @@ def _complete_login(
     rate_limiter.check_not_locked(rule=LOGIN_IP_RULE, raw_key=client_ip)
     rate_limiter.check_not_locked(rule=LOGIN_ACCOUNT_RULE, raw_key=account_rl_key)
 
+    # Verify password timing symmetrically first; enforce school, active, and consent gates
+    # afterward so unauthenticated callers cannot probe school status or student consent state.
     if user is None or user.password_hash is None:
         verify_dummy_password(plain_password)
         rate_limiter.record_failure(rule=LOGIN_ACCOUNT_RULE, raw_key=account_rl_key)
@@ -213,6 +219,7 @@ def _complete_login(
     if not user.is_active or user.activated_at is None:
         raise AppError(403, "ACCOUNT_INACTIVE", "Account is disabled or not activated.")
 
+    # Re-check active parental DATA_PROCESSING consent so revoked consent stops session renewal.
     if user.role == UserRole.STUDENT and user.school_id is not None:
         assert_student_consent(
             db,
@@ -388,6 +395,8 @@ def refresh_session(
 
     if token_row.revoked_at is not None:
         grace_cutoff = timedelta(seconds=app_settings.refresh_grace_seconds)
+        # Allow a short grace window after clean rotation so racing client tabs get 409 and
+        # retry with the newer token instead of triggering false-positive theft revocation.
         if token_row.revoked_reason == "ROTATED" and (now - token_row.revoked_at) <= grace_cutoff:
             raise AppError(
                 409,
@@ -446,6 +455,7 @@ def refresh_session(
     if not user.is_active or user.activated_at is None:
         raise AppError(403, "ACCOUNT_INACTIVE", "Account is disabled or not activated.")
 
+    # Re-check active parental DATA_PROCESSING consent so revoked consent stops session renewal.
     if user.role == UserRole.STUDENT and user.school_id is not None:
         assert_student_consent(
             db,

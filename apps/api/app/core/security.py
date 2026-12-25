@@ -22,6 +22,7 @@ from app.models.user import User
 MIN_PRIVILEGED_PASSWORD_LENGTH = 12
 MIN_STUDENT_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
+# Omit 0, O, 1, I, and L so handwritten or printed activation/reset slips are unambiguous.
 UNAMBIGUOUS_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 SHORT_CODE_LENGTH = 8
 CARD_SUFFIX_LENGTH = 8
@@ -108,7 +109,11 @@ def format_short_code_display(normalized_code: str) -> str:
 
 
 def hmac_hash_short_code(*, secret: str, user_id: uuid.UUID, raw_code: str) -> str:
-    """Compute HMAC-SHA256 digest binding a short typed code to user_id."""
+    """Compute HMAC-SHA256 digest binding a short typed code to user_id.
+
+    Binding the server pepper and user_id defeats offline rainbow-table guesses against
+    short 8-character codes and stops a digest from transferring across student accounts.
+    """
     normalized = normalize_short_code(raw_code)
     message = f"{user_id}:{normalized}".encode()
     return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()

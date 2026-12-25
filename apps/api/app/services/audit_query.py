@@ -56,6 +56,7 @@ def _apply_common_audit_filters(
     from_dt: datetime | None,
     to_dt: datetime | None,
 ) -> Any:
+    """Apply shared optional action, entity_type, and UTC timestamp bounds to audit queries."""
     if action:
         stmt = stmt.where(AuditLog.action == action.strip())
     if entity_type:
@@ -136,6 +137,7 @@ def list_school_audit_logs(
             entity_id=row.entity_id,
             request_id=row.request_id,
             ip_address=row.ip_address,
+            # Re-redact on read as defense-in-depth so legacy or external rows never leak secrets.
             before_state=redact_audit_state(row.before_state),
             after_state=redact_audit_state(row.after_state),
             created_at=row.created_at,
@@ -190,9 +192,11 @@ def list_platform_audit_logs(
             school_id=row.school_id,
             action=row.action,
             entity_type=row.entity_type,
+            # Only expose target UUIDs for school entities; hide user/student IDs from SUPER_ADMIN.
             school_entity_id=row.entity_id if row.entity_type == "school" else None,
             actor_role=row.actor_role,
             request_id=row.request_id,
+            # Strip before/after JSON keys down to a non-PII governance allowlist.
             metadata=_extract_non_pii_platform_metadata(row),
             created_at=row.created_at,
         )

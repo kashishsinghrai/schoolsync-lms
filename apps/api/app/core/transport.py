@@ -41,6 +41,7 @@ def _is_origin_allowed(origin: str, request: Request, app_settings: Settings) ->
 
 
 def _validate_client_platform_header(raw_value: str | None) -> str:
+    """Normalize optional X-Client-Platform header and reject unknown client modes."""
     normalized = (raw_value or "").strip().lower()
     if normalized and normalized not in {"web", "mobile"}:
         raise AppError(
@@ -89,6 +90,8 @@ def resolve_login_transport(request: Request, app_settings: Settings) -> ClientT
     if origin:
         if not _is_origin_allowed(origin, request, app_settings):
             raise AppError(403, "CORS_ORIGIN_NOT_ALLOWED", "Origin is not allowed.")
+        # Never give browsers refresh tokens in JSON even if X-Client-Platform: mobile is sent,
+        # so XSS cannot exfiltrate long-lived refresh tokens from browser memory/storage.
         if platform_hdr == "mobile":
             raise AppError(
                 400,
@@ -187,6 +190,8 @@ def set_auth_cookies(
     max_age_seconds: int,
 ) -> None:
     """Attach HttpOnly refresh cookie and JS-readable double-submit CSRF cookie."""
+    # Keep the refresh cookie unreadable by JS and scoped to /api/v1/auth so it is never sent
+    # on normal API calls, while exposing schoolsync_csrf for the X-CSRF-Token header check.
     is_secure = app_settings.app_env == "production"
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,

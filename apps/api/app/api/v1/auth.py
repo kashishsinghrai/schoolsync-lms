@@ -74,6 +74,7 @@ def build_token_json_response(
     app_settings: AppSettings,
 ) -> JSONResponse:
     """Serialize session payload and omit refresh_token completely when using cookie delivery."""
+    # Exclude refresh_token from browser JSON bodies so page JS only ever holds the access JWT.
     exclude_fields = {"refresh_token"} if transport.use_cookie_delivery else set()
     content = result.payload.model_dump(mode="json", exclude=exclude_fields)
     response = JSONResponse(status_code=status.HTTP_200_OK, content=content)

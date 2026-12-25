@@ -1,3 +1,5 @@
+"""Central exception types and standardized JSON error formatting."""
+
 import logging
 from collections.abc import Sequence
 from typing import Any
@@ -56,6 +58,7 @@ def _error_response(
     details: Any = None,
     extra_headers: dict[str, str] | None = None,
 ) -> JSONResponse:
+    """Render an AppError or framework error with correlated X-Request-Id header."""
     request_id = getattr(request.state, "request_id", None)
     headers: dict[str, str] = {}
     if request_id:
@@ -75,6 +78,7 @@ def _sanitize_validation_errors(raw_errors: Sequence[Any]) -> list[dict[str, Any
     for err in raw_errors:
         item = dict(err)
         loc_parts = [str(part).lower() for part in item.get("loc", ())]
+        # Never reflect submitted secrets back to callers in field validation details.
         if any(
             marker in part
             for part in loc_parts

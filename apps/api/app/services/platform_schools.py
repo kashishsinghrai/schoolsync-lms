@@ -97,6 +97,7 @@ def _fetch_school_summary_details(
 
 
 def _get_school_summary_single(db: Session, school: School, now: datetime) -> PlatformSchoolSummary:
+    """Load verification flag and role counts for one school without querying user PII."""
     verified_map, role_counts = _fetch_school_summary_details(db, [school.id])
     return _build_school_summary(
         school,
@@ -309,6 +310,8 @@ def suspend_school(
             f"Cannot suspend school with status {school.status.value}.",
         )
 
+    # Lock school users in deterministic User.id order to avoid deadlocks while bumping
+    # token_version to cut off all active school JWTs immediately.
     school_users = list(
         db.execute(
             select(User)

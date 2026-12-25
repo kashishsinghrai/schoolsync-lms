@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- PR 3B academic setup, date-bounded enrolments, teacher assignments, and teacher roster APIs:
+  - Added `GET/PATCH /api/v1/school/settings/timezone` validating IANA timezone identifiers via `zoneinfo`, plus paginated CRUD and current-year switching for `academic_years`, `classes`, and `sections` (`apps/api/app/schemas/academic.py`, `apps/api/app/services/academic_setup.py`, `apps/api/app/api/v1/school_academic.py`).
+  - Added paginated section enrolment, atomic same-year transfer, and withdrawal endpoints (`/api/v1/school/sections/{section_id}/enrolments`, `/api/v1/school/enrolments/{enrolment_id}/transfer`, `/withdraw`), enforcing deterministic row locks, mapping PostgreSQL uniqueness/GiST overlap conflicts cleanly to `409`, rejecting transfers/withdrawals that would orphan attendance on or after `effective_date` (`409 ENROLMENT_ATTENDANCE_CONFLICT` with `earliest_allowed_date`), and cleanly handling transfers on an enrolment's own `start_date` (`apps/api/app/services/enrolments.py`).
+  - Added teacher section assignment/unassignment endpoints and `GET /api/v1/teacher/sections` + `GET /api/v1/teacher/sections/{section_id}/roster` returning paginated date-effective academic and consent flags with zero student email/phone PII (`403` for unassigned own-school teachers, `404` cross-school) (`apps/api/app/api/v1/teacher.py`, `apps/api/app/services/consent.py`).
+  - Recorded `AuditLog` entries on every academic setup, timezone, enrolment, transfer, withdrawal, and teacher assignment mutation, and added PostgreSQL role, cross-school, unassigned-teacher, attendance-conflict, and concurrency tests (`apps/api/tests/test_pr3b_academic_setup.py`) plus smoke test coverage (`apps/api/scripts/smoke_test.py`).
+
 ### Changed
 - Enabled Ruff docstring (`D`) and security (`S`) rule sets in `apps/api/pyproject.toml` with documented exceptions only for conflicting PEP 257 pairs (`D203`, `D213`) and pytest `assert`s (`tests/*.py` `S101`).
 - Replaced runtime `assert` statements across `app/services/`, `scripts/init_db_roles.py`, and `scripts/smoke_test.py` with explicit exception checks so invariants hold under `python -O`, added missing docstrings and per-line documented `# noqa` exceptions, generated runtime test passwords in `tests/test_pr2*.py`, and added header comments across `apps/api/alembic/script.py.mako` and `apps/web` source/config files.

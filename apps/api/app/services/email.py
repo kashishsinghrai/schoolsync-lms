@@ -190,3 +190,39 @@ def send_invite_email(
             template_name="onboarding_invite",
         )
     )
+
+
+def send_password_reset_email(
+    adapter: EmailAdapter,
+    *,
+    app_settings: Settings,
+    to_email: str,
+    school_name: str,
+    school_code: str | None,
+    role: str,
+    raw_token: str,
+) -> None:
+    """Build and dispatch a self-service password reset link without logging raw tokens."""
+    base = app_settings.email_verification_base_url.rstrip("/")
+    reset_base = (
+        base.removesuffix("/verify-email") + "/reset-password"
+        if base.endswith("/verify-email")
+        else base
+    )
+    query = urlencode({"token": raw_token})
+    reset_url = f"{reset_base}?{query}"
+    scope_label = f"{school_name} ({school_code})" if school_code else school_name
+    body_text = (
+        f"Hello,\n\n"
+        f"A password reset was requested for your {role} account at {scope_label}.\n"
+        f"Reset your password within 30 minutes by visiting:\n{reset_url}\n\n"
+        f"If you did not request this, you can safely ignore this message."
+    )
+    adapter.send(
+        EmailMessage(
+            to_email=to_email,
+            subject="Reset your SchoolSync password",
+            body_text=body_text,
+            template_name="password_reset",
+        )
+    )

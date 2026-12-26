@@ -25,6 +25,34 @@ def validate_email_value(value: str) -> str:
     return normalized
 
 
+def validate_phone_value(value: str, *, field_name: str = "phone") -> str:
+    """Trim and validate strict E.164 phone number format."""
+    stripped = value.strip()
+    if not _PHONE_E164_RE.match(stripped):
+        raise ValueError(f"{field_name} must be in E.164 format (e.g. +919876543210).")
+    return stripped
+
+
+def normalize_optional_email(value: str | None) -> str | None:
+    """Normalize blank strings to None and validate non-empty optional email addresses."""
+    if value is None:
+        return None
+    if not value.strip():
+        return None
+    return validate_email_value(value)
+
+
+def normalize_optional_phone(
+    value: str | None, *, field_name: str = "phone"
+) -> str | None:
+    """Normalize blank strings to None and validate non-empty optional E.164 phones."""
+    if value is None:
+        return None
+    if not value.strip():
+        return None
+    return validate_phone_value(value, field_name=field_name)
+
+
 class RegisterSchoolRequest(BaseModel):
     """Input payload for submitting a new school registration request."""
 
@@ -80,14 +108,7 @@ class RegisterSchoolRequest(BaseModel):
     @classmethod
     def normalize_phone(cls, value: str | None) -> str | None:
         """Validate optional E.164 phone format."""
-        if value is None:
-            return None
-        stripped = value.strip()
-        if not stripped:
-            return None
-        if not _PHONE_E164_RE.match(stripped):
-            raise ValueError("admin_phone must be in E.164 format (e.g. +919876543210).")
-        return stripped
+        return normalize_optional_phone(value, field_name="admin_phone")
 
     @field_validator("password")
     @classmethod

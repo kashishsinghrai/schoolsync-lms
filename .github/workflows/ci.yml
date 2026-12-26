@@ -216,7 +216,7 @@ jobs:
               "JWT_SECRET_KEY": jwt_secret,
               "CODE_HASH_SECRET": code_hash_secret,
               "SCHOOLSYNC_BOOTSTRAP_DATABASE_URL": "postgresql+psycopg://schoolsync:ci_pg_bootstrap_password@localhost:5432/postgres",
-              "DATABASE_URL": f"postgresql+psycopg://schoolsync_app:{app_pw}@localhost:5432/schoolsync_test",
+              "DATABASE_URL": f"postgresql+psycopg://schoolsync_app:{app_pw}@localhost:5432/schoolsync_db",
               "MIGRATION_DATABASE_URL": f"postgresql+psycopg://schoolsync_migrator:{mig_pw}@localhost:5432/schoolsync_db",
               "SCHOOLSYNC_TEST_DATABASE_URL": f"postgresql+psycopg://schoolsync_app:{app_pw}@localhost:5432/schoolsync_test",
               "SCHOOLSYNC_TEST_MIGRATION_DATABASE_URL": f"postgresql+psycopg://schoolsync_migrator:{mig_pw}@localhost:5432/schoolsync_test",
@@ -231,7 +231,7 @@ jobs:
           cd apps/api
           python scripts/init_db_roles.py
           alembic -x db=test upgrade head
-          uvicorn app.main:app --host 127.0.0.1 --port 4000 --log-level warning &
+          DATABASE_URL="${SCHOOLSYNC_TEST_DATABASE_URL}" uvicorn app.main:app --host 127.0.0.1 --port 4000 --log-level warning &
           API_PID=$!
           trap "kill ${API_PID} 2>/dev/null || true" EXIT
           for _ in $(seq 1 30); do
@@ -240,5 +240,6 @@ jobs:
             fi
             sleep 0.5
           done
+          curl -fsS http://127.0.0.1:4000/api/v1/health >/dev/null
           cd ../web
           npm run test:e2e

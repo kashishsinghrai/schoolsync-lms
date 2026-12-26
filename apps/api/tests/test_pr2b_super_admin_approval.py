@@ -1022,3 +1022,106 @@ def test_rate_limits_persist_on_failure_and_ignore_untrusted_xff(
             assert spoofed_row is None
 
     anyio.run(_run)
+
+
+def test_platform_schools_search_wildcards_and_sort_order(
+    pg_api_bundle: tuple[TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]],
+) -> None:
+    """SUPER_ADMIN school list supports escaped name/code search and oldest/newest sort."""
+    client, _email_adapter, runtime_settings, session_factory = pg_api_bundle
+    super_admin = _get_or_create_test_super_admin(session_factory)
+    sa_token, _ = create_access_token(user=super_admin, app_settings=runtime_settings)
+    sa_hdr = {"Authorization": f"Bearer {sa_token}"}
+
+    tag = _uid_tag()
+    older_code = f"SRCO_{tag[:6]}"
+    newer_code = f"SRCN_{tag[:6]}"
+    pct_code = f"SRC_{tag[:6]}"
+
+    with session_factory() as db:
+        with db.begin():
+            s_older = School(
+                name=f"Alpha Heritage {tag}",
+                code=older_code,
+                board="CBSE",
+                city="Pune",
+                state="Maharashtra",
+                status=SchoolStatus.PENDING_APPROVAL,
+                created_at=datetime(2025, 1, 1, 8, 0, tzinfo=UTC),
+            )
+            s_newer = School(
+                name=f"Beta%Academy_{tag}",
+                code=pct_code,
+                board="ICSE",
+                city="Jaipur",
+                state="Rajasthan",
+                status=SchoolStatus.PENDING_APPROVAL,
+                created_at=datetime(2026, 6, 1, 8, 0, tzinfo=UTC),
+            )
+            s_approved = School(
+                name=f"Gamma Approved {tag}",
+                code=newer_code,
+                board="CBSE",
+                city="Delhi",
+                state="Delhi",
+                status=SchoolStatus.APPROVED,
+                approved_at=datetime(2026, 6, 2, 8, 0, tzinfo=UTC),
+                created_at=datetime(2026, 6, 2, 8, 0, tzinfo=UTC),
+            )
+            db.add_all([s_older, s_newer, s_approved])
+
+    # Case-insensitive search matches both name and code.
+    by_name = client.get(
+        f"/api/v1/platform/schools?q={tag.lower()}",
+        headers=sa_hdr,
+    )
+    assert by_name.status_code == 200
+    assert by_name.json()["total"] == 3
+
+    by_code = client.get(
+        f"/api/v1/platform/schools?q={older_code.lower()}",
+        headers=sa_hdr,
+    )
+    assert by_code.status_code == 200
+    assert by_code.json()["total"] == 1
+    assert by_code.json()["items"][0]["code"] == older_code
+
+    # Wildcard '%' and '_' in q must match literally, not widen pattern matching.
+    by_pct = client.get(
+        f"/api/v1/platform/schools?q=Beta%25Academy_{tag}",
+        headers=sa_hdr,
+    )
+    assert by_pct.status_code == 200
+    assert by_pct.json()["total"] == 1
+    assert by_pct.json()["items"][0]["code"] == pct_code
+
+    unmatched_und = client.get(
+        f"/api/v1/platform/schools?q=Alpha_Heritage_{tag}",
+        headers=sa_hdr,
+    )
+    assert unmatched_und.status_code == 200
+    assert unmatched_und.json()["total"] == 0
+
+    # Combined status filter + sort=oldest vs sort=newest.
+    oldest = client.get(
+        f"/api/v1/platform/schools?status=PENDING_APPROVAL&q={tag}&sort=oldest",
+        headers=sa_hdr,
+    )
+    assert oldest.status_code == 200
+    assert oldest.json()["total"] == 2
+    assert [item["code"] for item in oldest.json()["items"]] == [older_code, pct_code]
+
+    newest = client.get(
+        f"/api/v1/platform/schools?status=PENDING_APPROVAL&q={tag}&sort=newest",
+        headers=sa_hdr,
+    )
+    assert newest.status_code == 200
+    assert [item["code"] for item in newest.json()["items"]] == [pct_code, older_code]
+
+    # Invalid sort rejects cleanly with 422.
+    bad_sort = client.get(
+        "/api/v1/platform/schools?sort=random",
+        headers=sa_hdr,
+    )
+    assert bad_sort.status_code == 422
+

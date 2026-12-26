@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.db.query_utils import escape_like_pattern
 from app.models.auth import RefreshToken
 from app.models.enums import SchoolStatus, UserRole
 from app.models.school import School
@@ -111,10 +113,12 @@ def list_platform_schools(
     db: Session,
     *,
     status_filter: SchoolStatus | None,
+    q: str | None = None,
+    sort: Literal["newest", "oldest"] = "newest",
     limit: int,
     offset: int,
 ) -> PlatformSchoolListResponse:
-    """List schools with aggregate counts and verification metadata only."""
+    """List schools with aggregate counts, escaped name/code search, and ordering."""
     now = datetime.now(UTC)
 
     count_stmt = select(func.count()).select_from(School)
@@ -123,10 +127,25 @@ def list_platform_schools(
         count_stmt = count_stmt.where(School.status == status_filter)
         items_stmt = items_stmt.where(School.status == status_filter)
 
+    pattern = escape_like_pattern(q)
+    if pattern is not None:
+        search_clause = or_(
+            School.name.ilike(pattern, escape="\\"),
+            School.code.ilike(pattern, escape="\\"),
+        )
+        count_stmt = count_stmt.where(search_clause)
+        items_stmt = items_stmt.where(search_clause)
+
+    order_clauses = (
+        (School.created_at.asc(), School.id.asc())
+        if sort == "oldest"
+        else (School.created_at.desc(), School.id.desc())
+    )
+
     total = int(db.execute(count_stmt).scalar_one())
     schools = list(
         db.execute(
-            items_stmt.order_by(School.created_at.desc(), School.id.desc())
+            items_stmt.order_by(*order_clauses)
             .limit(limit)
             .offset(offset)
         ).scalars()

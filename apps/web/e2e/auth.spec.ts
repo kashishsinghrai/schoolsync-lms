@@ -95,8 +95,8 @@ test('School Admin login, CSRF-protected cookie restore on reload, role guard, a
   expect('refresh_token' in loginBody).toBe(false)
 
   await expect(page.getByText('Your Account')).toBeVisible()
-  await expect(page.getByText('1 teacher in directory')).toBeVisible()
-  await expect(page.getByText('2 students in directory')).toBeVisible()
+  await expect(page.getByText('3 teachers in directory')).toBeVisible()
+  await expect(page.getByText('3 students in directory')).toBeVisible()
   await expect(page.getByText('1 parent in directory')).toBeVisible()
   await expect(page.getByText(seedData.school_code).first()).toBeVisible()
   const schoolDetailsCard = page.locator('section', { hasText: 'School Details' })

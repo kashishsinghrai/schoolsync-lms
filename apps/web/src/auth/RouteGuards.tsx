@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Alert, Button, Card, CardBody, CardHeader, Skeleton } from '../components/ui'
 import type { UserRole } from '../types/auth'
+import { formatRoleLabel } from '../utils/labels'
 import { useAuth } from './useAuth'
 import {
   defaultRouteForRole,
@@ -78,7 +79,7 @@ export function RequireRole({ allowedRoles, children }: RequireRoleProps) {
               <Alert
                 variant="warning"
                 title="Use the SchoolSync Mobile App"
-                message={`Your account has role ${user.role}. Teachers, parents, and students use the mobile app for daily classrooms and family views.`}
+                message={`Your account is registered as ${formatRoleLabel(user.role)}. Teachers, parents, and students sign in through the mobile app.`}
               />
               <div>
                 <Button variant="secondary" onClick={() => void signOut()}>
@@ -106,7 +107,7 @@ export function RequireRole({ allowedRoles, children }: RequireRoleProps) {
               <Alert
                 variant="error"
                 title="Insufficient Role Permissions"
-                message={`Signed in as ${user.role}. You do not have permission to view this workspace.`}
+                message={`You are signed in as ${formatRoleLabel(user.role)} and do not have access to this workspace.`}
               />
               <div className="vs-row-actions">
                 <Link to={targetHome} className="vs-btn vs-btn--primary">

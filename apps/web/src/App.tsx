@@ -14,6 +14,8 @@ const ForgotPasswordPage = lazy(() => import('./routes/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
 const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
 const PlatformHomePage = lazy(() => import('./routes/PlatformHomePage'))
+const PlatformSchoolsPage = lazy(() => import('./routes/PlatformSchoolsPage'))
+const PlatformAuditPage = lazy(() => import('./routes/PlatformAuditPage'))
 
 function RouteLoadingFallback() {
   return (
@@ -79,8 +81,32 @@ export function AppRoutes() {
             element={
               <RequireAuth>
                 <RequireRole allowedRoles={['SUPER_ADMIN']}>
-                  <AppShell pageTitle="Platform Console">
+                  <AppShell pageTitle="Platform Overview">
                     <PlatformHomePage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/platform/schools"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                  <AppShell pageTitle="Schools">
+                    <PlatformSchoolsPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/platform/audit-logs"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                  <AppShell pageTitle="Audit History">
+                    <PlatformAuditPage />
                   </AppShell>
                 </RequireRole>
               </RequireAuth>

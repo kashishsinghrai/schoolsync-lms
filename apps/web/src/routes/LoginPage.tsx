@@ -161,15 +161,15 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
           <ul className="vs-promise-list">
             <li className="vs-promise-list__item">
               <Icon name="check" size={20} className="vs-promise-list__icon" />
-              <span>Role-isolated School Admin and Platform Admin consoles</span>
+              <span>Separate workspaces for school and platform administrators</span>
             </li>
             <li className="vs-promise-list__item">
               <Icon name="check" size={20} className="vs-promise-list__icon" />
-              <span>In-memory access tokens with CSRF-protected cookie refresh</span>
+              <span>Protected sign-in and account security across devices</span>
             </li>
             <li className="vs-promise-list__item">
               <Icon name="check" size={20} className="vs-promise-list__icon" />
-              <span>Immutable audit logs for consents, resets, and attendance</span>
+              <span>Complete activity records for approvals, consents, and attendance</span>
             </li>
           </ul>
         </section>
@@ -270,7 +270,7 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
                     value={schoolCode}
                     onChange={(e) => setSchoolCode(e.target.value)}
                     placeholder="e.g., SVM-PUNE"
-                    hint="2 to 32 uppercase characters assigned during school registration."
+                    hint="Short school code provided when your school registered."
                     error={fieldErrors.school_code}
                     autoComplete="organization"
                   />

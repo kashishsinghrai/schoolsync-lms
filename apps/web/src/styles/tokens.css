@@ -36,7 +36,7 @@
   --space-xl: 32px;
   --space-section: 40px;
 
-  --sidebar-width: 256px;
+  --sidebar-width: 240px;
   --transition-fast: 120ms ease-out;
   --transition-panel: 220ms cubic-bezier(0.2, 0, 0, 1);
 }

@@ -7,6 +7,7 @@ import { ApiError, extractFieldErrors } from '../api/client'
 import { PublicAuthFrame } from '../components/layout/PublicAuthFrame'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Icon, Input } from '../components/ui'
 import type { VerifyEmailResponse } from '../types/auth'
+import { formatSchoolStatusLabel } from '../utils/labels'
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
@@ -70,7 +71,7 @@ export default function VerifyEmailPage() {
                 <Alert
                   variant="success"
                   title="Email Verified"
-                  message={`School registration is verified and currently ${result.status}. Once a Platform Administrator approves your school, you can sign in to the School Admin portal.`}
+                  message={`School registration is verified and currently ${formatSchoolStatusLabel(result.status).label.toLowerCase()}. Once a Platform Administrator approves your school, you can sign in to the School Admin portal.`}
                 />
                 <div className="vs-row-actions">
                   <Link to="/login" className="vs-btn vs-btn--primary">

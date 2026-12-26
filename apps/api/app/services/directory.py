@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import AppError
+from app.db.query_utils import escape_like_pattern
 from app.models.academic import (
     AcademicYear,
     SchoolClass,
@@ -58,17 +59,6 @@ def _require_school_id(user: User) -> uuid.UUID:
     if user.school_id is None:
         raise RuntimeError("School-scoped user must have a non-null school_id.")
     return user.school_id
-
-
-def _escape_like_pattern(raw_query: str | None) -> str | None:
-    """Escape SQL LIKE wildcards so search punctuation matches literally."""
-    if raw_query is None:
-        return None
-    stripped = raw_query.strip()
-    if not stripped:
-        return None
-    escaped = stripped.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
 
 
 def _map_user_integrity_error(exc: IntegrityError) -> AppError:
@@ -439,7 +429,7 @@ def list_teachers_directory(
     school_id = _require_school_id(school_admin)
     stmt = select(User).where(User.school_id == school_id, User.role == UserRole.TEACHER)
 
-    pattern = _escape_like_pattern(q)
+    pattern = escape_like_pattern(q)
     if pattern is not None:
         stmt = stmt.where(
             or_(
@@ -506,7 +496,7 @@ def list_students_directory(
         .where(User.school_id == school_id, User.role == UserRole.STUDENT)
     )
 
-    pattern = _escape_like_pattern(q)
+    pattern = escape_like_pattern(q)
     if pattern is not None:
         stmt = stmt.where(
             or_(
@@ -583,7 +573,7 @@ def list_parents_directory(
     school_id = _require_school_id(school_admin)
     stmt = select(User).where(User.school_id == school_id, User.role == UserRole.PARENT)
 
-    pattern = _escape_like_pattern(q)
+    pattern = escape_like_pattern(q)
     if pattern is not None:
         stmt = stmt.where(
             or_(
@@ -647,7 +637,7 @@ def list_invites_directory(
         .where(Invite.school_id == school_id)
     )
 
-    pattern = _escape_like_pattern(q)
+    pattern = escape_like_pattern(q)
     if pattern is not None:
         stmt = stmt.where(
             or_(

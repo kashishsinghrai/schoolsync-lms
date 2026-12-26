@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Body, Query, Request, status
 
@@ -36,13 +36,17 @@ def list_schools_endpoint(
     db: DBSession,
     _super_admin: SuperAdminUser,
     status_filter: Annotated[SchoolStatus | None, Query(alias="status")] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    sort: Literal["newest", "oldest"] = "newest",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> PlatformSchoolListResponse:
-    """List schools with aggregate role counts and metadata only."""
+    """List schools with aggregate role counts, search, ordering, and metadata only."""
     return list_platform_schools(
         db,
         status_filter=status_filter,
+        q=q,
+        sort=sort,
         limit=limit,
         offset=offset,
     )

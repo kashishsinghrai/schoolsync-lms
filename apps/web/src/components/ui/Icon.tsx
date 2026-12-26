@@ -22,6 +22,8 @@ export type IconName =
   | 'logout'
   | 'eye'
   | 'eyeOff'
+  | 'chevronDown'
+  | 'user'
 
 interface IconProps {
   name: IconName
@@ -215,6 +217,19 @@ export function Icon({ name, size = 18, className }: IconProps) {
           <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
           <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
           <line x1="2" x2="22" y1="2" y2="22" />
+        </svg>
+      )
+    case 'chevronDown':
+      return (
+        <svg {...commonProps}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      )
+    case 'user':
+      return (
+        <svg {...commonProps}>
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
         </svg>
       )
   }

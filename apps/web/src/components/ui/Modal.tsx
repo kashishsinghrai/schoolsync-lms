@@ -16,6 +16,11 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!isOpen) {
@@ -28,7 +33,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
       }
     }
 
@@ -37,7 +42,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
       document.removeEventListener('keydown', handleKeyDown)
       previousFocusRef.current?.focus()
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   if (!isOpen) {
     return null
@@ -48,7 +53,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
       className="vs-modal-backdrop"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
-          onClose()
+          onCloseRef.current()
         }
       }}
     >
@@ -64,7 +69,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
           <h2 id={titleId} className="vs-modal__title">
             {title}
           </h2>
-          <Button variant="ghost" aria-label="Close dialog" onClick={onClose}>
+          <Button variant="ghost" aria-label="Close dialog" onClick={() => onCloseRef.current()}>
             <Icon name="close" size={18} />
           </Button>
         </header>

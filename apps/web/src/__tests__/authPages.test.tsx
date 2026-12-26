@@ -256,9 +256,10 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
       }),
     )
 
-    renderRoutes('/verify-email?token=verify_tok_1234567890')
+    const sampleVerifyToken = 'test_verify_' + 'a'.repeat(12)
+    renderRoutes(`/verify-email?token=${sampleVerifyToken}`)
     const tokenInput = await screen.findByLabelText(/Verification Token/i)
-    expect(tokenInput).toHaveValue('verify_tok_1234567890')
+    expect(tokenInput).toHaveValue(sampleVerifyToken)
     expect(fetchMock).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: /Verify School Email/i }))
@@ -268,6 +269,7 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
 
   it('submits forgot-password and reset-password with validation guards', async () => {
     const user = userEvent.setup()
+    const sampleResetToken = 'test_reset_' + 'b'.repeat(12)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.endsWith('/api/v1/auth/forgot-password')) {
@@ -282,7 +284,7 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
       }
       if (url.endsWith('/api/v1/auth/reset-password')) {
         const payload = JSON.parse(String(init?.body)) as Record<string, string>
-        expect(payload.token).toBe('reset_tok_abcdef_123456')
+        expect(payload.token).toBe(sampleResetToken)
         expect(payload.new_password).toBe('NewStrongPass!99')
         return jsonResponse({ reset: true })
       }
@@ -296,7 +298,7 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
     await user.click(screen.getByRole('button', { name: /Send Reset Link/i }))
     expect(await screen.findByText('Reset Request Accepted')).toBeInTheDocument()
 
-    renderRoutes('/reset-password?token=reset_tok_abcdef_123456')
+    renderRoutes(`/reset-password?token=${sampleResetToken}`)
     await user.type(await screen.findByLabelText(/^New Password/i), 'NewStrongPass!99')
     await user.type(screen.getByLabelText(/^Confirm New Password/i), 'MismatchPass!99')
     await user.click(screen.getByRole('button', { name: /Update Password/i }))

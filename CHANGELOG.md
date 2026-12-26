@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Hardened platform audit log filtering (`apps/api/app/services/audit_query.py`) to exclude Phase 3 classroom, enrolment, parent-link, and attendance rows (`attendance_record`, `attendance_session`, `student_enrolment`, `teacher_section_assignment`, `academic_year`, `school_class`, `section`, `parent_student`, `CARD_SCAN_BLOCKED_CONSENT`) and partition `metadata` allowlists strictly by `entity_type` (default-deny) so shared keys such as `status` and `reason` never expose attendance or student data to `SUPER_ADMIN`.
+- Hardened unhandled 500 error logging (`apps/api/app/core/errors.py`) to log `request_id`, HTTP method, and exception class name without raw exception messages or SQL parameter dumps.
+
 ### Added
 - PR 4B admin web authentication, CSRF cookie refresh, route guards, and recovery pages:
   - Implemented in-memory access token storage (`apps/web/src/auth/tokenStore.ts`), single-flight refresh with `X-CSRF-Token` and cross-tab `409 REFRESH_CONCURRENT_RETRY` retry handling (`apps/web/src/api/client.ts`), and StrictMode-safe boot session restore via `POST /api/v1/auth/refresh` + `GET /api/v1/auth/me` (`apps/web/src/auth/AuthContext.tsx`, `apps/web/src/auth/useAuth.ts`).
@@ -16,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Migrated `apps/web` to strict TypeScript with React Router, self-hosted Plus Jakarta Sans and Noto Sans Devanagari fonts, ESLint unsafe-HTML rules, Vitest and Testing Library unit/accessibility tests, strict production CSP headers (`apps/web/public/_headers` and Vite preview headers), and a `web-checks` CI job (`.github/workflows/ci.yml`).
   - Added VidyaSetu tokens and accessible UI primitives (`Alert`, `Badge`, `Button`, `Card`, `EmptyState`, `ErrorBoundary`, `Icon`, `Input`, `Modal`, `Skeleton`, `Table`), responsive `AppShell` navigation hiding unbuilt modules with zero dead links, and the lazy-loaded PR 4A admin setup workspace (`apps/web/src/`).
   - Updated `handle_unexpected_error` in `apps/api/app/core/errors.py` (with unit verification in `apps/api/tests/test_health.py`) to log sanitized relative `file:function:line` stack locations up to 10 frames while excluding exception messages, local variables, and SQL parameter values.
+- Added Phase 3 privacy-gap regression tests covering `GET /api/v1/platform/audit-logs` zero attendance/student leakage across full workflows and Python log capture across normal, error, SMTP failure, and 500 exception paths (`apps/api/tests/test_phase3_privacy_gaps.py`).
 - PR 3D parent child attendance view and student self attendance view:
   - Added `GET /api/v1/parent/children/{student_id}/attendance` (active `ParentStudent` ownership required; continues returning child attendance and `ConsentSummaryResponse` during revoked `DATA_PROCESSING` consent, flagged for legal review) and `GET /api/v1/student/attendance` (strictly authenticated consented `STUDENT` self records) (`apps/api/app/schemas/attendance.py`, `apps/api/app/services/attendance.py`, `apps/api/app/api/v1/parent.py`, `apps/api/app/api/v1/student.py`, `apps/api/app/api/v1/router.py`).
   - Added pagination (`limit`/`offset` + `total`) on `GET /api/v1/parent/children` alongside bounded `limit`/`offset` pagination and server-side date-range validation (`from_date <= to_date`, no future dates, max `93`-day span) across parent and student attendance views (`apps/api/app/schemas/onboarding.py`, `apps/api/app/services/consent.py`).

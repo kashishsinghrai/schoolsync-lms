@@ -19,33 +19,81 @@ from app.schemas.audit import (
 )
 from app.services.audit import redact_audit_state
 
-PLATFORM_AUDIT_ALLOWED_METADATA_KEYS = frozenset(
+# Entity types that carry classroom, attendance, enrolment, or family relationship state
+# and must stay completely invisible on the SUPER_ADMIN platform audit endpoint.
+PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
     {
-        "status",
-        "rejection_reason",
-        "identity_verified_note",
-        "school_code",
-        "verification_expires_at",
-        "expires_at",
-        "role",
-        "consent_type",
-        "consent_version",
-        "captured_via",
-        "client_platform",
-        "delivery_channel",
-        "email_verified",
-        "activated",
-        "revoked_sessions",
-        "revoked_tokens",
-        "revoked_previous_codes",
-        "attempt_count",
-        "token_version",
-        "trigger",
-        "reason",
-        "prior_revoked_reason",
-        "revoked_family_tokens",
+        "academic_year",
+        "school_class",
+        "section",
+        "student_enrolment",
+        "teacher_section_assignment",
+        "attendance_session",
+        "attendance_record",
+        "parent_student",
     }
 )
+
+PLATFORM_EXCLUDED_ACTIONS = frozenset({"CARD_SCAN_BLOCKED_CONSENT"})
+
+# Strictly partition non-PII governance keys by entity_type (lowercase) so shared keys such
+# as "status" or "reason" on attendance/enrolment rows can never pass through to SUPER_ADMIN.
+PLATFORM_AUDIT_ALLOWED_KEYS_BY_ENTITY: dict[str, frozenset[str]] = {
+    "school": frozenset(
+        {
+            "status",
+            "rejection_reason",
+            "identity_verified_note",
+            "school_code",
+            "verification_expires_at",
+            "reason",
+        }
+    ),
+    "parent_consent": frozenset(
+        {
+            "consent_type",
+            "consent_version",
+            "captured_via",
+            "status",
+        }
+    ),
+    "user": frozenset(
+        {
+            "role",
+            "client_platform",
+            "email_verified",
+            "activated",
+            "revoked_sessions",
+            "token_version",
+            "trigger",
+        }
+    ),
+    "invite": frozenset(
+        {
+            "expires_at",
+            "role",
+            "attempt_count",
+            "revoked_previous_codes",
+        }
+    ),
+    "refresh_token": frozenset(
+        {
+            "client_platform",
+            "revoked_tokens",
+            "prior_revoked_reason",
+            "revoked_family_tokens",
+        }
+    ),
+    "password_reset_token": frozenset(
+        {
+            "expires_at",
+            "delivery_channel",
+            "revoked_sessions",
+            "revoked_previous_codes",
+            "attempt_count",
+        }
+    ),
+}
 
 
 def _apply_common_audit_filters(
@@ -69,7 +117,17 @@ def _apply_common_audit_filters(
 
 
 def _extract_non_pii_platform_metadata(row: AuditLog) -> dict[str, Any] | None:
-    """Allowlist strictly non-PII governance keys and apply secret redaction."""
+    """Allowlist strictly non-PII governance keys scoped by entity_type and redact secrets."""
+    normalized_entity = (row.entity_type or "").strip().lower()
+    if (
+        normalized_entity in PLATFORM_EXCLUDED_ENTITY_TYPES
+        or row.action in PLATFORM_EXCLUDED_ACTIONS
+    ):
+        return None
+    allowed_keys = PLATFORM_AUDIT_ALLOWED_KEYS_BY_ENTITY.get(normalized_entity, frozenset())
+    if not allowed_keys:
+        return None
+
     metadata: dict[str, Any] = {}
     for bucket_name, source in (("before", row.before_state), ("after", row.after_state)):
         if not isinstance(source, dict):
@@ -77,7 +135,7 @@ def _extract_non_pii_platform_metadata(row: AuditLog) -> dict[str, Any] | None:
         filtered = {
             key: value
             for key, value in source.items()
-            if key in PLATFORM_AUDIT_ALLOWED_METADATA_KEYS
+            if key in allowed_keys
         }
         redacted = redact_audit_state(filtered)
         if redacted:
@@ -164,8 +222,11 @@ def list_platform_audit_logs(
     from_dt: datetime | None = None,
     to_dt: datetime | None = None,
 ) -> PlatformAuditLogListResponse:
-    """Return paginated platform + school metadata audit rows with zero student/parent PII."""
-    base_stmt = select(AuditLog)
+    """Return paginated platform/governance audit rows with zero attendance or student data."""
+    base_stmt = select(AuditLog).where(
+        func.lower(AuditLog.entity_type).notin_(PLATFORM_EXCLUDED_ENTITY_TYPES),
+        AuditLog.action.notin_(PLATFORM_EXCLUDED_ACTIONS),
+    )
     if school_id is not None:
         base_stmt = base_stmt.where(AuditLog.school_id == school_id)
     base_stmt = _apply_common_audit_filters(
@@ -194,10 +255,12 @@ def list_platform_audit_logs(
             action=row.action,
             entity_type=row.entity_type,
             # Only expose target UUIDs for school entities; hide user/student IDs from SUPER_ADMIN.
-            school_entity_id=row.entity_id if row.entity_type == "school" else None,
+            school_entity_id=(
+                row.entity_id if (row.entity_type or "").lower() == "school" else None
+            ),
             actor_role=row.actor_role,
             request_id=row.request_id,
-            # Strip before/after JSON keys down to a non-PII governance allowlist.
+            # Strip before/after JSON keys down to an entity-scoped non-PII allowlist.
             metadata=_extract_non_pii_platform_metadata(row),
             created_at=row.created_at,
         )

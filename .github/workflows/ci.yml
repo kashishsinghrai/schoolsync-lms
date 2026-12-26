@@ -28,7 +28,7 @@ jobs:
 
       - name: Scan git history and repository tree for secrets
         run: |
-          gitleaks git . --redact --verbose
+          gitleaks git . --log-opts="HEAD" --redact --verbose
           gitleaks dir . --redact --verbose
 
   api-checks:

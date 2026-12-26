@@ -95,7 +95,12 @@ test('School Admin login, CSRF-protected cookie restore on reload, role guard, a
   expect('refresh_token' in loginBody).toBe(false)
 
   await expect(page.getByText('Your Account')).toBeVisible()
+  await expect(page.getByText('1 teacher in directory')).toBeVisible()
+  await expect(page.getByText('2 students in directory')).toBeVisible()
+  await expect(page.getByText('1 parent in directory')).toBeVisible()
   await expect(page.getByText(seedData.school_code).first()).toBeVisible()
+  const schoolDetailsCard = page.locator('section', { hasText: 'School Details' })
+  await expect(schoolDetailsCard.getByText('Status')).toHaveCount(0)
   if (process.env.E2E_SCREENSHOT_DIR) {
     fs.mkdirSync(process.env.E2E_SCREENSHOT_DIR, { recursive: true })
     await page.screenshot({
@@ -117,7 +122,7 @@ test('School Admin login, CSRF-protected cookie restore on reload, role guard, a
   // Verify SCHOOL_ADMIN cannot view Platform Admin workspace.
   await page.goto('/platform')
   await expect(page.getByText('Insufficient Role Permissions')).toBeVisible()
-  await expect(page.getByText('Pending Approval Queue')).toHaveCount(0)
+  await expect(page.getByText('Oldest Pending Approvals')).toHaveCount(0)
   await page.getByRole('link', { name: 'Go to Your Workspace' }).click()
   await expect(page.getByText('Your Account')).toBeVisible()
 
@@ -180,10 +185,10 @@ test('Platform Admin login, reload restore, and Sign Out All Devices', async ({ 
   await page.getByRole('button', { name: /Sign In to Portal/i }).click()
   expect((await loginResPromise).status()).toBe(200)
 
-  await expect(page.getByText('Pending Approval Queue')).toBeVisible()
+  await expect(page.getByText('Oldest Pending Approvals')).toBeVisible()
 
   await page.reload()
-  await expect(page.getByText('Pending Approval Queue')).toBeVisible()
+  await expect(page.getByText('Oldest Pending Approvals')).toBeVisible()
 
   const logoutAllPromise = page.waitForResponse(
     (res) => res.url().endsWith('/api/v1/auth/logout-all') && res.request().method() === 'POST',

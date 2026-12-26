@@ -64,6 +64,24 @@ describe('Authenticated Admin AppShell', () => {
           headers: { 'Content-Type': 'application/json' },
         })
       }
+      if (url.includes('/api/v1/school/teachers')) {
+        return new Response(JSON.stringify({ items: [], total: 1, limit: 1, offset: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url.includes('/api/v1/school/students')) {
+        return new Response(JSON.stringify({ items: [], total: 25, limit: 1, offset: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url.includes('/api/v1/school/parents')) {
+        return new Response(JSON.stringify({ items: [], total: 18, limit: 1, offset: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
       throw new Error(`Unexpected fetch URL: ${url}`)
     })
   })
@@ -86,6 +104,14 @@ describe('Authenticated Admin AppShell', () => {
 
     expect(await screen.findByText('Your Account')).toBeInTheDocument()
     expect(screen.getByText('School Details')).toBeInTheDocument()
+    expect(await screen.findByText('1 teacher in directory')).toBeInTheDocument()
+    expect(screen.getByText('25 students in directory')).toBeInTheDocument()
+    expect(screen.getByText('18 parents in directory')).toBeInTheDocument()
+
+    // Ensure duplicate Status key-value row is removed from School Details card.
+    const schoolDetailsCard = screen.getByText('School Details').closest('section')
+    expect(schoolDetailsCard).not.toBeNull()
+    expect(within(schoolDetailsCard as HTMLElement).queryByText('Status')).not.toBeInTheDocument()
 
     // Ensure zero developer jargon, PR numbers, API paths, or raw DB enum labels appear.
     const bodyText = document.body.textContent ?? ''

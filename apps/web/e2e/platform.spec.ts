@@ -12,6 +12,8 @@ interface PlatformSeedCredentials {
   super_admin_password: string
   review_school_code: string
   review_school_name: string
+  unverified_school_code: string
+  unverified_school_name: string
   reject_school_code: string
   reject_school_name: string
   suspend_school_code: string
@@ -101,18 +103,57 @@ test('Platform Admin reviews schools, views real counts, suspends access, and au
   await page.getByLabel(/^Password/i).fill(seedData.super_admin_password)
   await page.getByRole('button', { name: /Sign In to Portal/i }).click()
 
-  // Overview loads real school counts and pending approval queue.
-  await expect(page.getByText('Pending Approval Queue')).toBeVisible()
+  // Overview loads real school counts and only the 5 oldest pending schools.
+  await expect(page.getByText('Oldest Pending Approvals')).toBeVisible()
   const summary = page.getByLabel('School registration summary')
   await expect(summary.getByText('Pending Approval')).toBeVisible()
   await expect(summary.getByText('Approved Schools')).toBeVisible()
   await expect(summary.getByText('Suspended Schools')).toBeVisible()
-  await expect(page.getByText(seedData.review_school_name)).toBeVisible()
+  const overviewRows = page.locator('tbody tr')
+  await expect(overviewRows.first()).toBeVisible()
+  expect(await overviewRows.count()).toBeLessThanOrEqual(5)
+  expect(await page.locator('tbody .vs-btn--danger').count()).toBe(0)
   await assertPlainLanguageScreen(page)
   await saveScreenshot(page, testInfo, 'platform-overview.png')
 
-  // Approve pending school from Platform Home queue.
+  // Navigate to Schools directory and inspect table styling + search controls cleanly.
+  await page.getByRole('link', { name: 'Schools', exact: true }).click()
+  await expect(page).toHaveURL(/\/platform\/schools/)
+  await expect(page.getByRole('heading', { name: 'Schools', level: 1 })).toBeVisible()
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+  expect(await page.locator('tbody .vs-btn--danger').count()).toBe(0)
+  const hasHorizontalTableOverflow = await page
+    .locator('.vs-table-scroll')
+    .evaluate((el) => el.scrollWidth > el.clientWidth)
+  expect(hasHorizontalTableOverflow).toBe(false)
+  await assertPlainLanguageScreen(page)
+  await saveScreenshot(page, testInfo, 'platform-schools.png')
+
+  // Search unverified pending school by code -> shows Review button and requires verification note.
+  const searchInput = page.getByLabel('Search schools by name or code')
+  await searchInput.fill(seedData.unverified_school_code)
+  await page.getByRole('button', { name: 'Search' }).click()
+  const unverifiedRow = page.locator('tr', { hasText: seedData.unverified_school_name })
+  await expect(unverifiedRow).toBeVisible()
+  await expect(unverifiedRow.getByText('Verification note needed')).toBeVisible()
+  await unverifiedRow.getByRole('button', { name: 'Review' }).click()
+  const reviewDialog = page.getByRole('dialog', {
+    name: `Review ${seedData.unverified_school_name}`,
+  })
+  await expect(reviewDialog.getByText('Verification note required')).toBeVisible()
+  await reviewDialog
+    .getByLabel(/Offline Verification Note/i)
+    .fill(`Verified principal by telephone (${seedData.unverified_school_code}).`)
+  await reviewDialog.getByRole('button', { name: 'Approve School' }).click()
+  await expect(
+    page.getByText(`${seedData.unverified_school_name} has been approved.`),
+  ).toBeVisible()
+
+  // Search verified pending school by code and approve it cleanly.
+  await searchInput.fill(seedData.review_school_code)
+  await page.getByRole('button', { name: 'Search' }).click()
   const reviewRow = page.locator('tr', { hasText: seedData.review_school_name })
+  await expect(reviewRow).toBeVisible()
   await reviewRow.getByRole('button', { name: 'Approve' }).click()
   const approveDialog = page.getByRole('dialog', {
     name: `Approve ${seedData.review_school_name}`,
@@ -126,29 +167,29 @@ test('Platform Admin reviews schools, views real counts, suspends access, and au
     page.getByText(`${seedData.review_school_name} has been approved.`),
   ).toBeVisible()
 
-  // Navigate to Schools directory and inspect all statuses cleanly.
-  await page.getByRole('link', { name: 'Schools', exact: true }).click()
-  await expect(page).toHaveURL(/\/platform\/schools/)
-  await expect(page.getByRole('heading', { name: 'Schools', level: 1 })).toBeVisible()
-  await assertPlainLanguageScreen(page)
-  await saveScreenshot(page, testInfo, 'platform-schools.png')
-
-  // Reject pending candidate school via Schools directory.
+  // Filter Pending Review and search reject candidate school.
   await page.getByRole('button', { name: 'Pending Review' }).click()
+  await searchInput.fill(seedData.reject_school_code)
+  await page.getByRole('button', { name: 'Search' }).click()
   const rejectRow = page.locator('tr', { hasText: seedData.reject_school_name })
   await expect(rejectRow).toBeVisible()
   await rejectRow.getByRole('button', { name: 'Reject' }).click()
   const rejectDialog = page.getByRole('dialog', {
     name: `Reject ${seedData.reject_school_name}`,
   })
+  await expect(rejectDialog.getByRole('button', { name: 'Reject School' })).toHaveClass(
+    /vs-btn--danger/,
+  )
   await rejectDialog.getByLabel(/Rejection Reason/i).fill('Incomplete trust document')
   await rejectDialog.getByRole('button', { name: 'Reject School' }).click()
   await expect(
     page.getByText(`${seedData.reject_school_name} has been rejected.`),
   ).toBeVisible()
 
-  // Filter Approved schools and suspend active target school.
+  // Filter Approved schools, search suspend target, and suspend cleanly.
   await page.getByRole('button', { name: 'Approved', exact: true }).click()
+  await searchInput.fill(seedData.suspend_school_code)
+  await page.getByRole('button', { name: 'Search' }).click()
   const suspendRow = page.locator('tr', { hasText: seedData.suspend_school_name })
   await expect(suspendRow).toBeVisible()
   await suspendRow.getByRole('button', { name: 'Suspend' }).click()

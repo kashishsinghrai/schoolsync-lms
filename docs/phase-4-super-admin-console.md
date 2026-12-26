@@ -18,18 +18,24 @@ Reference Plan: [phase-4-admin-web-plan.md](file:///E:/coding/schoolsync-lms/doc
 
 3. **Platform Overview (`/platform`):**
    - Fetch real counts for Pending review (`status=PENDING_APPROVAL`), Approved (`status=APPROVED`), and Suspended (`status=SUSPENDED`) schools in parallel using `GET /api/v1/platform/schools`.
-   - Display three KPI summary cards linking to the filtered Schools view plus an interactive Pending Approval Queue allowing immediate `Approve` and `Reject` actions.
+   - Display three KPI summary cards linking to the filtered Schools view plus an interactive `Oldest Pending Approvals` table limited to the 5 oldest pending schools (`sort=oldest&limit=5`), with an inline link to view all pending schools when `total > 5`.
+   - Unverified non-expired pending schools display `Review` and `Verification note needed`, opening a `Review <School Name>` confirmation dialog explaining that an offline verification note is required.
    - Support skeleton loading, empty queue state (`No schools waiting for approval`), and error recovery (`Try again`).
 
 4. **Platform Schools Directory & Review Actions (`/platform/schools`):**
-   - Filter schools by status (`All`, `Pending review`, `Approved`, `Rejected`, `Suspended`, synced with URL `?status=`), paginate cleanly (`limit=20`, `offset`), and show school metadata, email verification status, and aggregate user headcounts (`counts`).
+   - Search schools server-side by institution name or code (`q` parameter using escaped SQL `ILIKE`), filter by status (`All`, `Pending review`, `Approved`, `Rejected`, `Suspended`, synced with URL `?status=&q=`), sort cleanly (`newest` default or `oldest`), and paginate (`limit=20`, `offset`).
+   - Display compact non-wrapping Status badges, singular/plural Accounts summaries (`1 admin · 0 teachers · 1 parent · 2 students`), and quiet outline table row actions (`outlinePrimary`, `outlineDanger`, `secondary`) while reserving solid red danger buttons strictly for destructive confirmation dialogs.
    - Provide modal workflows backed by row-locked backend endpoints:
-     - **Approve (`POST /api/v1/platform/schools/{id}/approve`):** Requires an offline verification note (`identity_verified_note`) whenever the school administrator has not verified email (`!admin_email_verified`), warns when the 24-hour verification window expired, and surfaces server validation/conflict errors inline.
+     - **Approve / Review (`POST /api/v1/platform/schools/{id}/approve`):** Requires an offline verification note (`identity_verified_note`) whenever the school administrator has not verified email (`!admin_email_verified`), warns when the 24-hour verification window expired, and surfaces server validation/conflict errors inline.
      - **Reject (`POST /api/v1/platform/schools/{id}/reject`):** Requires a non-blank rejection reason (`>= 3` characters) and confirms school code release.
-     - **Suspend (`POST /api/v1/platform/schools/{id}/suspend`):** Warns that active school sessions end immediately and requires a non-blank suspension reason (`>= 3` characters).
+     - **Suspend (`POST /api/v1/platform/schools/{id}/suspend`):** Warns that active school sessions end immediately and requires a non-blank suspension reason (`>= 3` characters). Reactivating suspended schools is tracked separately as a follow-up GitHub issue.
      - **Details:** Displays recorded verification/rejection/suspension notes and links cleanly to filtered school activity.
 
-5. **Platform Audit History (`/platform/audit-logs`):**
+5. **School Admin Home (`/`) & Persistent Sidebar (`AppShell`):**
+   - Render a full-height sticky desktop sidebar footer (`SchoolSync Portal`) alongside responsive mobile drawer navigation.
+   - Remove the duplicate `Status` row inside `School Details` (preserving the card-header status badge) and fetch live `Teachers`, `Students`, and `Parents` counts from the school directory endpoints when approved, with skeleton loading and retryable error states.
+
+6. **Platform Audit History (`/platform/audit-logs`):**
    - Filter governance records by action, category (`entity_type`), school context, and UTC date bounds (`from_dt`, `to_dt`) with server-side pagination (`limit=20`).
    - Render plain-English event names, categories, actor role labels, formatted timestamps, and human-readable detail tags derived strictly from the server-redacted `metadata` payload (no raw JSON dumps or PII).
 
@@ -37,4 +43,4 @@ Reference Plan: [phase-4-admin-web-plan.md](file:///E:/coding/schoolsync-lms/doc
 
 - **Authorization & Client Guards:** All `/platform*` routes remain wrapped in `<RequireAuth>` + `<RequireRole allowedRoles={['SUPER_ADMIN']}>` while FastAPI's `SuperAdminUser` dependency enforces authorization on every request.
 - **XSS & CSP Compliance:** All metadata, rejection reasons, notes, and error strings render via escaped React JSX text only (`dangerouslySetInnerHTML` and raw HTML APIs remain banned by ESLint).
-- **Automated Verification:** Vitest + Testing Library unit/integration tests cover KPI totals, school filters, approve/reject/suspend modals, audit filters, loading/empty/error states, user account menu confirmation, and plain-language labels; Playwright E2E tests verify full real-API approval/rejection/suspension, audit filtering, account-menu `Sign Out All Devices` confirmation, and capture UI screenshots for PR review.
+- **Automated Verification:** Backend pytest checks verify server-side school search with SQL wildcard escaping and `newest`/`oldest` sort order (`test_pr2b_super_admin_approval.py`); Vitest + Testing Library unit/integration tests cover KPI totals, server-side search, oldest-5 overflow links, quiet outline row actions vs modal danger actions, singular/plural counts, School Admin directory KPI counts, audit filters, loading/empty/error states, user account menu confirmation, and plain-language labels; Playwright E2E tests verify full real-API search/review/approval/rejection/suspension, audit filtering, account-menu `Sign Out All Devices` confirmation, School Admin directory counts, and capture fresh UI screenshots for PR review.

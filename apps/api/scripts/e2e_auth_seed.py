@@ -34,6 +34,7 @@ from app.models import (  # noqa: E402
     PasswordResetToken,
     School,
     SchoolStatus,
+    StudentProfile,
     User,
     UserRole,
 )
@@ -159,6 +160,17 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         status=SchoolStatus.PENDING_APPROVAL,
         verification_expires_at=now + timedelta(hours=24),
     )
+    unverified_code = f"E2EU_{tag}"
+    unverified_school = School(
+        name=f"E2E Unverified Pending School {tag}",
+        code=unverified_code,
+        board="CBSE",
+        city="Lucknow",
+        state="Uttar Pradesh",
+        timezone="Asia/Kolkata",
+        status=SchoolStatus.PENDING_APPROVAL,
+        verification_expires_at=now + timedelta(hours=24),
+    )
     reject_code = f"E2EX_{tag}"
     reject_school = School(
         name=f"E2E Reject Candidate School {tag}",
@@ -182,7 +194,7 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         approved_at=now,
         identity_verified_note="Seeded approved school for E2E suspension flow",
     )
-    db.add_all([review_school, reject_school, suspend_school])
+    db.add_all([review_school, unverified_school, reject_school, suspend_school])
     db.flush()
 
     review_admin = User(
@@ -193,6 +205,54 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         password_hash=hash_password(_build_runtime_password(), min_length=12),
         is_active=True,
         email_verified_at=now,
+        activated_at=now,
+    )
+    unverified_admin = User(
+        school_id=unverified_school.id,
+        role=UserRole.SCHOOL_ADMIN,
+        full_name="E2E Unverified Admin",
+        email=f"unverified_{tag.lower()}@e2e.test",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        email_verified_at=None,
+        activated_at=None,
+    )
+    teacher_user = User(
+        school_id=school.id,
+        role=UserRole.TEACHER,
+        full_name="E2E Demo Teacher",
+        email=f"teacher_{tag.lower()}@e2e.test",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+    parent_user = User(
+        school_id=school.id,
+        role=UserRole.PARENT,
+        full_name="E2E Demo Parent",
+        email=f"parent_{tag.lower()}@e2e.test",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+    student_user_1 = User(
+        school_id=school.id,
+        role=UserRole.STUDENT,
+        full_name="E2E Demo Student One",
+        username=f"e2e_stu1_{tag.lower()}",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        activated_at=now,
+    )
+    student_user_2 = User(
+        school_id=school.id,
+        role=UserRole.STUDENT,
+        full_name="E2E Demo Student Two",
+        username=f"e2e_stu2_{tag.lower()}",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
         activated_at=now,
     )
     reject_admin = User(
@@ -235,9 +295,34 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
             reset_admin,
             pending_admin,
             review_admin,
+            unverified_admin,
             reject_admin,
             suspend_admin,
             super_admin,
+            teacher_user,
+            parent_user,
+            student_user_1,
+            student_user_2,
+        ]
+    )
+    db.flush()
+
+    db.add_all(
+        [
+            StudentProfile(
+                school_id=school.id,
+                user_id=student_user_1.id,
+                admission_number=f"E2E-ADM-1-{tag}",
+                student_card_code=f"CARD-E2E-1-{tag}",
+                grade_level=6,
+            ),
+            StudentProfile(
+                school_id=school.id,
+                user_id=student_user_2.id,
+                admission_number=f"E2E-ADM-2-{tag}",
+                student_card_code=f"CARD-E2E-2-{tag}",
+                grade_level=7,
+            ),
         ]
     )
     db.flush()
@@ -282,6 +367,8 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         "reset_token": raw_reset_token,
         "review_school_code": review_code,
         "review_school_name": review_school.name,
+        "unverified_school_code": unverified_code,
+        "unverified_school_name": unverified_school.name,
         "reject_school_code": reject_code,
         "reject_school_name": reject_school.name,
         "suspend_school_code": suspend_code,

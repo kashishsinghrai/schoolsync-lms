@@ -106,11 +106,23 @@ describe('Authentication Flows and Route Guards', () => {
         expect(headers.get('Authorization')).toBe('Bearer restored-jwt')
         return jsonResponse({ user: adminUser, school: SAMPLE_SCHOOL, student_profile: null })
       }
+      if (url.includes('/api/v1/school/teachers')) {
+        return jsonResponse({ items: [], total: 4, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/students')) {
+        return jsonResponse({ items: [], total: 42, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/parents')) {
+        return jsonResponse({ items: [], total: 1, limit: 1, offset: 0 })
+      }
       throw new Error(`Unexpected URL: ${url}`)
     })
 
     renderRoutes('/')
     expect(await screen.findByText('Your Account')).toBeInTheDocument()
+    expect(await screen.findByText('4 teachers in directory')).toBeInTheDocument()
+    expect(screen.getByText('42 students in directory')).toBeInTheDocument()
+    expect(screen.getByText('1 parent in directory')).toBeInTheDocument()
     expect(screen.getAllByText('Meera Kulkarni').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('SVM-PUNE')).toBeInTheDocument()
     expect(screen.getAllByText('Approved').length).toBeGreaterThanOrEqual(1)
@@ -138,6 +150,15 @@ describe('Authentication Flows and Route Guards', () => {
           school: SAMPLE_SCHOOL,
         })
       }
+      if (url.includes('/api/v1/school/teachers')) {
+        return jsonResponse({ items: [], total: 3, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/students')) {
+        return jsonResponse({ items: [], total: 12, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/parents')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
       throw new Error(`Unexpected URL: ${url}`)
     })
 
@@ -150,6 +171,7 @@ describe('Authentication Flows and Route Guards', () => {
     await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
 
     expect(await screen.findByText('Your Account')).toBeInTheDocument()
+    expect(await screen.findByText('3 teachers in directory')).toBeInTheDocument()
     expect(localStorage.length).toBe(0)
   })
 
@@ -185,7 +207,7 @@ describe('Authentication Flows and Route Guards', () => {
     await user.type(screen.getByLabelText(/^Password/i), 'SuperSecret!123')
     await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
 
-    expect(await screen.findByText('Pending Approval Queue')).toBeInTheDocument()
+    expect(await screen.findByText('Oldest Pending Approvals')).toBeInTheDocument()
     expect(screen.getAllByText('Vikram Rao').length).toBeGreaterThanOrEqual(1)
     const rendered = document.body.textContent ?? ''
     expect(rendered).not.toContain('SUPER_ADMIN')
@@ -255,7 +277,7 @@ describe('Authentication Flows and Route Guards', () => {
     expect(await screen.findByText('Insufficient Role Permissions')).toBeInTheDocument()
     expect(screen.getByText(/signed in as School Admin/i)).toBeInTheDocument()
     expect(document.body.textContent ?? '').not.toContain('SCHOOL_ADMIN')
-    expect(screen.queryByText('Pending Approval Queue')).not.toBeInTheDocument()
+    expect(screen.queryByText('Oldest Pending Approvals')).not.toBeInTheDocument()
   })
 
   it('verifies school email with plain-English status upon submission', async () => {

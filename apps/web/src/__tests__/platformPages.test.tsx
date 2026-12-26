@@ -100,7 +100,7 @@ describe('Platform Admin Screens', () => {
     })
     let approvedCount = 4
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.endsWith('/api/v1/auth/refresh')) {
         return jsonResponse({
@@ -115,8 +115,10 @@ describe('Platform Admin Screens', () => {
         return jsonResponse({ user: PLATFORM_OPERATOR, school: null, student_profile: null })
       }
       if (url.includes('/api/v1/platform/schools?status=PENDING_APPROVAL')) {
+        expect(url).toContain('sort=oldest')
+        expect(url).toContain('limit=5')
         const list = approvedCount === 4 ? [pendingSchool] : []
-        return jsonResponse({ items: list, total: list.length, limit: 20, offset: 0 })
+        return jsonResponse({ items: list, total: list.length, limit: 5, offset: 0 })
       }
       if (url.includes('/api/v1/platform/schools?status=APPROVED')) {
         return jsonResponse({ items: [], total: approvedCount, limit: 1, offset: 0 })
@@ -142,6 +144,7 @@ describe('Platform Admin Screens', () => {
     renderPlatformRoute('/platform')
 
     expect(await screen.findByText('Sunrise Heritage School')).toBeInTheDocument()
+    expect(screen.getByText('Verification note needed')).toBeInTheDocument()
     const summaryGrid = screen.getByLabelText('School registration summary')
     expect(summaryGrid).toHaveTextContent('Pending Approval')
     expect(summaryGrid).toHaveTextContent('1')
@@ -152,10 +155,21 @@ describe('Platform Admin Screens', () => {
 
     assertNoInternalStrings()
 
-    // Open Approve modal for unverified school and require offline verification note.
-    await user.click(screen.getByRole('button', { name: 'Approve' }))
-    const dialog = screen.getByRole('dialog', { name: 'Approve Sunrise Heritage School' })
-    expect(within(dialog).getByText('Email verification pending')).toBeInTheDocument()
+    const reviewBtn = screen.getByRole('button', { name: 'Review' })
+    const rejectBtn = screen.getByRole('button', { name: 'Reject' })
+    expect(reviewBtn).toHaveClass('vs-btn--outlinePrimary')
+    expect(rejectBtn).toHaveClass('vs-btn--outlineDanger')
+    expect(rejectBtn).not.toHaveClass('vs-btn--danger')
+
+    // Open Review modal for unverified school and require offline verification note.
+    await user.click(reviewBtn)
+    const dialog = screen.getByRole('dialog', { name: 'Review Sunrise Heritage School' })
+    expect(within(dialog).getByText('Verification note required')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        /The school administrator has not verified their email yet\. Enter a note explaining how you verified their identity/i,
+      ),
+    ).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: 'Approve School' }))
     expect(
@@ -173,6 +187,7 @@ describe('Platform Admin Screens', () => {
     ).toBeInTheDocument()
     expect(await screen.findByText('No schools waiting for approval')).toBeInTheDocument()
     expect(screen.getByLabelText('School registration summary')).toHaveTextContent('5')
+    expect(fetchMock).toHaveBeenCalled()
   })
 
   it('recovers from Platform Overview API errors with retry button', async () => {
@@ -230,7 +245,7 @@ describe('Platform Admin Screens', () => {
     })
     let currentList = [approvedSchool]
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.endsWith('/api/v1/auth/refresh')) {
         return jsonResponse({
@@ -271,8 +286,20 @@ describe('Platform Admin Screens', () => {
 
     renderPlatformRoute('/platform/schools')
     expect(await screen.findByText('Kaveri Public Academy')).toBeInTheDocument()
-    expect(screen.getByText(/1 admin · 12 teachers · 20 students/)).toBeInTheDocument()
+    expect(screen.getByText('1 admin · 12 teachers · 18 parents · 20 students')).toBeInTheDocument()
     assertNoInternalStrings()
+
+    // Check server-side search sends q parameter and supports clearing cleanly.
+    const searchInput = screen.getByLabelText('Search schools by name or code')
+    await user.type(searchInput, 'KPA')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(([reqUrl]) => String(reqUrl).includes('q=KPA')),
+      ).toBe(true)
+    })
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(searchInput).toHaveValue('')
 
     // Check Details modal renders plain-English status & link to audit history.
     await user.click(screen.getByRole('button', { name: 'Details' }))
@@ -282,10 +309,15 @@ describe('Platform Admin Screens', () => {
     ).toBeInTheDocument()
     await user.click(within(detailsDialog).getByRole('button', { name: 'Close' }))
 
-    // Suspend flow validates reason then posts cleanly.
-    await user.click(screen.getByRole('button', { name: 'Suspend' }))
+    // Suspend flow keeps quiet outline action in row and solid danger confirm button inside dialog.
+    const rowSuspendBtn = screen.getByRole('button', { name: 'Suspend' })
+    expect(rowSuspendBtn).toHaveClass('vs-btn--outlineDanger')
+    expect(rowSuspendBtn).not.toHaveClass('vs-btn--danger')
+    await user.click(rowSuspendBtn)
     const suspendDialog = screen.getByRole('dialog', { name: 'Suspend Kaveri Public Academy' })
-    await user.click(within(suspendDialog).getByRole('button', { name: 'Suspend School' }))
+    const modalConfirmBtn = within(suspendDialog).getByRole('button', { name: 'Suspend School' })
+    expect(modalConfirmBtn).toHaveClass('vs-btn--danger')
+    await user.click(modalConfirmBtn)
     expect(
       within(suspendDialog).getByText('Please enter a reason of at least 3 characters.'),
     ).toBeInTheDocument()
@@ -365,5 +397,119 @@ describe('Platform Admin Screens', () => {
         ),
       ).toBe(true)
     })
+  })
+
+  it('shows link to all pending when more than 5 exist and retries School Admin directory errors', async () => {
+    const user = userEvent.setup()
+    const fiveOldest = Array.from({ length: 5 }, (_, idx) =>
+      makeSchool({
+        id: `50505050-5050-5050-5050-50505050500${idx}`,
+        name: `Oldest School ${idx + 1}`,
+        code: `OLD-00${idx + 1}`,
+        created_at: `2026-12-20T0${idx}:00:00Z`,
+      }),
+    )
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'plat-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: PLATFORM_OPERATOR,
+          school: null,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: PLATFORM_OPERATOR, school: null, student_profile: null })
+      }
+      if (url.includes('/api/v1/platform/schools?status=PENDING_APPROVAL')) {
+        return jsonResponse({ items: fiveOldest, total: 8, limit: 5, offset: 0 })
+      }
+      if (url.includes('/api/v1/platform/schools?status=APPROVED')) {
+        return jsonResponse({ items: [], total: 3, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/platform/schools?status=SUSPENDED')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`)
+    })
+
+    renderPlatformRoute('/platform')
+    expect(
+      await screen.findByText(/Showing the 5 oldest of 8 pending schools\./),
+    ).toBeInTheDocument()
+    const allPendingLink = screen.getByRole('link', { name: 'View all pending schools' })
+    expect(allPendingLink).toHaveAttribute('href', '/platform/schools?status=PENDING_APPROVAL')
+
+    // Verify School Admin Home directory counts recover from transient failure cleanly.
+    vi.restoreAllMocks()
+    resetAuthBootstrapForTests()
+    document.cookie = 'schoolsync_csrf=csrf-school-test; path=/'
+    const schoolAdmin: AuthUser = {
+      id: '60606060-6060-6060-6060-606060606060',
+      school_id: '70707070-7070-7070-7070-707070707070',
+      role: 'SCHOOL_ADMIN',
+      full_name: 'Meera Kulkarni',
+      email: 'meera@svm.edu',
+      phone: null,
+      username: null,
+      must_change_password: false,
+      email_verified_at: '2026-12-20T09:00:00Z',
+      activated_at: '2026-12-20T09:00:00Z',
+      last_login_at: '2026-12-26T06:00:00Z',
+    }
+    const approvedSchool = {
+      id: '70707070-7070-7070-7070-707070707070',
+      name: 'Saraswati Vidya Mandir',
+      code: 'SVM-PUNE',
+      status: 'APPROVED',
+    }
+    let failDirectory = true
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'school-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: schoolAdmin,
+          school: approvedSchool,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: schoolAdmin, school: approvedSchool, student_profile: null })
+      }
+      if (failDirectory && url.includes('/api/v1/school/')) {
+        return jsonResponse(
+          {
+            success: false,
+            error: { code: 'SERVICE_UNAVAILABLE', message: 'Directory unavailable.' },
+            request_id: 'req-dir-1',
+          },
+          503,
+        )
+      }
+      if (url.includes('/api/v1/school/teachers')) {
+        return jsonResponse({ items: [], total: 1, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/students')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/parents')) {
+        return jsonResponse({ items: [], total: 2, limit: 1, offset: 0 })
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`)
+    })
+
+    renderPlatformRoute('/')
+    expect(await screen.findByText('Could not load directory counts')).toBeInTheDocument()
+    failDirectory = false
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('1 teacher in directory')).toBeInTheDocument()
+    expect(screen.getByText('0 students in directory')).toBeInTheDocument()
+    expect(screen.getByText('2 parents in directory')).toBeInTheDocument()
   })
 })

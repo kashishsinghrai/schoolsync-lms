@@ -1,80 +1,306 @@
-// Authenticated SUPER_ADMIN platform landing workspace isolated from school student data.
+// Platform administration overview displaying live school counts and pending approvals.
 
-import { useState } from 'react'
-import { fetchCurrentPrincipal } from '../api/authApi'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { useAuth } from '../auth/useAuth'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Icon } from '../components/ui'
+import { fetchPlatformSchools } from '../api/platformApi'
+import {
+  SchoolActionModal,
+  type SchoolActionMode,
+} from '../components/platform/SchoolActionModals'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Icon,
+  Skeleton,
+  Table,
+  type TableColumn,
+} from '../components/ui'
+import type { PlatformSchoolSummary } from '../types/platform'
+import { formatSchoolLocation, formatShortDate } from '../utils/labels'
+
+interface OverviewCounts {
+  pending: number
+  approved: number
+  suspended: number
+}
 
 export default function PlatformHomePage() {
-  const { user } = useAuth()
-  const [checkingMe, setCheckingMe] = useState(false)
-  const [meStatus, setMeStatus] = useState<string | null>(null)
-  const [meError, setMeError] = useState<string | null>(null)
+  const [counts, setCounts] = useState<OverviewCounts | null>(null)
+  const [pendingSchools, setPendingSchools] = useState<PlatformSchoolSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const [reloadTick, setReloadTick] = useState(0)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [requestId, setRequestId] = useState<string | null>(null)
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null)
 
-  async function handleVerifySession() {
-    setCheckingMe(true)
-    setMeStatus(null)
-    setMeError(null)
-    try {
-      const me = await fetchCurrentPrincipal()
-      setMeStatus(`Verified platform operator ${me.user.full_name} (${me.user.role}).`)
-    } catch (err) {
-      setMeError(
-        err instanceof ApiError ? err.message : 'Unable to verify session with API server.',
-      )
-    } finally {
-      setCheckingMe(false)
+  const [selectedSchool, setSelectedSchool] = useState<PlatformSchoolSummary | null>(null)
+  const [actionMode, setActionMode] = useState<SchoolActionMode | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+
+    Promise.all([
+      fetchPlatformSchools({
+        status: 'PENDING_APPROVAL',
+        limit: 20,
+        offset: 0,
+        signal: controller.signal,
+      }),
+      fetchPlatformSchools({
+        status: 'APPROVED',
+        limit: 1,
+        offset: 0,
+        signal: controller.signal,
+      }),
+      fetchPlatformSchools({
+        status: 'SUSPENDED',
+        limit: 1,
+        offset: 0,
+        signal: controller.signal,
+      }),
+    ])
+      .then(([pendingRes, approvedRes, suspendedRes]) => {
+        if (!active) {
+          return
+        }
+        setCounts({
+          pending: pendingRes.total,
+          approved: approvedRes.total,
+          suspended: suspendedRes.total,
+        })
+        setPendingSchools(pendingRes.items)
+        setErrorMessage(null)
+        setRequestId(null)
+      })
+      .catch((err: unknown) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) {
+          return
+        }
+        if (err instanceof ApiError) {
+          setErrorMessage(err.message)
+          setRequestId(err.requestId)
+        } else {
+          setErrorMessage('Could not load platform overview. Please try again.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
     }
+  }, [reloadTick])
+
+  function triggerReload() {
+    setLoading(true)
+    setErrorMessage(null)
+    setRequestId(null)
+    setReloadTick((prev) => prev + 1)
   }
+
+  function openModal(school: PlatformSchoolSummary, mode: SchoolActionMode) {
+    setSelectedSchool(school)
+    setActionMode(mode)
+  }
+
+  function closeModal() {
+    setSelectedSchool(null)
+    setActionMode(null)
+  }
+
+  function handleActionCompleted(_updated: PlatformSchoolSummary, message: string) {
+    closeModal()
+    setBannerMessage(message)
+    triggerReload()
+  }
+
+  const pendingColumns: readonly TableColumn<PlatformSchoolSummary>[] = [
+    {
+      key: 'school',
+      header: 'School',
+      render: (row) => (
+        <div className="vs-cell-stack">
+          <span className="vs-cell-primary">{row.name}</span>
+          <span className="vs-cell-sub tabular-nums">{row.code}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'location',
+      header: 'Location',
+      render: (row) => <span className="vs-cell-sub">{formatSchoolLocation(row)}</span>,
+    },
+    {
+      key: 'verification',
+      header: 'Email Status',
+      render: (row) =>
+        row.admin_email_verified ? (
+          <Badge variant="success">Verified</Badge>
+        ) : row.verification_expired ? (
+          <Badge variant="error">Expired</Badge>
+        ) : (
+          <Badge variant="warning">Unverified</Badge>
+        ),
+    },
+    {
+      key: 'registered',
+      header: 'Registered',
+      render: (row) => <span className="tabular-nums">{formatShortDate(row.created_at)}</span>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) => (
+        <div className="vs-row-actions">
+          {!row.verification_expired ? (
+            <Button variant="primary" onClick={() => openModal(row, 'approve')}>
+              Approve
+            </Button>
+          ) : null}
+          <Button variant="secondary" onClick={() => openModal(row, 'reject')}>
+            Reject
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="vs-stack">
-      <Alert
-        variant="info"
-        title="Platform Administrator Console"
-        message="This console is isolated to platform governance (metadata and non-PII platform audit views). School approval queues and platform audit tables arrive in PR 4C."
-      />
-
-      {meStatus ? (
-        <Alert variant="success" title="Live Session Active" message={meStatus} />
+      {bannerMessage ? (
+        <Alert variant="success" title="School updated" message={bannerMessage} />
       ) : null}
 
-      {meError ? <Alert variant="error" title="Session Check Failed" message={meError} /> : null}
+      {errorMessage ? (
+        <Alert
+          variant="error"
+          title="Could not load overview"
+          message={errorMessage}
+          requestId={requestId}
+          onRetry={triggerReload}
+        />
+      ) : null}
+
+      {loading && counts === null ? (
+        <div className="vs-kpi-grid" aria-label="Loading school counts">
+          {[0, 1, 2].map((idx) => (
+            <Card key={idx}>
+              <CardBody>
+                <Skeleton lines={2} label="Loading school count" />
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      ) : counts ? (
+        <div className="vs-kpi-grid" aria-label="School registration summary">
+          <Link to="/platform/schools?status=PENDING_APPROVAL" className="vs-kpi-card">
+            <div className="vs-kpi-card__top">
+              <p className="vs-kpi-card__label">Pending Approval</p>
+              <span className="vs-kpi-card__icon vs-kpi-icon--warning">
+                <Icon name="warning" size={18} />
+              </span>
+            </div>
+            <p className="vs-kpi-card__value tabular-nums">{counts.pending}</p>
+            <p className="vs-kpi-card__hint">Waiting for review</p>
+          </Link>
+
+          <Link to="/platform/schools?status=APPROVED" className="vs-kpi-card">
+            <div className="vs-kpi-card__top">
+              <p className="vs-kpi-card__label">Approved Schools</p>
+              <span className="vs-kpi-card__icon vs-kpi-icon--success">
+                <Icon name="check" size={18} />
+              </span>
+            </div>
+            <p className="vs-kpi-card__value tabular-nums">{counts.approved}</p>
+            <p className="vs-kpi-card__hint">Active on platform</p>
+          </Link>
+
+          <Link to="/platform/schools?status=SUSPENDED" className="vs-kpi-card">
+            <div className="vs-kpi-card__top">
+              <p className="vs-kpi-card__label">Suspended Schools</p>
+              <span className="vs-kpi-card__icon vs-kpi-icon--error">
+                <Icon name="error" size={18} />
+              </span>
+            </div>
+            <p className="vs-kpi-card__value tabular-nums">{counts.suspended}</p>
+            <p className="vs-kpi-card__hint">Access paused</p>
+          </Link>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader
-          title="Platform Operator Session"
-          subtitle="Authenticated via /api/v1/platform/auth/login with cookie-backed refresh."
+          title="Pending Approval Queue"
+          subtitle="Review newly registered schools before granting access."
           actions={
-            <Button
-              variant="secondary"
-              isLoading={checkingMe}
-              loadingLabel="Verifying..."
-              onClick={() => void handleVerifySession()}
-            >
-              <Icon name="refresh" size={16} />
-              <span>Verify Session</span>
-            </Button>
+            <div className="vs-row-actions">
+              <Button
+                variant="secondary"
+                isLoading={loading}
+                loadingLabel="Refreshing..."
+                onClick={triggerReload}
+              >
+                <Icon name="refresh" size={16} />
+                <span>Refresh</span>
+              </Button>
+              <Link to="/platform/schools" className="vs-btn vs-btn--secondary">
+                All Schools
+              </Link>
+            </div>
           }
         />
         <CardBody>
-          <ul className="vs-kv-list">
-            <li className="vs-kv-row">
-              <span>Operator Name</span>
-              <span>{user?.full_name ?? '—'}</span>
-            </li>
-            <li className="vs-kv-row">
-              <span>Role</span>
-              <Badge variant="accent">{user?.role ?? '—'}</Badge>
-            </li>
-            <li className="vs-kv-row">
-              <span>Email</span>
-              <span>{user?.email ?? '—'}</span>
-            </li>
-          </ul>
+          {loading ? (
+            <Skeleton lines={4} label="Loading pending schools" />
+          ) : errorMessage && pendingSchools.length === 0 ? null : pendingSchools.length === 0 ? (
+            <EmptyState
+              icon="check"
+              title="No schools waiting for approval"
+              description="All school registration requests have been reviewed."
+              action={
+                <Link to="/platform/schools" className="vs-btn vs-btn--secondary">
+                  View All Schools
+                </Link>
+              }
+            />
+          ) : (
+            <div className="vs-stack">
+              <Table
+                caption="Schools awaiting platform approval"
+                columns={pendingColumns}
+                rows={pendingSchools}
+                getRowKey={(row) => row.id}
+              />
+              {counts && counts.pending > pendingSchools.length ? (
+                <p className="vs-muted tabular-nums">
+                  Showing first {pendingSchools.length} of {counts.pending} pending schools.{' '}
+                  <Link to="/platform/schools?status=PENDING_APPROVAL" className="vs-link">
+                    Review all pending schools
+                  </Link>
+                </p>
+              ) : null}
+            </div>
+          )}
         </CardBody>
       </Card>
+
+      <SchoolActionModal
+        school={selectedSchool}
+        mode={actionMode}
+        onClose={closeModal}
+        onCompleted={handleActionCompleted}
+      />
     </div>
   )
 }

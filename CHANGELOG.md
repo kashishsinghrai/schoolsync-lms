@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- PR 4A admin web TypeScript migration, VidyaSetu design shell, UI primitives, and safe error-log stack frames:
+  - Migrated `apps/web` to strict TypeScript with React Router, self-hosted Plus Jakarta Sans and Noto Sans Devanagari fonts, ESLint unsafe-HTML rules, Vitest and Testing Library unit/accessibility tests, strict production CSP headers (`apps/web/public/_headers` and Vite preview headers), and a `web-checks` CI job (`.github/workflows/ci.yml`).
+  - Added VidyaSetu tokens and accessible UI primitives (`Alert`, `Badge`, `Button`, `Card`, `EmptyState`, `ErrorBoundary`, `Icon`, `Input`, `Modal`, `Skeleton`, `Table`), responsive `AppShell` navigation hiding unbuilt modules with zero dead links, and the lazy-loaded PR 4A admin setup workspace (`apps/web/src/`).
+  - Updated `handle_unexpected_error` in `apps/api/app/core/errors.py` (with unit verification in `apps/api/tests/test_health.py`) to log sanitized relative `file:function:line` stack locations up to 10 frames while excluding exception messages, local variables, and SQL parameter values.
 - PR 3D parent child attendance view and student self attendance view:
   - Added `GET /api/v1/parent/children/{student_id}/attendance` (active `ParentStudent` ownership required; continues returning child attendance and `ConsentSummaryResponse` during revoked `DATA_PROCESSING` consent, flagged for legal review) and `GET /api/v1/student/attendance` (strictly authenticated consented `STUDENT` self records) (`apps/api/app/schemas/attendance.py`, `apps/api/app/services/attendance.py`, `apps/api/app/api/v1/parent.py`, `apps/api/app/api/v1/student.py`, `apps/api/app/api/v1/router.py`).
   - Added pagination (`limit`/`offset` + `total`) on `GET /api/v1/parent/children` alongside bounded `limit`/`offset` pagination and server-side date-range validation (`from_date <= to_date`, no future dates, max `93`-day span) across parent and student attendance views (`apps/api/app/schemas/onboarding.py`, `apps/api/app/services/consent.py`).

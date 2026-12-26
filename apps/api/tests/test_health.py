@@ -1,8 +1,11 @@
 """Unit tests for system health, middleware headers, CORS, size limits, and error handlers."""
 
+import logging
+import re
 import secrets
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -86,8 +89,12 @@ def test_404_returns_uniform_json_error(client: TestClient) -> None:
     assert body["request_id"] == response.headers.get("X-Request-Id")
 
 
-def test_central_error_handlers(test_settings: Settings) -> None:
+def test_central_error_handlers(
+    test_settings: Settings,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """AppError, validation errors, and uncaught exceptions map to sanitized JSON envelopes."""
+    caplog.set_level(logging.ERROR)
     app = create_app(test_settings)
 
     class SampleBody(BaseModel):
@@ -99,7 +106,9 @@ def test_central_error_handlers(test_settings: Settings) -> None:
 
     @app.get("/api/v1/_test/boom")
     def trigger_unexpected_error() -> None:
-        raise RuntimeError("sensitive internal traceback detail")
+        raise RuntimeError(
+            "sensitive internal traceback detail [parameters: {'student_card_code': 'SCH-9999'}]"
+        )
 
     @app.post("/api/v1/_test/validate")
     def trigger_validation(payload: SampleBody) -> dict[str, int]:
@@ -124,6 +133,16 @@ def test_central_error_handlers(test_settings: Settings) -> None:
         assert boom_err.json()["error"]["code"] == "INTERNAL_SERVER_ERROR"
         assert "sensitive internal traceback detail" not in boom_err.text
         assert boom_err.headers.get("X-Request-Id") == boom_err.json()["request_id"]
+
+    # Confirm 500 error log preserves file:function:line stack location without exc text/values.
+    assert "error_type=RuntimeError" in caplog.text
+    assert re.search(
+        r"tests/test_health\.py:trigger_unexpected_error:\d+",
+        caplog.text,
+    )
+    assert "sensitive internal traceback detail" not in caplog.text
+    assert "SCH-9999" not in caplog.text
+    assert "student_card_code" not in caplog.text
 
 
 def test_request_size_limit_rejects_oversized_payload(test_settings: Settings) -> None:

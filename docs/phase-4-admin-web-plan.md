@@ -1,6 +1,6 @@
 # Phase 4 Plan: Admin Web Application (`apps/web`)
 
-Status: Proposed (waiting for approval; no code changes yet)
+Status: Approved (decisions locked below for Phase 4 execution)
 
 ## 1. Scope and Goals
 
@@ -130,33 +130,37 @@ Matches [transport.py](file:///E:/coding/schoolsync-lms/apps/api/app/core/transp
   - Auth token manager unit tests (token stays in memory, zero `localStorage`/`sessionStorage` writes, `X-CSRF-Token` extracted cleanly from cookie, single-flight refresh dedupes parallel 401s, `409 REFRESH_CONCURRENT_RETRY` retries once, `401 TOKEN_REVOKED` clears state).
   - Route guard & role isolation tests (`TEACHER`/`PARENT`/`STUDENT` cannot mount admin routes; `SUPER_ADMIN` isolated to `/platform/*`; open-redirect strings ignored).
   - Form validation, error-state rendering (`403`, `409`, `422`), loading/empty states, and keyboard/accessibility assertions (`getByRole`, `getByLabelText`, `aria-invalid`, live status messages).
+  - Add a few Playwright tests in **PR 4B** covering real browser login, cookie refresh, CSRF, and logout against the FastAPI API.
 - **CI Integration (`.github/workflows/ci.yml`):**
-  - Add `web-checks` job running `actions/checkout@v7`, `actions/setup-node` (Node LTS matching project engine, npm cache), `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` on every pull request and push to `main`. Keep existing `secret-scan` (`gitleaks`) and `api-checks` unchanged.
+  - Add `web-checks` job running `actions/checkout@v7`, `actions/setup-node` (Node 22 LTS, npm cache), `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` on every pull request and push to `main`. Keep existing `secret-scan` (`gitleaks`) and `api-checks` unchanged.
 
 ## 7. Phased Small PR Split
 
 Each PR passes `lint`, `typecheck`, `test`, `vite build`, and secret scan cleanly:
 
-1. **PR 4A — Foundation & TypeScript Setup (`chore/web-ts-foundation`):**
-   - Migrate existing starter shell to TypeScript (`tsconfig`, `main.tsx`, `App.tsx`, `typescript-eslint`), configure Vitest + Testing Library, install self-hosted VidyaSetu typography/tokens, implement accessible AppShell + UI primitives (Button, Card, Badge, Input, Modal, Table, Alert, EmptyState) + strict CSP checklist + `web-checks` CI job.
-2. **PR 4B — Auth Client, Route Guards, Login & Account Recovery (`feat/web-auth-login`):**
-   - Build API fetch client with in-memory token store, `credentials: 'include'`, `X-CSRF-Token` attachment, single-flight refresh queue, `<RequireAuth>` / `<RequireRole>` guards, VidyaSetu **School Admin Login** (`school_code` + email/phone + password), **Platform Admin Login** (`/platform/login`), `/auth/me` header + Sign Out / Sign Out All Devices, plus **Register School**, **Verify Email**, **Accept Invite**, and **Forgot / Reset Password** screens.
-3. **PR 4C — Platform `SUPER_ADMIN` Portal (`feat/web-super-admin`):**
+1. **PR 4A — Foundation, TypeScript Setup & Safe Backend Stack Logs (`feature/web-setup-typescript`):**
+   - Migrate existing starter shell to TypeScript (`tsconfig`, `main.tsx`, `App.tsx`, `typescript-eslint`), configure Vitest + Testing Library, install self-hosted VidyaSetu fonts/tokens (`@fontsource/plus-jakarta-sans`, `@fontsource/noto-sans-devanagari`), implement accessible AppShell (hiding unbuilt modules) + UI primitives (`Button`, `Card`, `Badge`, `Input`, `Modal`, `Table`, `Alert`, `EmptyState`, `Skeleton`, `ErrorBoundary`) + CSP header template + `web-checks` CI job.
+   - Update backend unhandled 500 error logging (`apps/api/app/core/errors.py`) so error logs keep safe stack locations (`file:function:line`) without exception messages or parameter values.
+2. **PR 4B — Auth Client, Route Guards, Login, Recovery & Playwright E2E (`feat/web-auth-login`):**
+   - Build API fetch client with in-memory token store, `credentials: 'include'`, `X-CSRF-Token` attachment, single-flight refresh queue, `<RequireAuth>` / `<RequireRole>` guards, **School Admin** & **Platform Admin** login screens (with a calm mobile-app notice for Teachers/Parents/Students), `/auth/me` header + Sign Out / Sign Out All Devices, Register School, Verify Email, Accept Invite, Forgot / Reset Password screens, plus targeted Playwright tests for login, refresh, CSRF, and logout.
+3. **Backend Prerequisite Directory & Profile Edit PR (After PR 4B, Before PR 4D):**
+   - Add paginated, searchable `GET /api/v1/school/teachers`, `GET /api/v1/school/students`, `GET /api/v1/school/parents`, and `GET /api/v1/school/invites` endpoints plus profile/contact `PATCH` with `AuditLog` so PR 4D/4E need zero UUID copy-pasting.
+4. **PR 4C — Platform `SUPER_ADMIN` Portal (`feat/web-super-admin`):**
    - Pending/Approved/Rejected/Suspended school management list, Approve / Reject / Suspend modals, and paginated non-PII Platform Audit Log viewer (`/platform/audit-logs`).
-4. **PR 4D — School Academic Setup (`feat/web-academic-setup`):**
-   - *(Depends on prerequisite backend directory endpoint `GET /api/v1/school/teachers` & `/school/students` unless merged before PR 4D — see Question 1.)*
-   - School Timezone & Academic Years (`create`, `list`, `set-current`), Classes & Sections CRUD (`Classes, Subjects & Teacher Assignment` base layout without unbuilt period mapping), Teacher Section Assignment/Unassignment, and Section Enrolment / Transfer / Withdrawal flows with `409 ENROLMENT_ATTENDANCE_CONFLICT` earliest-date guidance.
-5. **PR 4E — Students Onboarding, Parent Linking, Consents & Audit Logs (`feat/web-onboarding-consents`):**
-   - Contact-less/invited Student Provisioning + printable one-time activation slip, reissue activation code, Parent invite & `ParentStudent` linking/revocation, Offline consent ledger capture (handling `403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN` cleanly), assisted student password reset, and filtered School Audit Log explorer (`/school/audit-logs`).
-6. **PR 4F — Admin Dashboard & Daily Attendance Operations (`feat/web-admin-attendance`):**
+5. **PR 4D — School Academic Setup (`feat/web-academic-setup`):**
+   - School Timezone & Academic Years (`create`, `list`, `set-current`), Classes & Sections CRUD, Teacher Section Assignment/Unassignment (using the new `/school/teachers` picker), and Section Enrolment / Transfer / Withdrawal flows with `409 ENROLMENT_ATTENDANCE_CONFLICT` earliest-date guidance.
+6. **PR 4E — Students Onboarding, Parent Linking, Consents & Audit Logs (`feat/web-onboarding-consents`):**
+   - Contact-less/invited Student Provisioning + printable one-time activation slip, reissue activation code, Parent invite & `ParentStudent` linking/revocation, profile edit forms, Offline consent ledger capture (handling `403 PARENT_REVOCATION_OVERRIDE_FORBIDDEN` cleanly), assisted student password reset, and filtered School Audit Log explorer (`/school/audit-logs`).
+7. **PR 4F — Admin Dashboard & Daily Attendance Operations (`feat/web-admin-attendance`):**
    - Live Admin Dashboard backed by daily attendance report KPIs + pending section queue, section attendance view (`NOT_MARKED` badges), manual `ROSTER` & `CARD_SCAN` capture, audited late/locked override modal (`expected_version`, mandatory reason), session lock/unlock toggles, and paginated Daily Report table.
-7. **Later Phases (Deferred):**
-   - Subjects/Period Timetable, Academic Calendar Holidays/Leaves & Syllabus Shifts, Bulk CSV Import, and Fees Management screens will be added once corresponding backend modules are designed and built.
+8. **Later Phases (Deferred):**
+   - Subjects/Period Timetable, Academic Calendar Holidays/Leaves & Syllabus Shifts, Bulk CSV Import, and Fees Management screens stay hidden in navigation until corresponding backend modules are designed and built.
 
-## 8. Open Questions (Approval Needed Before PR 4A)
+## 8. Locked Decisions
 
-1. **Missing directory endpoints (`GET /school/teachers`, `GET /school/students`, `GET /school/parents`, `GET /school/invites`):** Right now assigning a teacher, enrolling a student, or linking a parent requires their UUID. Should we insert a tiny prerequisite backend PR (before PR 4D) adding those 4 paginated/searchable directory `GET` endpoints (plus optional profile/contact `PATCH`), or start PR 4A–4C in parallel cleanly first?
-2. **Non-admin roles on web Login (`TEACHER`, `PARENT`, `STUDENT`):** Stitch shows all 4 roles on the login screen. Should web Login only show **School Admin** and **Platform Admin** options with a calm footer note for teachers/parents/students ("Use the SchoolSync mobile app"), or keep the Stitch role cards and display a mobile-app redirect notice when non-admins select their role?
-3. **Deferred Stitch navigation items (`Academic Calendar`, `Fees Management`, `Subjects`):** Should we hide unbuilt sidebar links until their backend phases exist (cleaner UX, zero dead clicks), or show them visibly badged `"Coming Soon"`?
-4. **CSP font bundling:** Self-hosting `@fontsource/plus-jakarta-sans` and `@fontsource/noto-sans-devanagari` (plus Material Symbols SVG/font locally) lets production use strict `script-src 'self'; font-src 'self'` with zero external CDN dependencies. Approve self-hosted fonts over Google Fonts CDN?
-5. **Web unit test runner vs browser E2E:** Is **Vitest + React Testing Library** in `web-checks` sufficient for PR 4A–4F alongside local smoke verification, or should we also add a Playwright E2E job against FastAPI once PR 4B (`login`) lands?
+1. **Backend Directory & Profile Edit PR Timing:** Add a dedicated small backend PR providing paginated, searchable `teachers`, `students`, `parents`, and `invites` list endpoints plus profile edits **after PR 4B and before PR 4D**.
+2. **Web Login Scope:** Show only **School Admin** and **Platform Admin** sign-in on web, with a short informational note that teachers, parents, and students use the mobile app.
+3. **Unbuilt Modules Hidden:** Hide modules without backend APIs yet (`Subjects/Timetable`, `Academic Calendar`, `Fees Management`) from navigation cleanly—no dead or placeholder links.
+4. **Fonts:** Self-host **Plus Jakarta Sans** and **Noto Sans Devanagari** via local packages for strict `'self'` CSP with zero external font CDN calls.
+5. **Testing Scope:** Use **Vitest + Testing Library** starting in PR 4A (`web-checks` CI), and add focused **Playwright** browser tests in PR 4B for login, cookie refresh, CSRF, and logout.
+6. **Safe Error-Log Traceability (PR 4A):** Unhandled 500 error logs preserve compact `file:function:line` stack locations while omitting raw exception messages and parameter values.

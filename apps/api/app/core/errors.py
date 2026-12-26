@@ -1,6 +1,7 @@
 """Central exception types and standardized JSON error formatting."""
 
 import logging
+import traceback
 from collections.abc import Sequence
 from typing import Any
 
@@ -102,6 +103,26 @@ def _sanitize_validation_errors(raw_errors: Sequence[Any]) -> list[dict[str, Any
     return list(jsonable_encoder(sanitized))
 
 
+def _format_safe_stack_locations(exc: BaseException) -> str:
+    """Format file:function:line stack frames without exception messages or values."""
+    tb = exc.__traceback__
+    if tb is None:
+        return "none"
+    frames = traceback.extract_tb(tb)[-10:]
+    formatted: list[str] = []
+    for frame in frames:
+        norm_path = frame.filename.replace("\\", "/")
+        marker = "/apps/api/"
+        marker_idx = norm_path.lower().find(marker)
+        if marker_idx != -1:
+            rel_path = norm_path[marker_idx + len(marker) :]
+        else:
+            parts = [part for part in norm_path.split("/") if part]
+            rel_path = "/".join(parts[-3:]) if len(parts) >= 3 else norm_path
+        formatted.append(f"{rel_path}:{frame.name}:{frame.lineno}")
+    return " -> ".join(formatted) if formatted else "none"
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register centralized HTTP, validation, domain, and fallback error handlers."""
 
@@ -148,13 +169,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         request_id = getattr(request.state, "request_id", None)
-        # Log only correlation ID, HTTP method, and exception class name so bound SQL
-        # parameters (card codes, emails, tokens, student names) never hit log sinks.
+        # Keep safe file:function:line locations for debugging without str(exc) or SQL
+        # parameter values so card codes, tokens, passwords, and PII never reach logs.
         logger.error(
-            "Unhandled exception for request_id=%s method=%s error_type=%s",
+            "Unhandled exception for request_id=%s method=%s error_type=%s stack=%s",
             request_id,
             request.method,
             type(exc).__name__,
+            _format_safe_stack_locations(exc),
         )
         return _error_response(
             request,

@@ -1,34 +1,95 @@
-// Root router configuring route-level lazy loading inside the root ErrorBoundary and AppShell.
+// Application route map connecting public auth pages, session guards, and lazy-loaded consoles.
 
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthContext'
+import { useAuth } from './auth/useAuth'
+import { RedirectIfAuthenticated, RequireAuth, RequireRole } from './auth/RouteGuards'
 import { AppShell } from './components/layout/AppShell'
 import { Card, CardBody, ErrorBoundary, Skeleton } from './components/ui'
 
-const AdminSetupPlaceholderPage = lazy(() => import('./routes/AdminSetupPlaceholderPage'))
+const LoginPage = lazy(() => import('./routes/LoginPage'))
+const VerifyEmailPage = lazy(() => import('./routes/VerifyEmailPage'))
+const ForgotPasswordPage = lazy(() => import('./routes/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
+const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
+const PlatformHomePage = lazy(() => import('./routes/PlatformHomePage'))
 
 function RouteLoadingFallback() {
   return (
-    <Card>
-      <CardBody>
-        <Skeleton lines={4} label="Loading admin view" />
-      </CardBody>
-    </Card>
+    <div className="vs-auth-loading">
+      <Card>
+        <CardBody>
+          <Skeleton lines={4} label="Loading admin view" />
+        </CardBody>
+      </Card>
+    </div>
+  )
+}
+
+function SchoolWorkspaceEntry() {
+  const { user } = useAuth()
+  if (user?.role === 'SUPER_ADMIN') {
+    return <Navigate to="/platform" replace />
+  }
+  return (
+    <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+      <AppShell pageTitle="School Workspace">
+        <SchoolAdminHomePage />
+      </AppShell>
+    </RequireRole>
   )
 }
 
 export function AppRoutes() {
   return (
-    <AppShell pageTitle="Workspace Overview">
-      <ErrorBoundary>
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<AdminSetupPlaceholderPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </ErrorBoundary>
-    </AppShell>
+    <ErrorBoundary>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <RedirectIfAuthenticated>
+                <LoginPage key="school" defaultPortal="SCHOOL_ADMIN" />
+              </RedirectIfAuthenticated>
+            }
+          />
+          <Route
+            path="/platform/login"
+            element={
+              <RedirectIfAuthenticated>
+                <LoginPage key="platform" defaultPortal="SUPER_ADMIN" />
+              </RedirectIfAuthenticated>
+            }
+          />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <SchoolWorkspaceEntry />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/platform"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                  <AppShell pageTitle="Platform Console">
+                    <PlatformHomePage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   )
 }
 
@@ -36,7 +97,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   )

@@ -1,7 +1,8 @@
-// Responsive admin workspace shell providing keyboard skip navigation and accessible drawer controls.
+// Responsive admin workspace shell providing role-scoped nav, identity header, and sign out controls.
 
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/useAuth'
 import { Badge, Button, Icon, type IconName } from '../ui'
 
 export interface NavItem {
@@ -10,11 +11,19 @@ export interface NavItem {
   icon: IconName
 }
 
-const ADMIN_NAV_ITEMS: readonly NavItem[] = [
+const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
   {
     to: '/',
-    label: 'Workspace Overview',
+    label: 'School Workspace',
     icon: 'dashboard',
+  },
+]
+
+const PLATFORM_ADMIN_NAV: readonly NavItem[] = [
+  {
+    to: '/platform',
+    label: 'Platform Console',
+    icon: 'shield',
   },
 ]
 
@@ -25,7 +34,10 @@ interface AppShellProps {
 
 export function AppShell({ pageTitle, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const sidebarId = useId()
+  const navigate = useNavigate()
+  const { user, school, signOut, signOutAll } = useAuth()
 
   useEffect(() => {
     if (!drawerOpen) {
@@ -41,6 +53,24 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [drawerOpen])
+
+  const navItems = user?.role === 'SUPER_ADMIN' ? PLATFORM_ADMIN_NAV : SCHOOL_ADMIN_NAV
+  const loginTarget = user?.role === 'SUPER_ADMIN' ? '/platform/login' : '/login'
+  const roleLabel = user?.role === 'SUPER_ADMIN' ? 'Platform Admin' : 'School Admin'
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    await signOut()
+    setSigningOut(false)
+    navigate(loginTarget, { replace: true })
+  }
+
+  async function handleSignOutAll() {
+    setSigningOut(true)
+    await signOutAll()
+    setSigningOut(false)
+    navigate(loginTarget, { replace: true })
+  }
 
   return (
     <div className="vs-shell">
@@ -66,13 +96,15 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
             <Icon name="shield" size={20} />
           </span>
           <div>
-            <p className="vs-sidebar__brand-name">SchoolSync</p>
-            <p className="vs-sidebar__brand-sub">Admin Console</p>
+            <p className="vs-sidebar__brand-name">VidyaSetu</p>
+            <p className="vs-sidebar__brand-sub">
+              {school ? `${school.name} (${school.code})` : 'SchoolSync Platform'}
+            </p>
           </div>
         </div>
 
         <nav className="vs-sidebar__nav">
-          {ADMIN_NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -104,7 +136,30 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
             </Button>
             <h1 className="vs-topbar__title">{pageTitle}</h1>
           </div>
-          <Badge variant="accent">PR 4A Foundation</Badge>
+
+          <div className="vs-topbar__actions">
+            {user ? (
+              <div className="vs-user-chip">
+                <span className="vs-user-chip__name">{user.full_name}</span>
+                <Badge variant="accent">{roleLabel}</Badge>
+              </div>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              <Icon name="logout" size={16} />
+              <span>Sign Out</span>
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={signingOut}
+              onClick={() => void handleSignOutAll()}
+            >
+              Sign Out All
+            </Button>
+          </div>
         </header>
 
         <main id="main-content" tabIndex={-1} className="vs-main">

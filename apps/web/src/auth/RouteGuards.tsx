@@ -1,0 +1,145 @@
+// Client-side authentication and role guards; FastAPI remains the server-side authority.
+
+import type { ReactNode } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Alert, Button, Card, CardBody, CardHeader, Skeleton } from '../components/ui'
+import type { UserRole } from '../types/auth'
+import { useAuth } from './useAuth'
+import {
+  defaultRouteForRole,
+  isAdminWebRole,
+  loginRouteForPath,
+  sanitizeRedirectPath,
+} from './redirect'
+
+function AuthBootScreen() {
+  return (
+    <div className="vs-auth-loading" aria-label="Restoring authenticated session">
+      <Card>
+        <CardBody>
+          <Skeleton lines={4} label="Checking active session" />
+        </CardBody>
+      </Card>
+    </div>
+  )
+}
+
+export function RequireAuth({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth()
+  const location = useLocation()
+
+  if (status === 'booting') {
+    return <AuthBootScreen />
+  }
+
+  if (status !== 'authenticated' || !user) {
+    const requestedPath = sanitizeRedirectPath(
+      `${location.pathname}${location.search}`,
+      '/',
+    )
+    const loginPath = loginRouteForPath(location.pathname)
+    return (
+      <Navigate
+        to={`${loginPath}?next=${encodeURIComponent(requestedPath)}`}
+        replace
+      />
+    )
+  }
+
+  return <>{children}</>
+}
+
+interface RequireRoleProps {
+  allowedRoles: readonly UserRole[]
+  children: ReactNode
+}
+
+export function RequireRole({ allowedRoles, children }: RequireRoleProps) {
+  const { status, user, signOut } = useAuth()
+
+  if (status === 'booting') {
+    return <AuthBootScreen />
+  }
+
+  if (!user) {
+    return null
+  }
+
+  if (!isAdminWebRole(user.role)) {
+    return (
+      <div className="vs-boundary-fallback">
+        <Card>
+          <CardHeader
+            title="Mobile App Required"
+            subtitle="The web workspace is reserved for School Administrators and Platform Administrators."
+          />
+          <CardBody>
+            <div className="vs-stack">
+              <Alert
+                variant="warning"
+                title="Use the SchoolSync Mobile App"
+                message={`Your account has role ${user.role}. Teachers, parents, and students use the mobile app for daily classrooms and family views.`}
+              />
+              <div>
+                <Button variant="secondary" onClick={() => void signOut()}>
+                  Sign Out
+                </Button>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    )
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    const targetHome = defaultRouteForRole(user.role)
+    return (
+      <div className="vs-boundary-fallback">
+        <Card>
+          <CardHeader
+            title="Access Restricted"
+            subtitle="This console section belongs to a different administrative role."
+          />
+          <CardBody>
+            <div className="vs-stack">
+              <Alert
+                variant="error"
+                title="Insufficient Role Permissions"
+                message={`Signed in as ${user.role}. You do not have permission to view this workspace.`}
+              />
+              <div className="vs-row-actions">
+                <Link to={targetHome} className="vs-btn vs-btn--primary">
+                  Go to Your Workspace
+                </Link>
+                <Button variant="secondary" onClick={() => void signOut()}>
+                  Sign Out
+                </Button>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    )
+  }
+
+  return <>{children}</>
+}
+
+export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth()
+  const location = useLocation()
+
+  if (status === 'booting') {
+    return <AuthBootScreen />
+  }
+
+  if (status === 'authenticated' && user) {
+    const search = new URLSearchParams(location.search)
+    const fallback = defaultRouteForRole(user.role)
+    const safeTarget = sanitizeRedirectPath(search.get('next'), fallback)
+    return <Navigate to={safeTarget} replace />
+  }
+
+  return <>{children}</>
+}

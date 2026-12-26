@@ -728,3 +728,453 @@ textarea {
   flex-direction: column;
   gap: var(--space-md);
 }
+
+/* Authenticated header action bar & user identity chip */
+.vs-topbar__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.vs-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.vs-user-chip__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.vs-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.vs-auth-loading {
+  max-width: 720px;
+  margin: var(--space-xl) auto;
+  padding: 0 var(--space-md);
+}
+
+/* Public auth & Stitch-aligned split login shell */
+.vs-auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  background-color: var(--color-canvas);
+}
+
+.vs-auth-topbar {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.vs-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.vs-auth-brand__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  flex-shrink: 0;
+}
+
+.vs-auth-brand__title {
+  display: block;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.vs-auth-brand__sub {
+  display: block;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.vs-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.vs-status-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.vs-auth-single-main {
+  max-width: 560px;
+  width: 100%;
+  margin: auto;
+}
+
+.vs-login-card {
+  max-width: 1040px;
+  width: 100%;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.vs-login-aside {
+  background-color: #f4f5ff;
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xl);
+}
+
+.vs-promise-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #3730a3;
+}
+
+.vs-login-headline {
+  margin: 0;
+  font-size: 1.875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.vs-login-lead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.vs-promise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.vs-promise-list__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9375rem;
+  color: var(--color-text-primary);
+}
+
+.vs-promise-list__icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vs-login-body {
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.vs-section-heading {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.vs-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.vs-role-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.vs-role-card:hover {
+  background-color: var(--color-surface-subtle);
+}
+
+.vs-role-card--active {
+  background-color: #f4f5ff;
+  border: 2px solid var(--color-primary);
+}
+
+.vs-role-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-soft);
+  color: #3730a3;
+  flex-shrink: 0;
+}
+
+.vs-role-card--active .vs-role-card__icon {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.vs-role-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.vs-role-card__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.vs-role-card__sub {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.vs-role-card__state {
+  color: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+.vs-role-card--active .vs-role-card__state {
+  color: var(--color-primary);
+}
+
+.vs-mobile-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.vs-mobile-note__icon {
+  color: #3730a3;
+  flex-shrink: 0;
+}
+
+.vs-credential-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.vs-credential-box__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vs-credential-box__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.vs-secure-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-soft);
+  color: #3730a3;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.vs-segment {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  width: fit-content;
+}
+
+.vs-segment__btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 0;
+  background-color: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.vs-segment__btn--active {
+  background-color: var(--color-primary-soft);
+  color: #3730a3;
+}
+
+.vs-password-wrap {
+  position: relative;
+}
+
+.vs-password-wrap .vs-input {
+  padding-right: 48px;
+}
+
+.vs-password-toggle {
+  position: absolute;
+  right: 2px;
+  top: 26px;
+  min-height: 44px;
+  padding: 8px;
+}
+
+.vs-login-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vs-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #3730a3;
+  text-decoration: none;
+}
+
+.vs-link:hover {
+  text-decoration: underline;
+}
+
+.vs-btn--full {
+  width: 100%;
+  min-height: 48px;
+}
+
+.vs-auth-footer {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.vs-auth-footer p {
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .vs-login-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vs-login-aside {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-lg);
+  }
+
+  .vs-login-body {
+    padding: var(--space-lg);
+  }
+}
+
+@media (max-width: 639px) {
+  .vs-auth-page {
+    padding: var(--space-md);
+  }
+
+  .vs-role-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vs-credential-box {
+    padding: var(--space-md);
+  }
+}

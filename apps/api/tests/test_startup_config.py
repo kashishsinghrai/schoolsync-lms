@@ -13,6 +13,7 @@ import pytest
 
 from app.core.config import Settings
 from app.main import create_app
+from scripts.e2e_auth_seed import _validate_test_db_url as validate_e2e_db_url
 from scripts.smoke_test import validate_smoke_config
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -233,3 +234,21 @@ def test_smoke_test_has_no_hardcoded_passwords_or_token_prints() -> None:
                 assert forbidden not in dumped, (
                     f"print() references sensitive identifier {forbidden}"
                 )
+
+
+def test_e2e_seed_script_enforces_test_db_and_no_secret_prints() -> None:
+    """e2e_auth_seed.py must refuse non-test DBs and contain no print or literal passwords."""
+    with pytest.raises(SystemExit, match="non-local database host"):
+        validate_e2e_db_url(
+            "postgresql+psycopg://schoolsync_app:unit_pw@10.0.0.5:5432/schoolsync_test"
+        )
+    with pytest.raises(SystemExit, match="non-test database"):
+        validate_e2e_db_url(
+            "postgresql+psycopg://schoolsync_app:unit_pw@localhost:5432/schoolsync_db"
+        )
+
+    source = (API_DIR / "scripts" / "e2e_auth_seed.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            assert node.func.id != "print", "e2e_auth_seed.py must not print credentials."

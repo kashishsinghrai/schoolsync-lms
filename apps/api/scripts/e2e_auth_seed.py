@@ -1,0 +1,243 @@
+"""Ephemeral Playwright E2E seed helper writing test credentials only to a local JSON file.
+
+Safety guarantees:
+- Refuses to run when APP_ENV=production.
+- Connects strictly to SCHOOLSYNC_TEST_DATABASE_URL (never DATABASE_URL / schoolsync_db).
+- Uses runtime-generated high-entropy passwords and tokens only.
+- Never prints passwords or tokens to stdout/stderr logs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import sys
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.orm import Session, sessionmaker
+
+API_DIR = Path(__file__).resolve().parents[1]
+if str(API_DIR) not in sys.path:
+    sys.path.insert(0, str(API_DIR))
+
+from app.core.config import Settings  # noqa: E402
+from app.core.security import generate_opaque_token, hash_password  # noqa: E402
+from app.models import (  # noqa: E402
+    EmailVerificationToken,
+    PasswordResetChannel,
+    PasswordResetToken,
+    School,
+    SchoolStatus,
+    User,
+    UserRole,
+)
+
+ALLOWED_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+FORBIDDEN_DB_NAMES = frozenset({"schoolsync_db", "postgres", "template0", "template1"})
+
+
+def _validate_test_db_url(raw_url: str | None) -> URL:
+    """Ensure seed script targets only a local dedicated schoolsync_*_test database."""
+    if not raw_url:
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL must be set before running e2e_auth_seed.py."
+        )
+    parsed = make_url(raw_url)
+    host = (parsed.host or "").strip("[]").lower()
+    if host not in ALLOWED_LOCAL_HOSTS:
+        raise SystemExit(
+            f"Refusing non-local database host {parsed.host!r} in e2e_auth_seed.py."
+        )
+    if not parsed.username or not parsed.password or not parsed.database:
+        raise SystemExit(
+            "SCHOOLSYNC_TEST_DATABASE_URL must include username, password, and database."
+        )
+    if parsed.password.startswith("CHANGE_ME"):
+        raise SystemExit("SCHOOLSYNC_TEST_DATABASE_URL still uses a placeholder password.")
+    db_name = parsed.database
+    if (
+        db_name in FORBIDDEN_DB_NAMES
+        or not db_name.startswith("schoolsync_")
+        or "test" not in db_name.lower()
+    ):
+        raise SystemExit(
+            f"Refusing non-test database {db_name!r}; e2e_auth_seed.py only targets test DB."
+        )
+    return parsed
+
+
+def _build_runtime_password() -> str:
+    """Generate a high-entropy 12+ character password at runtime."""
+    return f"E2e!{secrets.token_urlsafe(15)}"
+
+
+def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
+    """Insert clean isolated test principals, pending school token, and reset token."""
+    tag = uuid.uuid4().hex[:8].upper()
+    now = datetime.now(UTC)
+
+    school_code = f"E2E_{tag}"
+    pending_code = f"E2EP_{tag}"
+
+    school = School(
+        name=f"E2E VidyaSetu Academy {tag}",
+        code=school_code,
+        board="CBSE",
+        city="Pune",
+        state="Maharashtra",
+        timezone="Asia/Kolkata",
+        status=SchoolStatus.APPROVED,
+        identity_verified_note="Seeded by local Playwright E2E harness",
+    )
+    pending_school = School(
+        name=f"E2E Pending School {tag}",
+        code=pending_code,
+        board="CBSE",
+        city="Pune",
+        state="Maharashtra",
+        timezone="Asia/Kolkata",
+        status=SchoolStatus.PENDING_APPROVAL,
+        verification_expires_at=now + timedelta(hours=24),
+    )
+    db.add_all([school, pending_school])
+    db.flush()
+
+    school_admin_email = f"principal_{tag.lower()}@e2e.test"
+    school_admin_password = _build_runtime_password()
+    school_admin = User(
+        school_id=school.id,
+        role=UserRole.SCHOOL_ADMIN,
+        full_name="E2E School Principal",
+        email=school_admin_email,
+        password_hash=hash_password(school_admin_password, min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+
+    reset_admin_email = f"reset_admin_{tag.lower()}@e2e.test"
+    reset_admin_initial_pw = _build_runtime_password()
+    reset_admin_new_pw = _build_runtime_password()
+    reset_admin = User(
+        school_id=school.id,
+        role=UserRole.SCHOOL_ADMIN,
+        full_name="E2E Reset Principal",
+        email=reset_admin_email,
+        password_hash=hash_password(reset_admin_initial_pw, min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+
+    pending_admin_email = f"pending_{tag.lower()}@e2e.test"
+    pending_admin_pw = _build_runtime_password()
+    pending_admin = User(
+        school_id=pending_school.id,
+        role=UserRole.SCHOOL_ADMIN,
+        full_name="E2E Pending Admin",
+        email=pending_admin_email,
+        password_hash=hash_password(pending_admin_pw, min_length=12),
+        is_active=True,
+        email_verified_at=None,
+        activated_at=None,
+    )
+
+    super_admin_email = f"platform_{tag.lower()}@e2e.test"
+    super_admin_password = _build_runtime_password()
+    super_admin = User(
+        school_id=None,
+        role=UserRole.SUPER_ADMIN,
+        full_name="E2E Platform Operator",
+        email=super_admin_email,
+        password_hash=hash_password(super_admin_password, min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+
+    db.add_all([school_admin, reset_admin, pending_admin, super_admin])
+    db.flush()
+
+    raw_verify_token, verify_digest = generate_opaque_token()
+    db.add(
+        EmailVerificationToken(
+            school_id=pending_school.id,
+            user_id=pending_admin.id,
+            token_hash=verify_digest,
+            attempt_count=0,
+            max_attempts=5,
+            expires_at=now + timedelta(hours=24),
+        )
+    )
+
+    raw_reset_token, reset_digest = generate_opaque_token()
+    db.add(
+        PasswordResetToken(
+            user_id=reset_admin.id,
+            school_id=school.id,
+            token_hash=reset_digest,
+            delivery_channel=PasswordResetChannel.EMAIL,
+            issued_by_id=None,
+            attempt_count=0,
+            max_attempts=5,
+            expires_at=now + timedelta(minutes=30),
+        )
+    )
+
+    db.commit()
+    return {
+        "school_code": school_code,
+        "school_name": school.name,
+        "school_admin_email": school_admin_email,
+        "school_admin_password": school_admin_password,
+        "reset_admin_email": reset_admin_email,
+        "reset_admin_new_password": reset_admin_new_pw,
+        "super_admin_email": super_admin_email,
+        "super_admin_password": super_admin_password,
+        "verify_token": raw_verify_token,
+        "reset_token": raw_reset_token,
+        "app_env": settings.app_env,
+    }
+
+
+def main() -> int:
+    """Parse output file path, seed test database safely, and write credentials JSON."""
+    parser = argparse.ArgumentParser(description="Seed local test DB for Playwright auth E2E.")
+    parser.add_argument(
+        "--output-file",
+        required=True,
+        help="Path to write temporary JSON credentials for the Playwright runner.",
+    )
+    args = parser.parse_args()
+
+    settings = Settings(_env_file=".env")
+    if settings.app_env == "production":
+        raise SystemExit("Refusing to seed E2E fixtures when APP_ENV=production.")
+
+    test_url = _validate_test_db_url(settings.schoolsync_test_database_url)
+    engine = create_engine(test_url, future=True)
+    session_local = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    try:
+        with session_local() as db:
+            db.execute(text("SELECT 1"))
+            data = seed_e2e_auth_records(db, settings=settings)
+    finally:
+        engine.dispose()
+
+    out_path = Path(args.output_file)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(data), encoding="utf-8")
+    if os.name == "posix":
+        out_path.chmod(0o600)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

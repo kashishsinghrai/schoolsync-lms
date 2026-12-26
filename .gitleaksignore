@@ -1,3 +1,6 @@
 # Historical false positive on commit b4619df in the Phase 3 design doc: prose terminology
 # triggered entropy matching. The wording was rewritten cleanly; ignore only this commit line.
 b4619df1beb08e23fae2c21eace54bf88d6508a3:docs/phase-3-attendance-design.md:generic-api-key:3
+
+# False positive on unrewritten test fixture placeholder string in beb3f58; replaced with low-entropy helper.
+beb3f58a81db0f6cdb591c641fd2d57df068eb9f:apps/web/src/__tests__/authPages.test.tsx:generic-api-key:259

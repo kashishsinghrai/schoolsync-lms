@@ -24,6 +24,7 @@ export type IconName =
   | 'eyeOff'
   | 'chevronDown'
   | 'user'
+  | 'search'
 
 interface IconProps {
   name: IconName
@@ -230,6 +231,13 @@ export function Icon({ name, size = 18, className }: IconProps) {
         <svg {...commonProps}>
           <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
           <circle cx="12" cy="7" r="4" />
+        </svg>
+      )
+    case 'search':
+      return (
+        <svg {...commonProps}>
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
         </svg>
       )
   }

@@ -1,6 +1,6 @@
-// Platform Schools directory supporting status filters, pagination, and review workflows.
+// Platform Schools directory supporting server-side search, status filters, pagination, and review workflows.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { fetchPlatformSchools } from '../api/platformApi'
@@ -24,6 +24,7 @@ import {
 import type { SchoolStatus } from '../types/auth'
 import type { PlatformSchoolSummary } from '../types/platform'
 import {
+  formatCount,
   formatSchoolLocation,
   formatSchoolStatusLabel,
   formatShortDate,
@@ -54,6 +55,9 @@ function parseStatusParam(raw: string | null): SchoolStatus | 'ALL' {
 export default function PlatformSchoolsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeFilter = parseStatusParam(searchParams.get('status'))
+  const committedSearch = (searchParams.get('q') ?? '').trim()
+
+  const [draftSearch, setDraftSearch] = useState(committedSearch)
   const [offset, setOffset] = useState(0)
   const [schools, setSchools] = useState<PlatformSchoolSummary[]>([])
   const [total, setTotal] = useState(0)
@@ -72,6 +76,7 @@ export default function PlatformSchoolsPage() {
 
     fetchPlatformSchools({
       status: activeFilter === 'ALL' ? null : activeFilter,
+      q: committedSearch || null,
       limit: PAGE_LIMIT,
       offset,
       signal: controller.signal,
@@ -106,7 +111,18 @@ export default function PlatformSchoolsPage() {
       active = false
       controller.abort()
     }
-  }, [activeFilter, offset, reloadTick])
+  }, [activeFilter, committedSearch, offset, reloadTick])
+
+  function updateQueryParams(nextStatus: SchoolStatus | 'ALL', nextQuery: string) {
+    const nextParams: Record<string, string> = {}
+    if (nextStatus !== 'ALL') {
+      nextParams.status = nextStatus
+    }
+    if (nextQuery) {
+      nextParams.q = nextQuery
+    }
+    setSearchParams(nextParams)
+  }
 
   function triggerReload() {
     setLoading(true)
@@ -121,11 +137,41 @@ export default function PlatformSchoolsPage() {
     setErrorMessage(null)
     setRequestId(null)
     setBannerMessage(null)
-    if (nextFilter === 'ALL') {
-      setSearchParams({})
-    } else {
-      setSearchParams({ status: nextFilter })
-    }
+    updateQueryParams(nextFilter, committedSearch)
+    setReloadTick((prev) => prev + 1)
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const normalized = draftSearch.trim()
+    setLoading(true)
+    setOffset(0)
+    setErrorMessage(null)
+    setRequestId(null)
+    setBannerMessage(null)
+    updateQueryParams(activeFilter, normalized)
+    setReloadTick((prev) => prev + 1)
+  }
+
+  function handleClearSearch() {
+    setDraftSearch('')
+    setLoading(true)
+    setOffset(0)
+    setErrorMessage(null)
+    setRequestId(null)
+    setBannerMessage(null)
+    updateQueryParams(activeFilter, '')
+    setReloadTick((prev) => prev + 1)
+  }
+
+  function handleResetAllFilters() {
+    setDraftSearch('')
+    setLoading(true)
+    setOffset(0)
+    setErrorMessage(null)
+    setRequestId(null)
+    setBannerMessage(null)
+    setSearchParams({})
     setReloadTick((prev) => prev + 1)
   }
 
@@ -168,20 +214,19 @@ export default function PlatformSchoolsPage() {
     {
       key: 'status',
       header: 'Status',
+      noWrap: true,
       render: (row) => {
         const meta = formatSchoolStatusLabel(row.status)
         return (
           <div className="vs-cell-stack">
-            <div>
-              <Badge variant={meta.variant}>{meta.label}</Badge>
-            </div>
+            <Badge variant={meta.variant}>{meta.label}</Badge>
             {row.status === 'PENDING_APPROVAL' ? (
-              <span className="vs-cell-sub">
+              <span className="vs-cell-sub vs-nowrap">
                 {row.admin_email_verified
                   ? 'Email verified'
                   : row.verification_expired
                     ? 'Verification expired'
-                    : 'Awaiting email confirmation'}
+                    : 'Verification note needed'}
               </span>
             ) : null}
           </div>
@@ -191,35 +236,40 @@ export default function PlatformSchoolsPage() {
     {
       key: 'people',
       header: 'Accounts',
+      noWrap: true,
       render: (row) => (
-        <span className="vs-cell-sub tabular-nums">
-          {row.counts.admins} admin · {row.counts.teachers} teachers · {row.counts.students}{' '}
-          students
+        <span className="vs-cell-sub tabular-nums vs-nowrap">
+          {formatCount(row.counts.admins, 'admin')} ·{' '}
+          {formatCount(row.counts.teachers, 'teacher')} ·{' '}
+          {formatCount(row.counts.parents, 'parent')} ·{' '}
+          {formatCount(row.counts.students, 'student')}
         </span>
       ),
     },
     {
       key: 'created',
       header: 'Registered',
+      noWrap: true,
       render: (row) => <span className="tabular-nums">{formatShortDate(row.created_at)}</span>,
     },
     {
       key: 'actions',
       header: 'Actions',
+      noWrap: true,
       render: (row) => (
         <div className="vs-row-actions">
           {row.status === 'PENDING_APPROVAL' && !row.verification_expired ? (
-            <Button variant="primary" onClick={() => openModal(row, 'approve')}>
-              Approve
+            <Button variant="outlinePrimary" onClick={() => openModal(row, 'approve')}>
+              {row.admin_email_verified ? 'Approve' : 'Review'}
             </Button>
           ) : null}
           {row.status === 'PENDING_APPROVAL' ? (
-            <Button variant="danger" onClick={() => openModal(row, 'reject')}>
+            <Button variant="outlineDanger" onClick={() => openModal(row, 'reject')}>
               Reject
             </Button>
           ) : null}
           {row.status === 'APPROVED' ? (
-            <Button variant="danger" onClick={() => openModal(row, 'suspend')}>
+            <Button variant="outlineDanger" onClick={() => openModal(row, 'suspend')}>
               Suspend
             </Button>
           ) : null}
@@ -254,8 +304,8 @@ export default function PlatformSchoolsPage() {
 
       <Card>
         <CardHeader
-          title="Schools"
-          subtitle="Manage school registrations, approvals, and account status."
+          title="School Registrations"
+          subtitle="Search schools, review pending registrations, and manage account status."
           actions={
             <Button
               variant="secondary"
@@ -270,6 +320,28 @@ export default function PlatformSchoolsPage() {
         />
         <CardBody>
           <div className="vs-stack">
+            <form className="vs-search-form" onSubmit={handleSearchSubmit}>
+              <div className="vs-search-input-wrap">
+                <Icon name="search" size={16} className="vs-search-icon" />
+                <input
+                  type="search"
+                  aria-label="Search schools by name or code"
+                  className="vs-search-input"
+                  placeholder="Search by school name or code..."
+                  value={draftSearch}
+                  onChange={(e) => setDraftSearch(e.target.value)}
+                />
+              </div>
+              <Button type="submit" variant="secondary">
+                Search
+              </Button>
+              {committedSearch || draftSearch ? (
+                <Button type="button" variant="ghost" onClick={handleClearSearch}>
+                  Clear
+                </Button>
+              ) : null}
+            </form>
+
             <div className="vs-filter-bar">
               <div className="vs-filter-pills" role="group" aria-label="Filter schools by status">
                 {STATUS_FILTERS.map((filter) => {
@@ -289,7 +361,9 @@ export default function PlatformSchoolsPage() {
               </div>
               {!loading ? (
                 <p className="vs-muted tabular-nums">
-                  {total === 0 ? '0 schools' : `Showing ${rangeStart}–${rangeEnd} of ${total}`}
+                  {total === 0
+                    ? '0 schools'
+                    : `Showing ${rangeStart}–${rangeEnd} of ${formatCount(total, 'school')}`}
                 </p>
               ) : null}
             </div>
@@ -300,11 +374,11 @@ export default function PlatformSchoolsPage() {
               <EmptyState
                 icon="building"
                 title="No matching schools"
-                description="No school registrations match the selected status filter."
+                description="No school registrations match your current search or status filter."
                 action={
-                  activeFilter !== 'ALL' ? (
-                    <Button variant="secondary" onClick={() => handleFilterChange('ALL')}>
-                      Show All Schools
+                  activeFilter !== 'ALL' || committedSearch ? (
+                    <Button variant="secondary" onClick={handleResetAllFilters}>
+                      Reset Filters
                     </Button>
                   ) : undefined
                 }

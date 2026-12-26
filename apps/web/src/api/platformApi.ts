@@ -11,8 +11,12 @@ import type {
 } from '../types/platform'
 import { apiRequest } from './client'
 
+export type SchoolSortOrder = 'newest' | 'oldest'
+
 export interface FetchPlatformSchoolsParams {
   status?: SchoolStatus | null
+  q?: string | null
+  sort?: SchoolSortOrder
   limit?: number
   offset?: number
   signal?: AbortSignal
@@ -24,6 +28,12 @@ export function fetchPlatformSchools(
   const search = new URLSearchParams()
   if (params.status) {
     search.set('status', params.status)
+  }
+  if (params.q && params.q.trim()) {
+    search.set('q', params.q.trim())
+  }
+  if (params.sort) {
+    search.set('sort', params.sort)
   }
   if (typeof params.limit === 'number') {
     search.set('limit', String(params.limit))

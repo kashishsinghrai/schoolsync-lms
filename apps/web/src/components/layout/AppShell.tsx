@@ -138,34 +138,43 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
         aria-label="Primary administration navigation"
         className={`vs-sidebar${drawerOpen ? ' vs-sidebar--open' : ''}`}
       >
-        <div className="vs-sidebar__brand">
-          <span className="vs-sidebar__brand-icon">
-            <Icon name="shield" size={20} />
-          </span>
-          <div>
-            <p className="vs-sidebar__brand-name">VidyaSetu</p>
-            <p className="vs-sidebar__brand-sub">
-              {school ? `${school.name} (${school.code})` : 'Platform Administration'}
-            </p>
+        <div className="vs-sidebar__inner">
+          <div className="vs-sidebar__top">
+            <div className="vs-sidebar__brand">
+              <span className="vs-sidebar__brand-icon">
+                <Icon name="shield" size={20} />
+              </span>
+              <div>
+                <p className="vs-sidebar__brand-name">VidyaSetu</p>
+                <p className="vs-sidebar__brand-sub">
+                  {school ? `${school.name} (${school.code})` : 'Platform Administration'}
+                </p>
+              </div>
+            </div>
+
+            <nav className="vs-sidebar__nav">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={Boolean(item.exact)}
+                  onClick={() => setDrawerOpen(false)}
+                  className={({ isActive }) =>
+                    `vs-nav-link${isActive ? ' vs-nav-link--active' : ''}`
+                  }
+                >
+                  <Icon name={item.icon} size={18} />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          <div className="vs-sidebar__footer">
+            <p className="vs-sidebar__footer-label">{roleLabel}</p>
+            <p className="vs-sidebar__footer-meta">SchoolSync Portal</p>
           </div>
         </div>
-
-        <nav className="vs-sidebar__nav">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={Boolean(item.exact)}
-              onClick={() => setDrawerOpen(false)}
-              className={({ isActive }) =>
-                `vs-nav-link${isActive ? ' vs-nav-link--active' : ''}`
-              }
-            >
-              <Icon name={item.icon} size={18} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
       </aside>
 
       <div className="vs-shell__body">

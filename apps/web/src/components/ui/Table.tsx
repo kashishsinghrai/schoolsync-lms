@@ -7,6 +7,7 @@ export interface TableColumn<T> {
   header: string
   render: (row: T) => ReactNode
   numeric?: boolean
+  noWrap?: boolean
 }
 
 interface TableProps<T> {
@@ -28,7 +29,12 @@ export function Table<T>({ caption, columns, rows, getRowKey }: TableProps<T>) {
                 <th
                   key={col.key}
                   scope="col"
-                  className={col.numeric ? 'vs-table__num' : undefined}
+                  className={[
+                    col.numeric ? 'vs-table__num' : '',
+                    col.noWrap ? 'vs-nowrap' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined}
                 >
                   {col.header}
                 </th>
@@ -41,7 +47,12 @@ export function Table<T>({ caption, columns, rows, getRowKey }: TableProps<T>) {
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={col.numeric ? 'vs-table__num tabular-nums' : undefined}
+                    className={[
+                      col.numeric ? 'vs-table__num tabular-nums' : '',
+                      col.noWrap ? 'vs-nowrap' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined}
                   >
                     {col.render(row)}
                   </td>

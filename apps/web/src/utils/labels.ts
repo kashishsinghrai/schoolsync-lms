@@ -225,6 +225,11 @@ export function formatShortDate(iso: string | null | undefined): string {
   }).format(date)
 }
 
+export function formatCount(count: number, singular: string, plural?: string): string {
+  const pluralLabel = plural ?? `${singular}s`
+  return `${count} ${count === 1 ? singular : pluralLabel}`
+}
+
 export function formatSchoolLocation(school: {
   city: string | null
   state: string | null

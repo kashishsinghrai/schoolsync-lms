@@ -1,4 +1,4 @@
-// Platform administration overview displaying live school counts and pending approvals.
+// Platform administration overview displaying live school counts and the 5 oldest pending schools.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,7 +49,8 @@ export default function PlatformHomePage() {
     Promise.all([
       fetchPlatformSchools({
         status: 'PENDING_APPROVAL',
-        limit: 20,
+        sort: 'oldest',
+        limit: 5,
         offset: 0,
         signal: controller.signal,
       }),
@@ -143,32 +144,41 @@ export default function PlatformHomePage() {
     },
     {
       key: 'verification',
-      header: 'Email Status',
-      render: (row) =>
-        row.admin_email_verified ? (
-          <Badge variant="success">Verified</Badge>
-        ) : row.verification_expired ? (
-          <Badge variant="error">Expired</Badge>
-        ) : (
-          <Badge variant="warning">Unverified</Badge>
-        ),
+      header: 'Status',
+      noWrap: true,
+      render: (row) => (
+        <div className="vs-cell-stack">
+          {row.admin_email_verified ? (
+            <Badge variant="success">Verified</Badge>
+          ) : row.verification_expired ? (
+            <Badge variant="error">Expired</Badge>
+          ) : (
+            <Badge variant="warning">Unverified</Badge>
+          )}
+          {!row.admin_email_verified && !row.verification_expired ? (
+            <span className="vs-cell-sub vs-nowrap">Verification note needed</span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: 'registered',
       header: 'Registered',
+      noWrap: true,
       render: (row) => <span className="tabular-nums">{formatShortDate(row.created_at)}</span>,
     },
     {
       key: 'actions',
       header: 'Actions',
+      noWrap: true,
       render: (row) => (
         <div className="vs-row-actions">
           {!row.verification_expired ? (
-            <Button variant="primary" onClick={() => openModal(row, 'approve')}>
-              Approve
+            <Button variant="outlinePrimary" onClick={() => openModal(row, 'approve')}>
+              {row.admin_email_verified ? 'Approve' : 'Review'}
             </Button>
           ) : null}
-          <Button variant="secondary" onClick={() => openModal(row, 'reject')}>
+          <Button variant="outlineDanger" onClick={() => openModal(row, 'reject')}>
             Reject
           </Button>
         </div>
@@ -241,8 +251,8 @@ export default function PlatformHomePage() {
 
       <Card>
         <CardHeader
-          title="Pending Approval Queue"
-          subtitle="Review newly registered schools before granting access."
+          title="Oldest Pending Approvals"
+          subtitle="Showing up to 5 schools waiting longest for review."
           actions={
             <div className="vs-row-actions">
               <Button
@@ -254,6 +264,9 @@ export default function PlatformHomePage() {
                 <Icon name="refresh" size={16} />
                 <span>Refresh</span>
               </Button>
+              <Link to="/platform/schools?status=PENDING_APPROVAL" className="vs-btn vs-btn--secondary">
+                All Pending
+              </Link>
               <Link to="/platform/schools" className="vs-btn vs-btn--secondary">
                 All Schools
               </Link>
@@ -277,16 +290,16 @@ export default function PlatformHomePage() {
           ) : (
             <div className="vs-stack">
               <Table
-                caption="Schools awaiting platform approval"
+                caption="Oldest schools awaiting platform approval"
                 columns={pendingColumns}
                 rows={pendingSchools}
                 getRowKey={(row) => row.id}
               />
               {counts && counts.pending > pendingSchools.length ? (
                 <p className="vs-muted tabular-nums">
-                  Showing first {pendingSchools.length} of {counts.pending} pending schools.{' '}
+                  Showing the {pendingSchools.length} oldest of {counts.pending} pending schools.{' '}
                   <Link to="/platform/schools?status=PENDING_APPROVAL" className="vs-link">
-                    Review all pending schools
+                    View all pending schools
                   </Link>
                 </p>
               ) : null}

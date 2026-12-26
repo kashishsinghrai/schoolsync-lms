@@ -10,6 +10,7 @@ import {
 } from '../../api/platformApi'
 import type { PlatformSchoolSummary } from '../../types/platform'
 import {
+  formatCount,
   formatDateTime,
   formatSchoolLocation,
   formatSchoolStatusLabel,
@@ -48,7 +49,9 @@ function SchoolDecisionModal({
   const requiresOfflineNote = mode === 'approve' && !school.admin_email_verified
   const modalTitle =
     mode === 'approve'
-      ? `Approve ${school.name}`
+      ? requiresOfflineNote
+        ? `Review ${school.name}`
+        : `Approve ${school.name}`
       : mode === 'reject'
         ? `Reject ${school.name}`
         : `Suspend ${school.name}`
@@ -159,8 +162,8 @@ function SchoolDecisionModal({
         {mode === 'approve' && requiresOfflineNote ? (
           <Alert
             variant="warning"
-            title="Email verification pending"
-            message="The school administrator has not verified their email yet. Record how their identity was checked offline before approving."
+            title="Verification note required"
+            message="The school administrator has not verified their email yet. Enter a note explaining how you verified their identity before approving."
           />
         ) : null}
 
@@ -302,8 +305,10 @@ export function SchoolActionModal({
             <li className="vs-kv-row">
               <span>People Count</span>
               <span className="tabular-nums">
-                {school.counts.admins} admins, {school.counts.teachers} teachers,{' '}
-                {school.counts.parents} parents, {school.counts.students} students
+                {formatCount(school.counts.admins, 'admin')},{' '}
+                {formatCount(school.counts.teachers, 'teacher')},{' '}
+                {formatCount(school.counts.parents, 'parent')},{' '}
+                {formatCount(school.counts.students, 'student')}
               </span>
             </li>
           </ul>

@@ -25,6 +25,8 @@ export type IconName =
   | 'chevronDown'
   | 'user'
   | 'search'
+  | 'plus'
+  | 'calendar'
 
 interface IconProps {
   name: IconName
@@ -238,6 +240,22 @@ export function Icon({ name, size = 18, className }: IconProps) {
         <svg {...commonProps}>
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
+        </svg>
+      )
+    case 'plus':
+      return (
+        <svg {...commonProps}>
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+      )
+    case 'calendar':
+      return (
+        <svg {...commonProps}>
+          <rect width="18" height="18" x="3" y="4" rx="2" />
+          <path d="M16 2v4" />
+          <path d="M8 2v4" />
+          <path d="M3 10h18" />
         </svg>
       )
   }

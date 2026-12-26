@@ -57,24 +57,27 @@ def _seed_super_admin(session_factory: sessionmaker[Session]) -> tuple[str, str]
     """Ensure a SUPER_ADMIN exists with a fresh ephemeral password and return (email, pw)."""
     pw = f"PlatformGap!{secrets.token_hex(6)}"
     with session_factory() as db:
-        with db.begin():
-            existing = db.execute(
-                select(User).where(User.role == UserRole.SUPER_ADMIN).limit(1)
-            ).scalar_one_or_none()
-            if existing is None:
-                sa = bootstrap_super_admin(
-                    db,
-                    email=f"sa_gap_{_uid_tag().lower()}@schoolsync.test",
-                    full_name="Platform Auditor",
-                    password=pw,
-                )
-            else:
-                from app.core.security import hash_password
-
-                existing.password_hash = hash_password(pw)
-                existing.token_version += 1
-                sa = existing
+        existing = db.execute(
+            select(User).where(User.role == UserRole.SUPER_ADMIN).limit(1)
+        ).scalar_one_or_none()
+        if existing is None:
+            # Call bootstrap outside an outer `db.begin()` block because it commits and
+            # refreshes the ORM row itself, which fails on an explicit context transaction.
+            sa = bootstrap_super_admin(
+                db,
+                email=f"sa_gap_{_uid_tag().lower()}@schoolsync.test",
+                full_name="Platform Auditor",
+                password=pw,
+            )
             return sa.email or "", pw
+
+        from app.core.security import hash_password
+
+        existing.password_hash = hash_password(pw)
+        existing.token_version += 1
+        email = existing.email or ""
+        db.commit()
+        return email, pw
 
 
 def _login(

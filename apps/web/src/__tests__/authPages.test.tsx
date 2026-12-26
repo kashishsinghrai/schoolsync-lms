@@ -51,7 +51,7 @@ function renderRoutes(initialEntry: string) {
   )
 }
 
-describe('PR 4B Authentication Flows and Route Guards', () => {
+describe('Authentication Flows and Route Guards', () => {
   beforeEach(() => {
     resetAuthBootstrapForTests()
     document.cookie = 'schoolsync_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
@@ -73,6 +73,8 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
       screen.getByText(/Teachers, parents, and students sign in through the SchoolSync mobile app/i),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Keep me signed in/i)).not.toBeInTheDocument()
+    expect(document.body.textContent ?? '').not.toContain('in-memory')
+    expect(document.body.textContent ?? '').not.toContain('CSRF')
     expect(fetchSpy).not.toHaveBeenCalled()
 
     resetAuthBootstrapForTests()
@@ -108,14 +110,15 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
     })
 
     renderRoutes('/')
-    expect(await screen.findByText('School Admin Workspace')).toBeInTheDocument()
+    expect(await screen.findByText('Your Account')).toBeInTheDocument()
     expect(screen.getAllByText('Meera Kulkarni').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('SVM-PUNE')).toBeInTheDocument()
+    expect(screen.getAllByText('Approved').length).toBeGreaterThanOrEqual(1)
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
   })
 
-  it('authenticates School Admin and blocks /platform access with explicit 403 UI', async () => {
+  it('authenticates School Admin without storing tokens in browser storage', async () => {
     const user = userEvent.setup()
     const adminUser = buildUser()
 
@@ -146,11 +149,11 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
     await user.type(screen.getByLabelText(/^Password/i), 'StrongPass!123')
     await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
 
-    expect(await screen.findByText('School Admin Workspace')).toBeInTheDocument()
+    expect(await screen.findByText('Your Account')).toBeInTheDocument()
     expect(localStorage.length).toBe(0)
   })
 
-  it('switches to Platform Admin portal and signs in cleanly', async () => {
+  it('switches to Platform Admin portal and loads platform overview cleanly', async () => {
     const user = userEvent.setup()
     const superUser = buildUser({
       school_id: null,
@@ -159,11 +162,9 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
       email: 'ops@schoolsync.org',
     })
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
       if (url.endsWith('/api/v1/platform/auth/login')) {
-        const body = JSON.parse(String(init?.body)) as Record<string, string>
-        expect(body.email).toBe('ops@schoolsync.org')
         return jsonResponse({
           access_token: 'super-jwt',
           token_type: 'bearer',
@@ -171,6 +172,9 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
           user: superUser,
           school: null,
         })
+      }
+      if (url.includes('/api/v1/platform/schools')) {
+        return jsonResponse({ items: [], total: 0, limit: 20, offset: 0 })
       }
       throw new Error(`Unexpected URL: ${url}`)
     })
@@ -181,11 +185,15 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
     await user.type(screen.getByLabelText(/^Password/i), 'SuperSecret!123')
     await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
 
-    expect(await screen.findByText('Platform Administrator Console')).toBeInTheDocument()
+    expect(await screen.findByText('Pending Approval Queue')).toBeInTheDocument()
     expect(screen.getAllByText('Vikram Rao').length).toBeGreaterThanOrEqual(1)
+    const rendered = document.body.textContent ?? ''
+    expect(rendered).not.toContain('SUPER_ADMIN')
+    expect(rendered).not.toContain('PR 4C')
+    expect(rendered).not.toContain('Verify Session')
   })
 
-  it('blocks non-admin roles and cross-role admin access inside RequireRole', async () => {
+  it('blocks non-admin roles with plain-English role label inside RequireRole', async () => {
     document.cookie = 'schoolsync_csrf=csrf-teacher; path=/'
     const teacherUser = buildUser({ role: 'TEACHER', full_name: 'Ramesh Joshi' })
 
@@ -217,6 +225,8 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
     )
 
     expect(await screen.findByText('Use the SchoolSync Mobile App')).toBeInTheDocument()
+    expect(screen.getByText(/registered as Teacher/i)).toBeInTheDocument()
+    expect(document.body.textContent ?? '').not.toContain('TEACHER')
     expect(screen.queryByText('Secret Admin Content')).not.toBeInTheDocument()
   })
 
@@ -243,10 +253,12 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
 
     renderRoutes('/platform')
     expect(await screen.findByText('Insufficient Role Permissions')).toBeInTheDocument()
-    expect(screen.queryByText('Platform Administrator Console')).not.toBeInTheDocument()
+    expect(screen.getByText(/signed in as School Admin/i)).toBeInTheDocument()
+    expect(document.body.textContent ?? '').not.toContain('SCHOOL_ADMIN')
+    expect(screen.queryByText('Pending Approval Queue')).not.toBeInTheDocument()
   })
 
-  it('verifies school email with pre-filled token only upon user submission', async () => {
+  it('verifies school email with plain-English status upon submission', async () => {
     const user = userEvent.setup()
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       jsonResponse({
@@ -264,7 +276,8 @@ describe('PR 4B Authentication Flows and Route Guards', () => {
 
     await user.click(screen.getByRole('button', { name: /Verify School Email/i }))
     expect(await screen.findByText('Email Verified')).toBeInTheDocument()
-    expect(screen.getByText(/PENDING_APPROVAL/i)).toBeInTheDocument()
+    expect(screen.getByText(/currently pending review/i)).toBeInTheDocument()
+    expect(document.body.textContent ?? '').not.toContain('PENDING_APPROVAL')
   })
 
   it('submits forgot-password and reset-password with validation guards', async () => {

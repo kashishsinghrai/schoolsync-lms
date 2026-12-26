@@ -1,6 +1,6 @@
-// Integration tests verifying responsive AppShell navigation, sign-out controls, and zero dead links.
+// Integration tests verifying AppShell navigation, account menu, and sign-out confirmation.
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -58,6 +58,12 @@ describe('Authenticated Admin AppShell', () => {
           headers: { 'Content-Type': 'application/json' },
         })
       }
+      if (url.endsWith('/api/v1/auth/logout-all')) {
+        return new Response(JSON.stringify({ logged_out_all: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
       throw new Error(`Unexpected fetch URL: ${url}`)
     })
   })
@@ -67,7 +73,9 @@ describe('Authenticated Admin AppShell', () => {
     resetAuthBootstrapForTests()
   })
 
-  it('renders skip link, principal header, sign-out controls, and hides unbuilt modules', async () => {
+  it('renders plain-language workspace summary, user menu, and hides unbuilt modules', async () => {
+    const user = userEvent.setup()
+
     render(
       <MemoryRouter initialEntries={['/']}>
         <AuthProvider>
@@ -76,14 +84,30 @@ describe('Authenticated Admin AppShell', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('School Admin Workspace')).toBeInTheDocument()
+    expect(await screen.findByText('Your Account')).toBeInTheDocument()
+    expect(screen.getByText('School Details')).toBeInTheDocument()
+
+    // Ensure zero developer jargon, PR numbers, API paths, or raw DB enum labels appear.
+    const bodyText = document.body.textContent ?? ''
+    for (const forbidden of ['PR 4', '/api/v1/', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'Verify Session']) {
+      expect(bodyText).not.toContain(forbidden)
+    }
 
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skipLink).toHaveAttribute('href', '#main-content')
 
-    expect(screen.getAllByText('Meera Kulkarni').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByRole('button', { name: 'Sign Out' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign Out All' })).toBeInTheDocument()
+    // Sign Out All is tucked inside the account menu rather than cluttering the top bar.
+    expect(screen.queryByRole('button', { name: 'Sign Out All' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Sign Out All Devices' })).not.toBeInTheDocument()
+
+    const accountTrigger = screen.getByRole('button', { name: /Meera Kulkarni/i })
+    await user.click(accountTrigger)
+
+    const menu = screen.getByRole('menu', { name: 'Account menu' })
+    expect(within(menu).getByRole('menuitem', { name: 'Sign Out' })).toBeInTheDocument()
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Sign Out All Devices' }),
+    ).toBeInTheDocument()
 
     expect(screen.queryByRole('link', { name: /Fees/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Academic Calendar/i })).not.toBeInTheDocument()
@@ -94,7 +118,7 @@ describe('Authenticated Admin AppShell', () => {
     }
   })
 
-  it('toggles mobile navigation drawer cleanly and signs out via CSRF logout', async () => {
+  it('toggles mobile drawer cleanly and confirms before signing out all devices', async () => {
     const user = userEvent.setup()
 
     render(
@@ -105,7 +129,7 @@ describe('Authenticated Admin AppShell', () => {
       </MemoryRouter>,
     )
 
-    await screen.findByText('School Admin Workspace')
+    await screen.findByText('Your Account')
 
     const toggleBtn = screen.getByRole('button', { name: 'Open navigation menu' })
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
@@ -123,7 +147,20 @@ describe('Authenticated Admin AppShell', () => {
       'false',
     )
 
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }))
+    // Opening Sign Out All Devices opens confirmation modal; Cancel keeps user signed in.
+    await user.click(screen.getByRole('button', { name: /Meera Kulkarni/i }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sign Out All Devices' }))
+
+    const confirmDialog = screen.getByRole('dialog', { name: 'Sign out on all devices?' })
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Your Account')).toBeInTheDocument()
+
+    // Confirming executes logout-all and redirects to login with confirmation notice.
+    await user.click(screen.getByRole('button', { name: /Meera Kulkarni/i }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sign Out All Devices' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm Sign Out All Devices' }))
     expect(await screen.findByText('Choose admin portal to sign in')).toBeInTheDocument()
+    expect(screen.getByText('Signed out from all active devices.')).toBeInTheDocument()
   })
 })

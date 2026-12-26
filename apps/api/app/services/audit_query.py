@@ -19,14 +19,15 @@ from app.schemas.audit import (
 )
 from app.services.audit import redact_audit_state
 
-# Entity types that carry classroom, attendance, enrolment, or family relationship state
-# and must stay completely invisible on the SUPER_ADMIN platform audit endpoint.
+# Entity types that carry classroom, attendance, enrolment, student profile, or family
+# relationship data and must stay completely invisible on SUPER_ADMIN platform audit.
 PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
     {
         "academic_year",
         "school_class",
         "section",
         "student_enrolment",
+        "student_profile",
         "teacher_section_assignment",
         "attendance_session",
         "attendance_record",

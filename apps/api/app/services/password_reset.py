@@ -65,7 +65,7 @@ UNIFORM_FORGOT_PASSWORD_MESSAGE = (
 )
 
 
-def _revoke_user_sessions(
+def revoke_user_sessions(
     db: Session,
     *,
     user: User,
@@ -83,6 +83,9 @@ def _revoke_user_sessions(
         .values(revoked_at=now, revoked_reason=reason)
     )
     return int(result.rowcount or 0)
+
+
+_revoke_user_sessions = revoke_user_sessions
 
 
 def _revoke_open_reset_tokens(

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- School Admin paginated directory and profile edit APIs (`feature/directory-apis`):
+  - Added `GET /api/v1/school/teachers`, `GET /api/v1/school/students`, `GET /api/v1/school/parents`, and `GET /api/v1/school/invites` with deterministic `limit`/`offset` pagination, escaped SQL `ILIKE` search (`q`), status/placement/parent-link filters, batched hydration without N+1 queries, and derived invite lifecycle states without exposing `token_hash` (`apps/api/app/schemas/directory.py`, `apps/api/app/services/directory.py`, `apps/api/app/api/v1/school_directory.py`, `apps/api/app/api/v1/router.py`).
+  - Added `PATCH /api/v1/school/teachers/{teacher_id}`, `PATCH /api/v1/school/parents/{parent_id}`, and `PATCH /api/v1/school/students/{student_id}` enforcing `SELECT ... FOR UPDATE` row locks, `(school_id, role)` uniqueness `409` conflict mapping, teacher/parent login-identifier retention (`422 LOGIN_IDENTIFIER_REQUIRED`), immutable admission/card codes on student edits, immediate `token_version` + `RefreshToken` revocation on user deactivation, and `AuditLog` snapshots (`TEACHER_PROFILE_UPDATED`, `PARENT_PROFILE_UPDATED`, `STUDENT_PROFILE_UPDATED`).
+  - Excluded `student_profile` audit records from `SUPER_ADMIN` `GET /api/v1/platform/audit-logs` (`apps/api/app/services/audit_query.py`), extracted shared session/email/phone validators (`apps/api/app/schemas/auth.py`, `apps/api/app/services/password_reset.py`), added `docs/phase-4-directory-apis.md`, PostgreSQL integration/security tests (`apps/api/tests/test_directory_apis.py`), and smoke test coverage (`apps/api/scripts/smoke_test.py`).
+
 ### Fixed
 - Hardened platform audit log filtering (`apps/api/app/services/audit_query.py`) to exclude Phase 3 classroom, enrolment, parent-link, and attendance rows (`attendance_record`, `attendance_session`, `student_enrolment`, `teacher_section_assignment`, `academic_year`, `school_class`, `section`, `parent_student`, `CARD_SCAN_BLOCKED_CONSENT`) and partition `metadata` allowlists strictly by `entity_type` (default-deny) so shared keys such as `status` and `reason` never expose attendance or student data to `SUPER_ADMIN`.
 - Hardened unhandled 500 error logging (`apps/api/app/core/errors.py`) to log `request_id`, HTTP method, and exception class name without raw exception messages or SQL parameter dumps.

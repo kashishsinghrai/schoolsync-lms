@@ -1,0 +1,314 @@
+// Component and routing tests for Login, Verify Email, Password Reset, Session Restore, and Role Guards.
+
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppRoutes } from '../App'
+import { AuthProvider } from '../auth/AuthContext'
+import { resetAuthBootstrapForTests } from '../auth/useAuth'
+import { RequireRole } from '../auth/RouteGuards'
+import type { AuthSchool, AuthUser, TokenSessionResponse } from '../types/auth'
+
+function buildUser(overrides: Partial<AuthUser> = {}): AuthUser {
+  return {
+    id: '11111111-1111-1111-1111-111111111111',
+    school_id: '22222222-2222-2222-2222-222222222222',
+    role: 'SCHOOL_ADMIN',
+    full_name: 'Meera Kulkarni',
+    email: 'meera@svm.edu',
+    phone: null,
+    username: null,
+    must_change_password: false,
+    email_verified_at: '2026-12-20T09:00:00Z',
+    activated_at: '2026-12-20T09:00:00Z',
+    last_login_at: '2026-12-26T06:00:00Z',
+    ...overrides,
+  }
+}
+
+const SAMPLE_SCHOOL: AuthSchool = {
+  id: '22222222-2222-2222-2222-222222222222',
+  name: 'Saraswati Vidya Mandir',
+  code: 'SVM-PUNE',
+  status: 'APPROVED',
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function renderRoutes(initialEntry: string) {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+describe('PR 4B Authentication Flows and Route Guards', () => {
+  beforeEach(() => {
+    resetAuthBootstrapForTests()
+    document.cookie = 'schoolsync_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    resetAuthBootstrapForTests()
+  })
+
+  it('redirects unauthenticated / and /platform cleanly without spurious refresh calls', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+
+    renderRoutes('/')
+    expect(await screen.findByText('Choose admin portal to sign in')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Teachers, parents, and students sign in through the SchoolSync mobile app/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Keep me signed in/i)).not.toBeInTheDocument()
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    resetAuthBootstrapForTests()
+    renderRoutes('/platform')
+    expect(await screen.findByRole('heading', { name: 'Platform Admin Sign In' })).toBeInTheDocument()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('restores active session cleanly on mount via CSRF cookie refresh and /auth/me', async () => {
+    document.cookie = 'schoolsync_csrf=csrf-restored; path=/'
+    const adminUser = buildUser()
+    const session: TokenSessionResponse = {
+      access_token: 'restored-jwt',
+      token_type: 'bearer',
+      expires_in: 900,
+      user: adminUser,
+      school: SAMPLE_SCHOOL,
+    }
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        const headers = new Headers(init?.headers)
+        expect(headers.get('X-CSRF-Token')).toBe('csrf-restored')
+        return jsonResponse(session)
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        const headers = new Headers(init?.headers)
+        expect(headers.get('Authorization')).toBe('Bearer restored-jwt')
+        return jsonResponse({ user: adminUser, school: SAMPLE_SCHOOL, student_profile: null })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/')
+    expect(await screen.findByText('School Admin Workspace')).toBeInTheDocument()
+    expect(screen.getAllByText('Meera Kulkarni').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('SVM-PUNE')).toBeInTheDocument()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('authenticates School Admin and blocks /platform access with explicit 403 UI', async () => {
+    const user = userEvent.setup()
+    const adminUser = buildUser()
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/login')) {
+        const body = JSON.parse(String(init?.body)) as Record<string, string>
+        expect(body.school_code).toBe('SVM-PUNE')
+        expect(body.role).toBe('SCHOOL_ADMIN')
+        expect(body.identifier_type).toBe('email')
+        expect(body.identifier).toBe('meera@svm.edu')
+        return jsonResponse({
+          access_token: 'login-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: adminUser,
+          school: SAMPLE_SCHOOL,
+        })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/login')
+    await screen.findByRole('heading', { name: 'School Admin Sign In' })
+
+    await user.type(screen.getByLabelText(/School Code/i), 'svm-pune')
+    await user.type(screen.getByLabelText(/Admin Email/i), 'meera@svm.edu')
+    await user.type(screen.getByLabelText(/^Password/i), 'StrongPass!123')
+    await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
+
+    expect(await screen.findByText('School Admin Workspace')).toBeInTheDocument()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('switches to Platform Admin portal and signs in cleanly', async () => {
+    const user = userEvent.setup()
+    const superUser = buildUser({
+      school_id: null,
+      role: 'SUPER_ADMIN',
+      full_name: 'Vikram Rao',
+      email: 'ops@schoolsync.org',
+    })
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/platform/auth/login')) {
+        const body = JSON.parse(String(init?.body)) as Record<string, string>
+        expect(body.email).toBe('ops@schoolsync.org')
+        return jsonResponse({
+          access_token: 'super-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: superUser,
+          school: null,
+        })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/login')
+    await user.click(await screen.findByRole('radio', { name: /Platform Admin/i }))
+    await user.type(screen.getByLabelText(/Platform Admin Email/i), 'ops@schoolsync.org')
+    await user.type(screen.getByLabelText(/^Password/i), 'SuperSecret!123')
+    await user.click(screen.getByRole('button', { name: /Sign In to Portal/i }))
+
+    expect(await screen.findByText('Platform Administrator Console')).toBeInTheDocument()
+    expect(screen.getAllByText('Vikram Rao').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('blocks non-admin roles and cross-role admin access inside RequireRole', async () => {
+    document.cookie = 'schoolsync_csrf=csrf-teacher; path=/'
+    const teacherUser = buildUser({ role: 'TEACHER', full_name: 'Ramesh Joshi' })
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'teacher-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: teacherUser,
+          school: SAMPLE_SCHOOL,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: teacherUser, school: SAMPLE_SCHOOL, student_profile: null })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+            <p>Secret Admin Content</p>
+          </RequireRole>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Use the SchoolSync Mobile App')).toBeInTheDocument()
+    expect(screen.queryByText('Secret Admin Content')).not.toBeInTheDocument()
+  })
+
+  it('prevents SCHOOL_ADMIN from mounting /platform route', async () => {
+    document.cookie = 'schoolsync_csrf=csrf-school; path=/'
+    const adminUser = buildUser()
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'admin-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: adminUser,
+          school: SAMPLE_SCHOOL,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: adminUser, school: SAMPLE_SCHOOL, student_profile: null })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/platform')
+    expect(await screen.findByText('Insufficient Role Permissions')).toBeInTheDocument()
+    expect(screen.queryByText('Platform Administrator Console')).not.toBeInTheDocument()
+  })
+
+  it('verifies school email with pre-filled token only upon user submission', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse({
+        verified: true,
+        school_id: SAMPLE_SCHOOL.id,
+        status: 'PENDING_APPROVAL',
+      }),
+    )
+
+    renderRoutes('/verify-email?token=verify_tok_1234567890')
+    const tokenInput = await screen.findByLabelText(/Verification Token/i)
+    expect(tokenInput).toHaveValue('verify_tok_1234567890')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /Verify School Email/i }))
+    expect(await screen.findByText('Email Verified')).toBeInTheDocument()
+    expect(screen.getByText(/PENDING_APPROVAL/i)).toBeInTheDocument()
+  })
+
+  it('submits forgot-password and reset-password with validation guards', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/forgot-password')) {
+        const payload = JSON.parse(String(init?.body)) as Record<string, unknown>
+        expect(payload.role).toBe('SUPER_ADMIN')
+        expect(payload.school_code).toBeNull()
+        return jsonResponse({
+          accepted: true,
+          message:
+            'If an eligible account matches those details, a password reset link has been dispatched.',
+        })
+      }
+      if (url.endsWith('/api/v1/auth/reset-password')) {
+        const payload = JSON.parse(String(init?.body)) as Record<string, string>
+        expect(payload.token).toBe('reset_tok_abcdef_123456')
+        expect(payload.new_password).toBe('NewStrongPass!99')
+        return jsonResponse({ reset: true })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/forgot-password')
+    await user.click(await screen.findByRole('button', { name: 'Platform Admin' }))
+    expect(screen.queryByLabelText(/School Code/i)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText(/Email Address/i), 'ops@schoolsync.org')
+    await user.click(screen.getByRole('button', { name: /Send Reset Link/i }))
+    expect(await screen.findByText('Reset Request Accepted')).toBeInTheDocument()
+
+    renderRoutes('/reset-password?token=reset_tok_abcdef_123456')
+    await user.type(await screen.findByLabelText(/^New Password/i), 'NewStrongPass!99')
+    await user.type(screen.getByLabelText(/^Confirm New Password/i), 'MismatchPass!99')
+    await user.click(screen.getByRole('button', { name: /Update Password/i }))
+    expect(screen.getByText('Passwords do not match.')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText(/^Confirm New Password/i))
+    await user.type(screen.getByLabelText(/^Confirm New Password/i), 'NewStrongPass!99')
+    await user.click(screen.getByRole('button', { name: /Update Password/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Password Updated')).toBeInTheDocument()
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

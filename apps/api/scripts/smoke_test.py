@@ -1316,6 +1316,64 @@ def run_smoke_suite(config: SmokeConfig) -> int:
                 ),
             )
 
+            # 21. Directory APIs: lists, search, invite filter, audited profile edits
+            admin_hdr = {"Authorization": f"Bearer {admin_access}"}
+            dir_teachers = client.get(
+                "/api/v1/school/teachers?limit=20&offset=0",
+                headers=admin_hdr,
+            )
+            dir_students = client.get(
+                f"/api/v1/school/students?q={new_card_code}",
+                headers=admin_hdr,
+            )
+            dir_parents = client.get(
+                f"/api/v1/school/parents?q={invited_parent_email}",
+                headers=admin_hdr,
+            )
+            dir_invites = client.get(
+                "/api/v1/school/invites?status=ACCEPTED&role=PARENT",
+                headers=admin_hdr,
+            )
+            upd_stu_dir = client.patch(
+                f"/api/v1/school/students/{new_student_id}",
+                json={"grade_level": 7},
+                headers=admin_hdr,
+            )
+            upd_par_dir = client.patch(
+                f"/api/v1/school/parents/{new_parent_id}",
+                json={"phone": f"+9199{_digits8()}"},
+                headers=admin_hdr,
+            )
+            upd_tch_dir = client.patch(
+                f"/api/v1/school/teachers/{principals['teacher_id']}",
+                json={"full_name": f"Smoke Teacher Updated {onb_tag}"},
+                headers=admin_hdr,
+            )
+            dir_audit = client.get(
+                f"/api/v1/school/audit-logs?entity_id={new_student_id}"
+                "&action=STUDENT_PROFILE_UPDATED",
+                headers=admin_hdr,
+            )
+            passed(
+                dir_teachers.status_code == 200
+                and dir_teachers.json().get("total", 0) >= 1
+                and dir_students.status_code == 200
+                and dir_students.json().get("total") == 1
+                and dir_parents.status_code == 200
+                and dir_parents.json().get("total") == 1
+                and dir_invites.status_code == 200
+                and dir_invites.json().get("total", 0) >= 1
+                and '"token_hash"' not in dir_invites.text
+                and upd_stu_dir.status_code == 200
+                and upd_stu_dir.json().get("grade_level") == 7
+                and upd_par_dir.status_code == 200
+                and upd_tch_dir.status_code == 200
+                and dir_audit.status_code == 200
+                and dir_audit.json().get("total", 0) >= 1,
+                "Directory lists, invite status filters, audited profile edits",
+                f"stu={upd_stu_dir.status_code}, par={upd_par_dir.status_code}",
+            )
+
         print(f"SMOKE TEST: PASS ({steps_passed}/{steps_passed} checks)")
         return 0
     except SmokeTestError as exc:

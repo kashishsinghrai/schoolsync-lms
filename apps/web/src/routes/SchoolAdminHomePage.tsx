@@ -1,6 +1,7 @@
 // Authenticated School Admin landing workspace showing directory counts, account, and school summary.
 
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
   fetchSchoolDirectoryCounts,
@@ -180,16 +181,29 @@ export default function SchoolAdminHomePage() {
             actions={<Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>}
           />
           <CardBody>
-            <ul className="vs-kv-list">
-              <li className="vs-kv-row">
-                <span>School Name</span>
-                <span>{school?.name ?? '—'}</span>
-              </li>
-              <li className="vs-kv-row">
-                <span>School Code</span>
-                <span className="tabular-nums">{school?.code ?? '—'}</span>
-              </li>
-            </ul>
+            <div className="vs-stack">
+              <ul className="vs-kv-list">
+                <li className="vs-kv-row">
+                  <span>School Name</span>
+                  <span>{school?.name ?? '—'}</span>
+                </li>
+                <li className="vs-kv-row">
+                  <span>School Code</span>
+                  <span className="tabular-nums">{school?.code ?? '—'}</span>
+                </li>
+              </ul>
+
+              {canLoadDirectoryCounts ? (
+                <div className="vs-row-actions">
+                  <Link to="/academic-years" className="vs-btn vs-btn--secondary">
+                    Academic Years
+                  </Link>
+                  <Link to="/classes" className="vs-btn vs-btn--primary">
+                    Manage Classes &amp; Sections
+                  </Link>
+                </div>
+              ) : null}
+            </div>
           </CardBody>
         </Card>
       </div>

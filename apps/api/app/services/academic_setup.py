@@ -20,7 +20,12 @@ from app.models.academic import (
     TeacherSectionAssignment,
 )
 from app.models.attendance import AttendanceSession
-from app.models.enums import AttendanceConsentState, UserRole
+from app.models.enums import (
+    AttendanceConsentState,
+    EnrolmentStatus,
+    TeacherAssignmentRole,
+    UserRole,
+)
 from app.models.school import School
 from app.models.user import StudentProfile, User
 from app.schemas.academic import (
@@ -160,6 +165,9 @@ def _to_section_response(
     section: Section,
     academic_year: AcademicYear,
     school_class: SchoolClass,
+    *,
+    class_teacher_names: list[str] | None = None,
+    active_student_count: int = 0,
 ) -> SectionResponse:
     return SectionResponse(
         id=section.id,
@@ -173,9 +181,56 @@ def _to_section_response(
         room_label=section.room_label,
         capacity=section.capacity,
         is_active=section.is_active,
+        class_teacher_names=class_teacher_names or [],
+        active_student_count=active_student_count,
         created_at=section.created_at,
         updated_at=section.updated_at,
     )
+
+
+def _hydrate_section_summaries(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    section_ids: list[uuid.UUID],
+) -> tuple[dict[uuid.UUID, list[str]], dict[uuid.UUID, int]]:
+    """Fetch active class teacher names and active student counts in two batched queries."""
+    if not section_ids:
+        return {}, {}
+
+    teacher_rows = db.execute(
+        select(TeacherSectionAssignment.section_id, User.full_name)
+        .join(
+            User,
+            (User.school_id == TeacherSectionAssignment.school_id)
+            & (User.id == TeacherSectionAssignment.teacher_id),
+        )
+        .where(
+            TeacherSectionAssignment.school_id == school_id,
+            TeacherSectionAssignment.section_id.in_(section_ids),
+            TeacherSectionAssignment.is_active.is_(True),
+            TeacherSectionAssignment.assignment_role == TeacherAssignmentRole.CLASS_TEACHER,
+        )
+        .order_by(
+            TeacherSectionAssignment.assigned_at.asc(),
+            TeacherSectionAssignment.id.asc(),
+        )
+    ).all()
+    teachers_by_section: dict[uuid.UUID, list[str]] = {}
+    for sec_id, full_name in teacher_rows:
+        teachers_by_section.setdefault(sec_id, []).append(full_name)
+
+    enrolment_rows = db.execute(
+        select(StudentEnrolment.section_id, func.count(StudentEnrolment.id))
+        .where(
+            StudentEnrolment.school_id == school_id,
+            StudentEnrolment.section_id.in_(section_ids),
+            StudentEnrolment.status == EnrolmentStatus.ACTIVE,
+        )
+        .group_by(StudentEnrolment.section_id)
+    ).all()
+    counts_by_section = {sec_id: int(cnt) for sec_id, cnt in enrolment_rows}
+    return teachers_by_section, counts_by_section
 
 
 def _to_teacher_assignment_response(
@@ -699,7 +754,18 @@ def create_section(
         db.rollback()
         raise map_academic_integrity_error(exc) from exc
     db.refresh(section)
-    return _to_section_response(section, academic_year, school_class)
+    teachers_by_section, counts_by_section = _hydrate_section_summaries(
+        db,
+        school_id=school_id,
+        section_ids=[section.id],
+    )
+    return _to_section_response(
+        section,
+        academic_year,
+        school_class,
+        class_teacher_names=teachers_by_section.get(section.id, []),
+        active_student_count=counts_by_section.get(section.id, 0),
+    )
 
 
 def list_sections(
@@ -746,8 +812,23 @@ def list_sections(
         .limit(limit)
         .offset(offset)
     ).all()
+    section_ids = [sec.id for sec, _, _ in rows]
+    teachers_by_section, counts_by_section = _hydrate_section_summaries(
+        db,
+        school_id=school_id,
+        section_ids=section_ids,
+    )
     return SectionListResponse(
-        items=[_to_section_response(sec, yr, cls) for sec, yr, cls in rows],
+        items=[
+            _to_section_response(
+                sec,
+                yr,
+                cls,
+                class_teacher_names=teachers_by_section.get(sec.id, []),
+                active_student_count=counts_by_section.get(sec.id, 0),
+            )
+            for sec, yr, cls in rows
+        ],
         total=total,
         limit=limit,
         offset=offset,
@@ -833,7 +914,18 @@ def update_section(
         db.rollback()
         raise map_academic_integrity_error(exc) from exc
     db.refresh(section)
-    return _to_section_response(section, academic_year, school_class)
+    teachers_by_section, counts_by_section = _hydrate_section_summaries(
+        db,
+        school_id=school_id,
+        section_ids=[section.id],
+    )
+    return _to_section_response(
+        section,
+        academic_year,
+        school_class,
+        class_teacher_names=teachers_by_section.get(section.id, []),
+        active_student_count=counts_by_section.get(section.id, 0),
+    )
 
 
 def assign_teacher_to_section(

@@ -15,7 +15,7 @@ import os
 import secrets
 import sys
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
@@ -29,11 +29,22 @@ if str(API_DIR) not in sys.path:
 from app.core.config import Settings  # noqa: E402
 from app.core.security import generate_opaque_token, hash_password  # noqa: E402
 from app.models import (  # noqa: E402
+    AcademicYear,
+    AttendanceCaptureMode,
+    AttendanceConsentState,
+    AttendanceRecord,
+    AttendanceSession,
+    AttendanceSessionStatus,
+    AttendanceStatus,
     EmailVerificationToken,
+    EnrolmentStatus,
     PasswordResetChannel,
     PasswordResetToken,
     School,
+    SchoolClass,
     SchoolStatus,
+    Section,
+    StudentEnrolment,
     StudentProfile,
     User,
     UserRole,
@@ -227,6 +238,26 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         email_verified_at=now,
         activated_at=now,
     )
+    teacher_user_2 = User(
+        school_id=school.id,
+        role=UserRole.TEACHER,
+        full_name="Ananya Deshmukh E2E",
+        email=f"ananya_{tag.lower()}@e2e.test",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        email_verified_at=now,
+        activated_at=now,
+    )
+    invited_teacher = User(
+        school_id=school.id,
+        role=UserRole.TEACHER,
+        full_name="Invited Pending Teacher E2E",
+        email=f"invited_teacher_{tag.lower()}@e2e.test",
+        password_hash=None,
+        is_active=True,
+        email_verified_at=None,
+        activated_at=None,
+    )
     parent_user = User(
         school_id=school.id,
         role=UserRole.PARENT,
@@ -251,6 +282,15 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         role=UserRole.STUDENT,
         full_name="E2E Demo Student Two",
         username=f"e2e_stu2_{tag.lower()}",
+        password_hash=hash_password(_build_runtime_password(), min_length=12),
+        is_active=True,
+        activated_at=now,
+    )
+    student_user_att = User(
+        school_id=school.id,
+        role=UserRole.STUDENT,
+        full_name="Aarav Attendance Guard E2E",
+        username=f"e2e_att_{tag.lower()}",
         password_hash=hash_password(_build_runtime_password(), min_length=12),
         is_active=True,
         activated_at=now,
@@ -300,9 +340,12 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
             suspend_admin,
             super_admin,
             teacher_user,
+            teacher_user_2,
+            invited_teacher,
             parent_user,
             student_user_1,
             student_user_2,
+            student_user_att,
         ]
     )
     db.flush()
@@ -314,16 +357,90 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
                 user_id=student_user_1.id,
                 admission_number=f"E2E-ADM-1-{tag}",
                 student_card_code=f"CARD-E2E-1-{tag}",
-                grade_level=6,
+                grade_level=8,
             ),
             StudentProfile(
                 school_id=school.id,
                 user_id=student_user_2.id,
                 admission_number=f"E2E-ADM-2-{tag}",
                 student_card_code=f"CARD-E2E-2-{tag}",
+                grade_level=8,
+            ),
+            StudentProfile(
+                school_id=school.id,
+                user_id=student_user_att.id,
+                admission_number=f"E2E-ADM-3-{tag}",
+                student_card_code=f"CARD-E2E-3-{tag}",
                 grade_level=7,
             ),
         ]
+    )
+    db.flush()
+
+    archive_year = AcademicYear(
+        school_id=school.id,
+        name="2024-2025",
+        start_date=date(2024, 4, 1),
+        end_date=date(2025, 3, 31),
+        is_current=False,
+    )
+    archive_class = SchoolClass(
+        school_id=school.id,
+        name="Class 7",
+        grade_level=7,
+        is_active=True,
+    )
+    db.add_all([archive_year, archive_class])
+    db.flush()
+
+    archive_section = Section(
+        school_id=school.id,
+        academic_year_id=archive_year.id,
+        class_id=archive_class.id,
+        name="Archive A",
+        room_label="Room 101",
+        capacity=35,
+        is_active=True,
+    )
+    db.add(archive_section)
+    db.flush()
+
+    archive_enrolment = StudentEnrolment(
+        school_id=school.id,
+        academic_year_id=archive_year.id,
+        section_id=archive_section.id,
+        student_id=student_user_att.id,
+        roll_number=1,
+        status=EnrolmentStatus.ACTIVE,
+        start_date=date(2024, 4, 10),
+        end_date=None,
+        enrolled_by_id=school_admin.id,
+    )
+    archive_session = AttendanceSession(
+        school_id=school.id,
+        academic_year_id=archive_year.id,
+        section_id=archive_section.id,
+        attendance_date=date(2025, 1, 15),
+        status=AttendanceSessionStatus.OPEN,
+        version=1,
+        opened_by_id=school_admin.id,
+    )
+    db.add_all([archive_enrolment, archive_session])
+    db.flush()
+
+    db.add(
+        AttendanceRecord(
+            school_id=school.id,
+            session_id=archive_session.id,
+            section_id=archive_section.id,
+            student_id=student_user_att.id,
+            attendance_date=date(2025, 1, 15),
+            status=AttendanceStatus.PRESENT,
+            capture_mode=AttendanceCaptureMode.ROSTER,
+            consent_state=AttendanceConsentState.CONSENT_PENDING,
+            marked_by_id=school_admin.id,
+            version=1,
+        )
     )
     db.flush()
 

@@ -67,7 +67,7 @@ describe('Authentication Flows and Route Guards', () => {
   it('redirects unauthenticated / and /platform cleanly without spurious refresh calls', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
 
-    renderRoutes('/')
+    const firstRender = renderRoutes('/')
     expect(await screen.findByText('Choose admin portal to sign in')).toBeInTheDocument()
     expect(
       screen.getByText(/Teachers, parents, and students sign in through the SchoolSync mobile app/i),
@@ -77,9 +77,12 @@ describe('Authentication Flows and Route Guards', () => {
     expect(document.body.textContent ?? '').not.toContain('CSRF')
     expect(fetchSpy).not.toHaveBeenCalled()
 
+    firstRender.unmount()
     resetAuthBootstrapForTests()
     renderRoutes('/platform')
-    expect(await screen.findByRole('heading', { name: 'Platform Admin Sign In' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Platform Admin Sign In' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 

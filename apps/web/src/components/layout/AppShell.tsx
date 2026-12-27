@@ -20,6 +20,16 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     icon: 'dashboard',
     exact: true,
   },
+  {
+    to: '/academic-years',
+    label: 'Academic Years',
+    icon: 'calendar',
+  },
+  {
+    to: '/classes',
+    label: 'Classes & Sections',
+    icon: 'classes',
+  },
 ]
 
 const PLATFORM_ADMIN_NAV: readonly NavItem[] = [

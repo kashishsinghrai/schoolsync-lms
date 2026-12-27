@@ -13,6 +13,8 @@ const VerifyEmailPage = lazy(() => import('./routes/VerifyEmailPage'))
 const ForgotPasswordPage = lazy(() => import('./routes/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
 const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
+const AcademicYearsPage = lazy(() => import('./routes/AcademicYearsPage'))
+const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
 const PlatformHomePage = lazy(() => import('./routes/PlatformHomePage'))
 const PlatformSchoolsPage = lazy(() => import('./routes/PlatformSchoolsPage'))
 const PlatformAuditPage = lazy(() => import('./routes/PlatformAuditPage'))
@@ -73,6 +75,30 @@ export function AppRoutes() {
             element={
               <RequireAuth>
                 <SchoolWorkspaceEntry />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/academic-years"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Academic Years & Timezone">
+                    <AcademicYearsPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/classes"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Classes & Sections">
+                    <ClassesSectionsPage />
+                  </AppShell>
+                </RequireRole>
               </RequireAuth>
             }
           />

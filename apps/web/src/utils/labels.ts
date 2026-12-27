@@ -1,6 +1,7 @@
 // Plain-language formatting helpers converting internal enum and action identifiers for users.
 
 import type { BadgeVariant } from '../components/ui'
+import type { EnrolmentStatus, TeacherAssignmentRole } from '../types/academic'
 import type { SchoolStatus, UserRole } from '../types/auth'
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -9,6 +10,20 @@ const ROLE_LABELS: Record<UserRole, string> = {
   TEACHER: 'Teacher',
   PARENT: 'Parent',
   STUDENT: 'Student',
+}
+
+const ENROLMENT_STATUS_META: Record<
+  EnrolmentStatus,
+  { label: string; variant: BadgeVariant }
+> = {
+  ACTIVE: { label: 'Active', variant: 'success' },
+  TRANSFERRED: { label: 'Transferred', variant: 'warning' },
+  WITHDRAWN: { label: 'Withdrawn', variant: 'neutral' },
+}
+
+const ASSIGNMENT_ROLE_LABELS: Record<TeacherAssignmentRole, string> = {
+  CLASS_TEACHER: 'Class Teacher',
+  CO_TEACHER: 'Co-Teacher',
 }
 
 const SCHOOL_STATUS_META: Record<SchoolStatus, { label: string; variant: BadgeVariant }> = {
@@ -93,6 +108,24 @@ export function formatSchoolStatusLabel(status: SchoolStatus | string | null | u
     return SCHOOL_STATUS_META[status as SchoolStatus]
   }
   return { label: status ? humanizeToken(status) : 'Unknown', variant: 'neutral' }
+}
+
+export function formatEnrolmentStatusLabel(
+  status: EnrolmentStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in ENROLMENT_STATUS_META) {
+    return ENROLMENT_STATUS_META[status as EnrolmentStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Unknown', variant: 'neutral' }
+}
+
+export function formatAssignmentRoleLabel(
+  role: TeacherAssignmentRole | string | null | undefined,
+): string {
+  if (role && role in ASSIGNMENT_ROLE_LABELS) {
+    return ASSIGNMENT_ROLE_LABELS[role as TeacherAssignmentRole]
+  }
+  return role ? humanizeToken(role) : 'Teacher'
 }
 
 export function formatAuditActionLabel(action: string): string {
@@ -223,6 +256,51 @@ export function formatShortDate(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
   }).format(date)
+}
+
+export function formatCalendarDate(isoDate: string | null | undefined): string {
+  if (!isoDate) {
+    return '—'
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim())
+  if (!match) {
+    return formatShortDate(isoDate)
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const utcDate = new Date(Date.UTC(year, month - 1, day))
+  if (Number.isNaN(utcDate.getTime())) {
+    return '—'
+  }
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(utcDate)
+}
+
+export function shiftCalendarDate(
+  isoDate: string | null | undefined,
+  deltaDays: number,
+): string | null {
+  if (!isoDate) {
+    return null
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim())
+  if (!match) {
+    return null
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const utcDate = new Date(Date.UTC(year, month - 1, day + deltaDays))
+  if (Number.isNaN(utcDate.getTime())) {
+    return null
+  }
+  const y = utcDate.getUTCFullYear()
+  const m = String(utcDate.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(utcDate.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 export function formatCount(count: number, singular: string, plural?: string): string {

@@ -1575,3 +1575,131 @@ def test_concurrent_races_set_current_enrol_transfer_and_roll_number(
     with ThreadPoolExecutor(max_workers=2) as pool:
         roll_statuses = sorted(pool.map(_race_roll, [stu2.id, stu3_id]))
     assert roll_statuses == [201, 409]
+
+
+def test_list_sections_returns_batched_class_teacher_and_active_student_counts(
+    pg_api_bundle: tuple[TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]],
+) -> None:
+    """Verify /school/sections includes active CLASS_TEACHER names and ACTIVE student counts."""
+    client, _, _, session_factory = pg_api_bundle
+    actors = _seed_school_actors(session_factory)
+    school = actors["school"]
+    admin = actors["admin"]
+    class_teacher = actors["teacher_active"]
+    co_teacher = actors["teacher_unassigned"]
+    stu1 = actors["student_consented"]
+    stu2 = actors["student_unconsented"]
+    pw = str(actors["password"])
+    assert isinstance(school, School)
+    assert isinstance(admin, User)
+    assert isinstance(class_teacher, User)
+    assert isinstance(co_teacher, User)
+    assert isinstance(stu1, User)
+    assert isinstance(stu2, User)
+    assert admin.email is not None
+
+    admin_hdr = _auth_headers(
+        client,
+        school_code=school.code,
+        role="SCHOOL_ADMIN",
+        email=admin.email,
+        password=pw,
+    )
+    year = client.post(
+        "/api/v1/school/academic-years",
+        json={
+            "name": "2026-2027",
+            "start_date": "2026-04-01",
+            "end_date": "2027-03-31",
+            "is_current": True,
+        },
+        headers=admin_hdr,
+    ).json()
+    cls = client.post(
+        "/api/v1/school/classes",
+        json={"name": "Class 8", "grade_level": 8},
+        headers=admin_hdr,
+    ).json()
+    sec_a = client.post(
+        "/api/v1/school/sections",
+        json={"academic_year_id": year["id"], "class_id": cls["id"], "name": "A"},
+        headers=admin_hdr,
+    ).json()
+    sec_b = client.post(
+        "/api/v1/school/sections",
+        json={"academic_year_id": year["id"], "class_id": cls["id"], "name": "B"},
+        headers=admin_hdr,
+    ).json()
+
+    # Assign one CLASS_TEACHER and one CO_TEACHER to Section A; only CLASS_TEACHER shows.
+    assert (
+        client.post(
+            f"/api/v1/school/sections/{sec_a['id']}/teachers",
+            json={"teacher_id": str(class_teacher.id), "assignment_role": "CLASS_TEACHER"},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            f"/api/v1/school/sections/{sec_a['id']}/teachers",
+            json={"teacher_id": str(co_teacher.id), "assignment_role": "CO_TEACHER"},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+
+    # Enrol two active students into Section A, then transfer stu2 -> Section B on 2026-05-01
+    # (previous end_date = 2026-04-30, new start_date = 2026-05-01).
+    assert (
+        client.post(
+            f"/api/v1/school/sections/{sec_a['id']}/enrolments",
+            json={"student_id": str(stu1.id), "start_date": "2026-04-10", "roll_number": 1},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+    enr2 = client.post(
+        f"/api/v1/school/sections/{sec_a['id']}/enrolments",
+        json={"student_id": str(stu2.id), "start_date": "2026-04-10", "roll_number": 2},
+        headers=admin_hdr,
+    )
+    assert enr2.status_code == 201
+
+    transfer_res = client.post(
+        f"/api/v1/school/enrolments/{enr2.json()['id']}/transfer",
+        json={"target_section_id": sec_b["id"], "effective_date": "2026-05-01", "roll_number": 1},
+        headers=admin_hdr,
+    )
+    assert transfer_res.status_code == 200
+    assert transfer_res.json()["previous_enrolment"]["end_date"] == "2026-04-30"
+    assert transfer_res.json()["new_enrolment"]["start_date"] == "2026-05-01"
+
+    sec_list = client.get(
+        f"/api/v1/school/sections?academic_year_id={year['id']}",
+        headers=admin_hdr,
+    )
+    assert sec_list.status_code == 200
+    by_id = {item["id"]: item for item in sec_list.json()["items"]}
+    assert by_id[sec_a["id"]]["class_teacher_names"] == [class_teacher.full_name]
+    assert by_id[sec_a["id"]]["active_student_count"] == 1
+    assert by_id[sec_b["id"]]["class_teacher_names"] == []
+    assert by_id[sec_b["id"]]["active_student_count"] == 1
+
+    # Withdraw stu2 on 2026-05-15 -> end_date is 2026-05-14 (day before effective_date),
+    # and active_student_count drops to 0.
+    withdraw_res = client.post(
+        f"/api/v1/school/enrolments/{transfer_res.json()['new_enrolment']['id']}/withdraw",
+        json={"effective_date": "2026-05-15"},
+        headers=admin_hdr,
+    )
+    assert withdraw_res.status_code == 200
+    assert withdraw_res.json()["end_date"] == "2026-05-14"
+
+    sec_list_after = client.get(
+        f"/api/v1/school/sections?academic_year_id={year['id']}",
+        headers=admin_hdr,
+    )
+    assert sec_list_after.status_code == 200
+    by_id_after = {item["id"]: item for item in sec_list_after.json()["items"]}
+    assert by_id_after[sec_b["id"]]["active_student_count"] == 0

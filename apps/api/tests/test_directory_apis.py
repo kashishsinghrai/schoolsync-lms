@@ -1041,3 +1041,41 @@ def test_profile_edits_validation_uniqueness_concurrency_and_session_revocation(
     assert f"Meera Updated {tag}" not in plat_text
     assert new_parent_phone not in plat_text
     assert shared_emergency_phone not in plat_text
+
+
+def test_invites_directory_lists_contactless_student_invites_cleanly(
+    pg_api_bundle: tuple[
+        TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]
+    ],
+) -> None:
+    """Contact-less student provisioning creates null-email invites that list without 500."""
+    client, _email_adapter, _settings, session_factory = pg_api_bundle
+    data = _seed_school_fixture(session_factory, prefix="CLINV")
+    admin_hdr = _login_headers(
+        client,
+        school_code=str(data["school_code"]),
+        role="SCHOOL_ADMIN",
+        email=str(data["admin_email"]),
+        password=str(data["password"]),
+    )
+    tag = _uid_tag().lower()
+    created = client.post(
+        "/api/v1/school/students",
+        json={
+            "full_name": f"Contactless Pupil {tag}",
+            "admission_number": f"CL-{tag}",
+            "grade_level": 6,
+        },
+        headers=admin_hdr,
+    )
+    assert created.status_code == 201, created.text
+    student_id = created.json()["student_id"]
+
+    res = client.get("/api/v1/school/invites?status=PENDING&role=STUDENT", headers=admin_hdr)
+    assert res.status_code == 200, res.text
+    items = res.json()["items"]
+    matching = [row for row in items if row["target_user_id"] == student_id]
+    assert len(matching) == 1
+    assert matching[0]["email"] is None
+    assert matching[0]["status"] == "PENDING"
+

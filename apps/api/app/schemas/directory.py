@@ -261,7 +261,7 @@ class InviteDirectoryItem(BaseModel):
     school_id: uuid.UUID
     role: InviteRole
     target_user_id: uuid.UUID | None
-    email: str
+    email: str | None
     phone: str | None
     status: InviteStatus
     attempt_count: int

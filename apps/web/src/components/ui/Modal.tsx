@@ -10,9 +10,10 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  className?: string
 }
 
-export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) {
+export function Modal({ isOpen, title, onClose, children, footer, className = '' }: ModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
@@ -63,7 +64,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="vs-modal"
+        className={`vs-modal ${className}`.trim()}
       >
         <header className="vs-modal__header">
           <h2 id={titleId} className="vs-modal__title">

@@ -656,13 +656,20 @@ textarea {
 }
 
 .vs-modal {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 520px;
+  max-height: calc(100vh - 32px);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: 0 20px 44px rgba(24, 24, 27, 0.18);
   overflow: hidden;
+}
+
+.vs-modal--wide {
+  max-width: 780px;
 }
 
 .vs-modal__header {
@@ -672,6 +679,7 @@ textarea {
   gap: var(--space-md);
   padding: var(--space-md) var(--space-lg);
   border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
 }
 
 .vs-modal__title {
@@ -682,6 +690,8 @@ textarea {
 
 .vs-modal__body {
   padding: var(--space-lg);
+  overflow-y: auto;
+  flex: 1 1 auto;
 }
 
 .vs-modal__footer {
@@ -691,6 +701,7 @@ textarea {
   padding: var(--space-md) var(--space-lg);
   border-top: 1px solid var(--color-border);
   background-color: var(--color-surface-subtle);
+  flex-shrink: 0;
 }
 
 /* Data table */
@@ -1550,8 +1561,8 @@ textarea {
 .vs-search-input-wrap {
   position: relative;
   flex: 1;
-  min-width: 220px;
-  max-width: 380px;
+  min-width: 250px;
+  max-width: 400px;
 }
 
 .vs-search-icon {
@@ -1751,4 +1762,91 @@ textarea {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+
+/* Student & Teacher Profiles directory tabs, consent ledger, and one-time activation slip */
+.vs-tab-btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vs-tab-btn:hover {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-primary);
+}
+
+.vs-tab-btn--active {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.vs-tab-btn--active:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+.vs-code-pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-primary-soft);
+  color: #312e81;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.vs-code-action-box,
+.vs-consent-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-subtle);
+}
+
+.vs-section-subheading {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.vs-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.vs-inline-confirm {
+  width: 100%;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vs-radio-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
 }

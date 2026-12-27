@@ -195,11 +195,17 @@ export default function SchoolAdminHomePage() {
 
               {canLoadDirectoryCounts ? (
                 <div className="vs-row-actions">
+                  <Link to="/people" className="vs-btn vs-btn--primary">
+                    Students &amp; Teachers
+                  </Link>
+                  <Link to="/classes" className="vs-btn vs-btn--secondary">
+                    Classes &amp; Sections
+                  </Link>
                   <Link to="/academic-years" className="vs-btn vs-btn--secondary">
                     Academic Years
                   </Link>
-                  <Link to="/classes" className="vs-btn vs-btn--primary">
-                    Manage Classes &amp; Sections
+                  <Link to="/audit-logs" className="vs-btn vs-btn--secondary">
+                    Audit History
                   </Link>
                 </div>
               ) : null}

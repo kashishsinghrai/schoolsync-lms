@@ -30,6 +30,16 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     label: 'Classes & Sections',
     icon: 'classes',
   },
+  {
+    to: '/people',
+    label: 'Students & Teachers',
+    icon: 'users',
+  },
+  {
+    to: '/audit-logs',
+    label: 'Audit History',
+    icon: 'audit',
+  },
 ]
 
 const PLATFORM_ADMIN_NAV: readonly NavItem[] = [

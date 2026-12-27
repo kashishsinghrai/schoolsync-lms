@@ -15,6 +15,8 @@ const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
 const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
 const AcademicYearsPage = lazy(() => import('./routes/AcademicYearsPage'))
 const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
+const PeopleProfilesPage = lazy(() => import('./routes/PeopleProfilesPage'))
+const SchoolAuditPage = lazy(() => import('./routes/SchoolAuditPage'))
 const PlatformHomePage = lazy(() => import('./routes/PlatformHomePage'))
 const PlatformSchoolsPage = lazy(() => import('./routes/PlatformSchoolsPage'))
 const PlatformAuditPage = lazy(() => import('./routes/PlatformAuditPage'))
@@ -97,6 +99,30 @@ export function AppRoutes() {
                 <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
                   <AppShell pageTitle="Classes & Sections">
                     <ClassesSectionsPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/people"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Student & Teacher Profiles">
+                    <PeopleProfilesPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/audit-logs"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="School Audit History">
+                    <SchoolAuditPage />
                   </AppShell>
                 </RequireRole>
               </RequireAuth>

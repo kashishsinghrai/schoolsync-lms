@@ -138,6 +138,15 @@ describe('Authenticated Admin AppShell', () => {
     expect(screen.queryByRole('link', { name: /Fees/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Academic Calendar/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Subjects/i })).not.toBeInTheDocument()
+    const sidebarNav = within(screen.getByLabelText('Primary administration navigation'))
+    expect(sidebarNav.getByRole('link', { name: 'Students & Teachers' })).toHaveAttribute(
+      'href',
+      '/people',
+    )
+    expect(sidebarNav.getByRole('link', { name: 'Audit History' })).toHaveAttribute(
+      'href',
+      '/audit-logs',
+    )
 
     for (const link of screen.getAllByRole('link')) {
       expect(link.getAttribute('href')).not.toBe('#')

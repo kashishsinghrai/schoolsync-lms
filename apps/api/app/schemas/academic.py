@@ -254,6 +254,8 @@ class SectionResponse(BaseModel):
     room_label: str | None
     capacity: int | None
     is_active: bool
+    class_teacher_names: list[str] = Field(default_factory=list)
+    active_student_count: int = 0
     created_at: datetime
     updated_at: datetime
 

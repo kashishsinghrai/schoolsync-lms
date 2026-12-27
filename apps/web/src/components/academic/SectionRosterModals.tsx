@@ -17,7 +17,7 @@ import type {
   TeacherAssignmentRole,
 } from '../../types/academic'
 import { formatAcademicErrorMessage } from '../../utils/academicErrors'
-import { formatCalendarDate, formatCount } from '../../utils/labels'
+import { formatCalendarDate, formatCount, shiftCalendarDate } from '../../utils/labels'
 import { Alert, Button, Input, Modal } from '../ui'
 import { PeopleSearchPicker, type PickerOption } from './PeopleSearchPicker'
 
@@ -588,8 +588,8 @@ export function TransferStudentModal({
 
         <Alert
           variant="warning"
-          title="Transfer confirmation"
-          message="Confirming closes the student’s placement in the current section the day before the effective date and activates the new section placement."
+          title="Transfer date rule"
+          message="Your student’s last day in the current section is the day before the effective date. Their placement in the destination section begins on the effective date itself."
         />
 
         {errorMessage ? (
@@ -643,7 +643,12 @@ export function TransferStudentModal({
             type="date"
             value={effectiveDate}
             onChange={(e) => setEffectiveDate(e.target.value)}
-            hint="Leave blank to transfer effective today."
+            datePreview={
+              effectiveDate
+                ? `Chosen date: ${formatCalendarDate(effectiveDate)} — last day in current section: ${formatCalendarDate(shiftCalendarDate(effectiveDate, -1))}; starts new section: ${formatCalendarDate(effectiveDate)}.`
+                : null
+            }
+            hint="Leave blank to use today in your school timezone."
           />
           <Input
             label="New Roll Number"
@@ -749,8 +754,8 @@ export function WithdrawStudentModal({
 
         <Alert
           variant="warning"
-          title="Withdrawal confirmation"
-          message="Confirming removes the student’s active placement from the effective date. Previously marked attendance records stay intact."
+          title="Withdrawal date rule"
+          message="Your student’s last day in this section is the day before the effective date. They are withdrawn starting on the effective date itself, while past attendance records stay intact."
         />
 
         {errorMessage ? (
@@ -767,7 +772,12 @@ export function WithdrawStudentModal({
           type="date"
           value={effectiveDate}
           onChange={(e) => setEffectiveDate(e.target.value)}
-          hint="Leave blank to withdraw effective today."
+          datePreview={
+            effectiveDate
+              ? `Chosen date: ${formatCalendarDate(effectiveDate)} — last day in section: ${formatCalendarDate(shiftCalendarDate(effectiveDate, -1))}; withdrawn from ${formatCalendarDate(effectiveDate)}.`
+              : null
+          }
+          hint="Leave blank to use today in your school timezone."
         />
       </form>
     </Modal>

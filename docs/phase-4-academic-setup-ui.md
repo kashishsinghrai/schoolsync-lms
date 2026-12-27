@@ -8,9 +8,11 @@ Backend Endpoints Reference: [phase-3-attendance-design.md](file:///E:/coding/sc
 
 1. **Scope Strictly Bounded to Existing Backend APIs:**
    - Implement School Admin web views for:
-     - School Timezone & Academic Years (`/academic-years`)
+     - School Timezone & Academic Years (`/academic-years`), displaying active years cleanly (`In use` when set as current)
      - Classes, Sections, Teacher Section Assignments, Student Enrolments, Transfers, and Withdrawals (`/classes`)
    - Follow the Stitch **Classes, Subjects & Teacher Assignment** layout (`node_9887372881656259391`) for class tabs, section card grids, and assignment tables, while omitting unbuilt features (Subjects, Periods/Week, Export Timetable, Academic Calendar Holidays, Fees, Bulk CSV Import) with zero placeholder controls or dead links.
+   - Display section cards with active `Class Teacher` name(s) and current active student counts hydrated in a single batched sections query (zero per-card fetches), marking the currently open card with a non-interactive `Selected` badge rather than a button.
+   - Enforce consistent `enrol` / `enrolment` spelling across UI labels, show human-readable chosen dates (`1 May 2026`) under every date input, and state exact backend `effective_date` consequences in transfer and withdrawal confirmation dialogs.
    - Display only School Admin sidebar items with implemented screens: `School Workspace` (`/`), `Academic Years` (`/academic-years`), and `Classes & Sections` (`/classes`).
 
 2. **Searchable People Pickers (Never Raw UUID Inputs):**
@@ -30,7 +32,8 @@ Backend Endpoints Reference: [phase-3-attendance-design.md](file:///E:/coding/sc
 
 ## 2. API, Database & Security Impact
 
-- **Backend Changes Required:** None; uses existing Phase 3B (`school_academic.py`) and School Directory (`school_directory.py`) endpoints:
+- **Backend Addition (Minimal Batched Read Fields):** Extended `SectionResponse` (`GET /api/v1/school/sections`, `PATCH /api/v1/school/sections/{section_id}`) with `class_teacher_names` and `active_student_count` using two batched PostgreSQL queries across the returned sections so the frontend never issues per-card API calls.
+- **Existing Endpoints Used:** Phase 3B (`school_academic.py`) and School Directory (`school_directory.py`) endpoints:
   - `GET / PATCH /api/v1/school/settings/timezone`
   - `GET / POST /api/v1/school/academic-years`, `POST /api/v1/school/academic-years/{year_id}/set-current`
   - `GET / POST / PATCH /api/v1/school/classes`

@@ -78,6 +78,8 @@ export interface SchoolSection {
   room_label: string | null
   capacity: number | null
   is_active: boolean
+  class_teacher_names: string[]
+  active_student_count: number
   created_at: string
   updated_at: string
 }

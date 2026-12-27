@@ -85,11 +85,11 @@ export default function ClassesSectionsPage() {
   // Section list for the selected academic year
   const [sectionsReloadTick, setSectionsReloadTick] = useState(0)
   const [sectionsState, setSectionsState] = useState<{
-    key: string | null
+    loadedYearId: string | null
     items: SchoolSection[]
     error: string | null
     requestId: string | null
-  }>({ key: null, items: [], error: null, requestId: null })
+  }>({ loadedYearId: null, items: [], error: null, requestId: null })
 
   // Teacher assignments + Enrolments state for the currently focused section
   const [rosterReloadTick, setRosterReloadTick] = useState(0)
@@ -181,7 +181,7 @@ export default function ClassesSectionsPage() {
     isApproved && effectiveYearId ? `${effectiveYearId}:${sectionsReloadTick}` : null
   const sectionsLoading =
     Boolean(sectionsFetchKey) &&
-    sectionsState.key !== sectionsFetchKey &&
+    sectionsState.loadedYearId !== effectiveYearId &&
     sectionsState.error === null
 
   useEffect(() => {
@@ -202,7 +202,7 @@ export default function ClassesSectionsPage() {
           return
         }
         setSectionsState({
-          key: sectionsFetchKey,
+          loadedYearId: effectiveYearId,
           items: res.items,
           error: null,
           requestId: null,
@@ -213,7 +213,7 @@ export default function ClassesSectionsPage() {
           return
         }
         setSectionsState({
-          key: sectionsFetchKey,
+          loadedYearId: effectiveYearId,
           items: [],
           error: formatAcademicErrorMessage(err, 'Could not load sections for this academic year.'),
           requestId: err instanceof ApiError ? err.requestId : null,
@@ -693,21 +693,34 @@ export default function ClassesSectionsPage() {
                     </div>
 
                     <p className="vs-cell-sub">
-                      {section.room_label ? section.room_label : 'Room not assigned'}
+                      Class Teacher:{' '}
+                      <strong>
+                        {section.class_teacher_names.length > 0
+                          ? section.class_teacher_names.join(', ')
+                          : 'Not assigned'}
+                      </strong>
+                    </p>
+
+                    <p className="vs-cell-sub tabular-nums">
+                      {formatCount(section.active_student_count, 'student')}
+                      {section.room_label ? ` · ${section.room_label}` : ''}
                       {section.capacity !== null ? ` · Capacity ${section.capacity}` : ''}
                     </p>
 
                     <div className="vs-row-actions">
-                      <Button
-                        variant={selected ? 'primary' : 'outlinePrimary'}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setSelectedSectionId(section.id)
-                          setEnrolmentOffset(0)
-                        }}
-                      >
-                        {selected ? 'Selected' : 'Manage Roster'}
-                      </Button>
+                      {selected ? (
+                        <Badge variant="accent">Selected</Badge>
+                      ) : (
+                        <Button
+                          variant="outlinePrimary"
+                          onClick={() => {
+                            setSelectedSectionId(section.id)
+                            setEnrolmentOffset(0)
+                          }}
+                        >
+                          Manage Roster
+                        </Button>
+                      )}
                       <Button
                         variant="secondary"
                         onClick={() => {
@@ -802,7 +815,7 @@ export default function ClassesSectionsPage() {
           <Card>
             <CardHeader
               title={`${effectiveSection.class_name} — Section ${effectiveSection.name}: Student Enrolments`}
-              subtitle="Enroll students, confirm same-year section transfers, and manage withdrawals."
+              subtitle="Enrol students, confirm same-year section transfers, and manage withdrawals."
               actions={
                 <div className="vs-row-actions">
                   <Button
@@ -852,30 +865,37 @@ export default function ClassesSectionsPage() {
                     })}
                   </div>
 
-                  <div className="vs-inline-field">
-                    <label htmlFor={effectiveDateId} className="vs-field__label">
-                      <span>As of Date</span>
-                    </label>
-                    <input
-                      id={effectiveDateId}
-                      type="date"
-                      className="vs-input vs-input--compact"
-                      value={effectiveDateFilter}
-                      onChange={(e) => {
-                        setEffectiveDateFilter(e.target.value)
-                        setEnrolmentOffset(0)
-                      }}
-                    />
-                    {effectiveDateFilter ? (
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          setEffectiveDateFilter('')
+                  <div className="vs-date-filter-stack">
+                    <div className="vs-inline-field">
+                      <label htmlFor={effectiveDateId} className="vs-field__label">
+                        <span>As of Date</span>
+                      </label>
+                      <input
+                        id={effectiveDateId}
+                        type="date"
+                        className="vs-input vs-input--compact"
+                        value={effectiveDateFilter}
+                        onChange={(e) => {
+                          setEffectiveDateFilter(e.target.value)
                           setEnrolmentOffset(0)
                         }}
-                      >
-                        Clear
-                      </Button>
+                      />
+                      {effectiveDateFilter ? (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            setEffectiveDateFilter('')
+                            setEnrolmentOffset(0)
+                          }}
+                        >
+                          Clear
+                        </Button>
+                      ) : null}
+                    </div>
+                    {effectiveDateFilter ? (
+                      <p className="vs-field__hint vs-date-preview">
+                        Chosen date: {formatCalendarDate(effectiveDateFilter)}
+                      </p>
                     ) : null}
                   </div>
                 </div>
@@ -1006,6 +1026,7 @@ export default function ClassesSectionsPage() {
               `${created.teacher_full_name} assigned to ${effectiveSection.class_name} — Section ${effectiveSection.name}.`,
             )
             reloadRoster()
+            reloadSections()
           }}
         />
       ) : null}
@@ -1022,6 +1043,7 @@ export default function ClassesSectionsPage() {
               `${updated.teacher_full_name} unassigned from ${effectiveSection.class_name} — Section ${effectiveSection.name}.`,
             )
             reloadRoster()
+            reloadSections()
           }}
         />
       ) : null}
@@ -1037,6 +1059,7 @@ export default function ClassesSectionsPage() {
               `${created.student_full_name} enrolled in ${effectiveSection.class_name} — Section ${effectiveSection.name}.`,
             )
             reloadRoster()
+            reloadSections()
           }}
         />
       ) : null}
@@ -1056,6 +1079,7 @@ export default function ClassesSectionsPage() {
               `${updated.student_full_name} transferred to ${destLabel} effective ${formatCalendarDate(updated.start_date)}.`,
             )
             reloadRoster()
+            reloadSections()
           }}
         />
       ) : null}
@@ -1070,6 +1094,7 @@ export default function ClassesSectionsPage() {
             setWithdrawTarget(null)
             setBannerMessage(`${updated.student_full_name} withdrawn from this section.`)
             reloadRoster()
+            reloadSections()
           }}
         />
       ) : null}

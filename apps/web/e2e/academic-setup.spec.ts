@@ -61,6 +61,8 @@ async function assertPlainLanguageAndNoUnbuiltModules(page: Page): Promise<void>
     'Export Timetable',
     'Fees Management',
     'Academic Calendar',
+    'Active default',
+    'Enroll students',
   ]) {
     expect(visibleText).not.toContain(forbidden)
   }
@@ -126,6 +128,8 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await addYearDialog.getByLabel(/Academic Year Name/i).fill('2026-2027')
   await addYearDialog.getByLabel(/Start Date/i).fill('2026-04-01')
   await addYearDialog.getByLabel(/End Date/i).fill('2027-03-31')
+  await expect(addYearDialog.getByText('Chosen date: 1 Apr 2026')).toBeVisible()
+  await expect(addYearDialog.getByText('Chosen date: 31 Mar 2027')).toBeVisible()
   await addYearDialog.getByLabel(/Mark this academic year as current/i).check()
   await addYearDialog.getByRole('button', { name: 'Create Academic Year' }).click()
   await expect(page.getByText('Academic year 2026-2027 created.')).toBeVisible()
@@ -147,9 +151,21 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await expect(
     page.getByText('2026-2027 is now set as your current academic year.'),
   ).toBeVisible()
+  await expect(row2026.getByText('In use')).toBeVisible()
 
   await assertPlainLanguageAndNoUnbuiltModules(page)
   await saveScreenshot(page, testInfo, 'academic-years.png')
+
+  // Track section API requests to ensure section cards load from one batched call rather than per-card fetches.
+  const perCardSectionRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'GET') {
+      const pathname = new URL(request.url()).pathname
+      if (/^\/api\/v1\/school\/sections\/[^/]+$/.test(pathname)) {
+        perCardSectionRequests.push(pathname)
+      }
+    }
+  })
 
   // 2. Navigate to Classes & Sections via sidebar.
   await sidebar.getByRole('link', { name: 'Classes & Sections', exact: true }).click()
@@ -182,9 +198,14 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await addSectionBDialog.getByRole('button', { name: 'Create Section' }).click()
   await expect(page.getByText('Section B added under Class 8.')).toBeVisible()
 
-  // Select Section A card explicitly.
+  // Select Section A card explicitly and confirm "Selected" is a badge, not a button.
   const sectionACard = page.locator('article', { hasText: 'Class 8 — Section A' })
-  await sectionACard.getByRole('button', { name: /Manage Roster|Selected/ }).click()
+  const sectionBCard = page.locator('article', { hasText: 'Class 8 — Section B' })
+  await sectionACard.getByRole('button', { name: 'Manage Roster' }).click()
+  await expect(sectionACard.getByText('Selected')).toBeVisible()
+  await expect(sectionACard.getByRole('button', { name: 'Selected' })).toHaveCount(0)
+  await expect(sectionACard.getByText(/Class Teacher:\s*Not assigned/i)).toBeVisible()
+  await expect(sectionACard.getByText(/0 students/)).toBeVisible()
 
   // 3. Assign teacher from searchable list (verify invited teacher is disabled and no ID input exists).
   await page.getByRole('button', { name: 'Assign Teacher', exact: true }).first().click()
@@ -202,6 +223,7 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await expect(
     page.getByText('E2E Demo Teacher assigned to Class 8 — Section A.'),
   ).toBeVisible()
+  await expect(sectionACard.getByText(/Class Teacher:\s*E2E Demo Teacher/i)).toBeVisible()
 
   // 4. Enrol two students from searchable student picker.
   await page.getByRole('button', { name: 'Enrol Student', exact: true }).first().click()
@@ -211,6 +233,7 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await enrolDialog1.getByRole('button', { name: 'Search' }).click()
   await enrolDialog1.getByRole('option', { name: /E2E Demo Student One/i }).click()
   await enrolDialog1.getByLabel(/Start Date/i).fill('2026-04-10')
+  await expect(enrolDialog1.getByText('Chosen date: 10 Apr 2026')).toBeVisible()
   await enrolDialog1.getByLabel(/Roll Number/i).fill('1')
   await enrolDialog1.getByRole('button', { name: 'Enrol Student' }).click()
   await expect(
@@ -228,6 +251,9 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await expect(
     page.getByText('E2E Demo Student Two enrolled in Class 8 — Section A.'),
   ).toBeVisible()
+  await expect(sectionACard.getByText(/2 students/)).toBeVisible()
+  await expect(sectionBCard.getByText(/Class Teacher:\s*Not assigned/i)).toBeVisible()
+  await expect(sectionBCard.getByText(/0 students/)).toBeVisible()
 
   // Confirm tables have zero horizontal overflow on 1280px desktop and capture workspace screenshot.
   const scrollContainers = page.locator('.vs-table-scroll')
@@ -250,19 +276,30 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await expect(
     page.getByText('E2E Demo Teacher unassigned from Class 8 — Section A.'),
   ).toBeVisible()
+  await expect(sectionACard.getByText(/Class Teacher:\s*Not assigned/i)).toBeVisible()
 
   // 6. Transfer Student Two to Section B with confirmation dialog.
   const stu2Row = page.locator('tr', { hasText: 'E2E Demo Student Two' })
   await stu2Row.getByRole('button', { name: 'Transfer' }).click()
   const transferDialog = page.getByRole('dialog', { name: 'Transfer E2E Demo Student Two' })
-  await expect(transferDialog.getByText('Transfer confirmation')).toBeVisible()
+  await expect(transferDialog.getByText('Transfer date rule')).toBeVisible()
+  await expect(
+    transferDialog.getByText(/last day in the current section is the day before the effective date/i),
+  ).toBeVisible()
   await transferDialog.getByLabel(/Effective Date/i).fill('2026-05-01')
+  await expect(
+    transferDialog.getByText(
+      'Chosen date: 1 May 2026 — last day in current section: 30 Apr 2026; starts new section: 1 May 2026.',
+    ),
+  ).toBeVisible()
   await transferDialog.getByLabel(/New Roll Number/i).fill('1')
   await saveScreenshot(page, testInfo, 'transfer-confirm-modal.png', false)
   await transferDialog.getByRole('button', { name: 'Confirm Transfer' }).click()
   await expect(
     page.getByText('E2E Demo Student Two transferred to Class 8 — Section B effective 1 May 2026.'),
   ).toBeVisible()
+  await expect(sectionACard.getByText(/1 student\b/)).toBeVisible()
+  await expect(sectionBCard.getByText(/1 student\b/)).toBeVisible()
 
   // 7. Switch to 2024-2025 archive year and test real attendance-conflict error + valid withdrawal.
   const yearSelect = page.getByLabel('Academic Year')
@@ -277,7 +314,16 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   const withdrawDialog = page.getByRole('dialog', {
     name: 'Withdraw Aarav Attendance Guard E2E?',
   })
+  await expect(withdrawDialog.getByText('Withdrawal date rule')).toBeVisible()
+  await expect(
+    withdrawDialog.getByText(/last day in this section is the day before the effective date/i),
+  ).toBeVisible()
   await withdrawDialog.getByLabel(/Effective Date/i).fill('2025-01-15')
+  await expect(
+    withdrawDialog.getByText(
+      'Chosen date: 15 Jan 2025 — last day in section: 14 Jan 2025; withdrawn from 15 Jan 2025.',
+    ),
+  ).toBeVisible()
   await saveScreenshot(page, testInfo, 'withdraw-confirm-modal.png', false)
   await withdrawDialog.getByRole('button', { name: 'Confirm Withdrawal' }).click()
 
@@ -294,6 +340,7 @@ test('School Admin configures timezone/years, classes/sections, teacher assignme
   await expect(
     page.getByText('Aarav Attendance Guard E2E withdrawn from this section.'),
   ).toBeVisible()
+  expect(perCardSectionRequests).toEqual([])
 
   await context.close()
 })

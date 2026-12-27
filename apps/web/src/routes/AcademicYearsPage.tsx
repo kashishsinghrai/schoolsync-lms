@@ -195,7 +195,7 @@ export default function AcademicYearsPage() {
       noWrap: true,
       render: (row) =>
         row.is_current ? (
-          <span className="vs-cell-sub">Active default</span>
+          <span className="vs-cell-sub">In use</span>
         ) : (
           <Button
             variant="outlinePrimary"

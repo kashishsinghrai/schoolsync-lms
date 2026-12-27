@@ -70,6 +70,8 @@ function assertNoInternalOrUnbuiltText() {
     'Export Timetable',
     'Fees Management',
     'Academic Calendar',
+    'Active default',
+    'Enroll students',
   ]) {
     expect(text).not.toContain(forbidden)
   }
@@ -198,6 +200,8 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     await user.type(within(createDialog).getByLabelText(/Academic Year Name/i), '2025-2026')
     await user.type(within(createDialog).getByLabelText(/Start Date/i), '2026-04-01')
     await user.type(within(createDialog).getByLabelText(/End Date/i), '2027-03-31')
+    expect(within(createDialog).getByText('Chosen date: 1 Apr 2026')).toBeInTheDocument()
+    expect(within(createDialog).getByText('Chosen date: 31 Mar 2027')).toBeInTheDocument()
     await user.click(within(createDialog).getByRole('button', { name: 'Create Academic Year' }))
     expect(
       await within(createDialog).findByText(
@@ -218,6 +222,7 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
       await screen.findByText('2026-2027 is now set as your current academic year.'),
     ).toBeInTheDocument()
     expect(await screen.findByText('Current Year')).toBeInTheDocument()
+    expect(screen.getByText('In use')).toBeInTheDocument()
   }, 15_000)
 
   it(
@@ -258,6 +263,8 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
       room_label: 'Room 204',
       capacity: 40,
       is_active: true,
+      class_teacher_names: [],
+      active_student_count: 0,
       created_at: '2026-04-01T00:00:00Z',
       updated_at: '2026-04-01T00:00:00Z',
     }
@@ -266,6 +273,8 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
       id: SECTION_B_ID,
       name: 'B',
       room_label: 'Room 205',
+      class_teacher_names: [],
+      active_student_count: 0,
     }
     const sections = [sectionA, sectionB]
     const teachersCatalog: TeacherDirectoryItem[] = [
@@ -349,7 +358,19 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
         return jsonResponse({ items: classes, total: classes.length, limit: 50, offset: 0 })
       }
       if (url.includes('/api/v1/school/sections?') && method === 'GET') {
-        return jsonResponse({ items: sections, total: sections.length, limit: 100, offset: 0 })
+        const hydrated = sections.map((sec) => {
+          if (sec.id !== SECTION_A_ID) {
+            return sec
+          }
+          return {
+            ...sec,
+            class_teacher_names: assignments
+              .filter((row) => row.is_active && row.assignment_role === 'CLASS_TEACHER')
+              .map((row) => row.teacher_full_name),
+            active_student_count: enrolments.filter((row) => row.status === 'ACTIVE').length,
+          }
+        })
+        return jsonResponse({ items: hydrated, total: hydrated.length, limit: 100, offset: 0 })
       }
       if (url.includes('/api/v1/school/teachers')) {
         const u = new URL(url, 'http://localhost')
@@ -523,11 +544,23 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     })
 
     renderSchoolRoute('/classes')
-    expect(await screen.findByText('Class 8 — Section A')).toBeInTheDocument()
+    const sectionATitle = await screen.findByText('Class 8 — Section A')
+    const sectionACard = sectionATitle.closest('article')
+    if (!sectionACard) {
+      throw new Error('Expected Section A card article')
+    }
+    expect(within(sectionACard).getByText('Selected')).toBeInTheDocument()
+    expect(within(sectionACard).queryByRole('button', { name: 'Selected' })).not.toBeInTheDocument()
+    expect(within(sectionACard).getByText('Not assigned')).toBeInTheDocument()
+    expect(within(sectionACard).getByText(/0 students/)).toBeInTheDocument()
     assertNoInternalOrUnbuiltText()
 
     // 1. Assign teacher via searchable list (never typing a UUID).
-    await user.click(screen.getByRole('button', { name: 'Assign Teacher' }))
+    const [assignTeacherBtn] = screen.getAllByRole('button', { name: 'Assign Teacher' })
+    if (!assignTeacherBtn) {
+      throw new Error('Expected Assign Teacher button')
+    }
+    await user.click(assignTeacherBtn)
     const assignDialog = screen.getByRole('dialog', {
       name: 'Assign Teacher to Class 8 — A',
     })
@@ -550,6 +583,7 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     expect(
       await screen.findByText('Ananya Deshmukh assigned to Class 8 — Section A.'),
     ).toBeInTheDocument()
+    expect(await within(sectionACard).findByText('Ananya Deshmukh')).toBeInTheDocument()
 
     // Unassigning requires explicit confirmation dialog before API POST runs.
     await user.click(await screen.findByRole('button', { name: 'Unassign' }))
@@ -560,9 +594,14 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
       await screen.findByText('Ananya Deshmukh unassigned from Class 8 — Section A.'),
     ).toBeInTheDocument()
     expect(unassignCalls).toBe(1)
+    expect(await within(sectionACard).findByText('Not assigned')).toBeInTheDocument()
 
     // 2. Enrol student via searchable picker and verify 409 roll conflict translates cleanly.
-    await user.click(screen.getByRole('button', { name: 'Enrol Student' }))
+    const [enrolStudentBtn] = screen.getAllByRole('button', { name: 'Enrol Student' })
+    if (!enrolStudentBtn) {
+      throw new Error('Expected Enrol Student button')
+    }
+    await user.click(enrolStudentBtn)
     const enrolDialog = screen.getByRole('dialog', { name: 'Enrol Student in Class 8 — A' })
     expect(within(enrolDialog).queryByLabelText(/Student ID/i)).not.toBeInTheDocument()
     const aaravOption = await within(enrolDialog).findByRole('option', {
@@ -583,6 +622,7 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     expect(
       await screen.findByText('Aarav Sharma enrolled in Class 8 — Section A.'),
     ).toBeInTheDocument()
+    expect(await within(sectionACard).findByText(/1 student\b/)).toBeInTheDocument()
 
     // 3. Withdraw button opens confirmation modal without immediate mutation.
     await user.click(await screen.findByRole('button', { name: 'Withdraw' }))
@@ -594,7 +634,12 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     // 4. Transfer modal shows confirmation copy and formats 409 attendance conflict dates plainly.
     await user.click(screen.getByRole('button', { name: 'Transfer' }))
     const transferDialog = screen.getByRole('dialog', { name: 'Transfer Aarav Sharma' })
-    expect(within(transferDialog).getByText('Transfer confirmation')).toBeInTheDocument()
+    expect(within(transferDialog).getByText('Transfer date rule')).toBeInTheDocument()
+    expect(
+      within(transferDialog).getByText(
+        /last day in the current section is the day before the effective date/i,
+      ),
+    ).toBeInTheDocument()
     await user.type(within(transferDialog).getByLabelText(/Effective Date/i), '2026-12-10')
     await user.click(within(transferDialog).getByRole('button', { name: 'Confirm Transfer' }))
 
@@ -607,6 +652,11 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
 
     await user.clear(within(transferDialog).getByLabelText(/Effective Date/i))
     await user.type(within(transferDialog).getByLabelText(/Effective Date/i), '2026-12-16')
+    expect(
+      within(transferDialog).getByText(
+        'Chosen date: 16 Dec 2026 — last day in current section: 15 Dec 2026; starts new section: 16 Dec 2026.',
+      ),
+    ).toBeInTheDocument()
     await user.click(within(transferDialog).getByRole('button', { name: 'Confirm Transfer' }))
     expect(
       await screen.findByText(
@@ -656,6 +706,8 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
       room_label: 'Room 204',
       capacity: 40,
       is_active: true,
+      class_teacher_names: [],
+      active_student_count: 1,
       created_at: '2026-04-01T00:00:00Z',
       updated_at: '2026-04-01T00:00:00Z',
     }
@@ -763,6 +815,12 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
     await user.click(rowWithdrawBtn)
 
     const withdrawDialog = screen.getByRole('dialog', { name: 'Withdraw Aarav Sharma?' })
+    expect(within(withdrawDialog).getByText('Withdrawal date rule')).toBeInTheDocument()
+    expect(
+      within(withdrawDialog).getByText(
+        /last day in this section is the day before the effective date/i,
+      ),
+    ).toBeInTheDocument()
     const confirmBtn = within(withdrawDialog).getByRole('button', { name: 'Confirm Withdrawal' })
     expect(confirmBtn).toHaveClass('vs-btn--danger')
 
@@ -776,6 +834,11 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
 
     await user.clear(within(withdrawDialog).getByLabelText(/Effective Date/i))
     await user.type(within(withdrawDialog).getByLabelText(/Effective Date/i), '2026-05-02')
+    expect(
+      within(withdrawDialog).getByText(
+        'Chosen date: 2 May 2026 — last day in section: 1 May 2026; withdrawn from 2 May 2026.',
+      ),
+    ).toBeInTheDocument()
     await user.click(confirmBtn)
     expect(
       await screen.findByText('Aarav Sharma withdrawn from this section.'),

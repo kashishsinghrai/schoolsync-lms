@@ -279,6 +279,30 @@ export function formatCalendarDate(isoDate: string | null | undefined): string {
   }).format(utcDate)
 }
 
+export function shiftCalendarDate(
+  isoDate: string | null | undefined,
+  deltaDays: number,
+): string | null {
+  if (!isoDate) {
+    return null
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim())
+  if (!match) {
+    return null
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const utcDate = new Date(Date.UTC(year, month - 1, day + deltaDays))
+  if (Number.isNaN(utcDate.getTime())) {
+    return null
+  }
+  const y = utcDate.getUTCFullYear()
+  const m = String(utcDate.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(utcDate.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export function formatCount(count: number, singular: string, plural?: string): string {
   const pluralLabel = plural ?? `${singular}s`
   return `${count} ${count === 1 ? singular : pluralLabel}`

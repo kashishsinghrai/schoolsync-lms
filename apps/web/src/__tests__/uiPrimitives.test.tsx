@@ -41,6 +41,33 @@ describe('VidyaSetu UI primitives', () => {
     expect(screen.getByRole('alert')).toHaveAttribute('id', descIds[1])
   })
 
+  it('shows formatted chosen date words below date inputs and supports custom date previews', () => {
+    const { rerender } = render(
+      <Input
+        label="Start Date"
+        type="date"
+        value="2026-05-01"
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(screen.getByText('Chosen date: 1 May 2026')).toBeInTheDocument()
+
+    rerender(
+      <Input
+        label="Effective Date"
+        type="date"
+        value="2026-05-01"
+        datePreview="Chosen date: 1 May 2026 — last day in section: 30 Apr 2026."
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(
+      screen.getByText('Chosen date: 1 May 2026 — last day in section: 30 Apr 2026.'),
+    ).toBeInTheDocument()
+  })
+
   it('sets Button disabled and aria-busy while loading', () => {
     render(
       <Button isLoading loadingLabel="Saving setup...">

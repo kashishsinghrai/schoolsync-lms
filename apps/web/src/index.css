@@ -1740,3 +1740,15 @@ textarea {
   border: 1px dashed var(--color-border-strong);
   background-color: var(--color-surface-subtle);
 }
+
+.vs-date-preview {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.vs-date-filter-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}

@@ -52,6 +52,6 @@ abstract final class VidyaTypography {
   static const List<String> fallbackFamilies = ['NotoSansDevanagari'];
 
   /// Tabular figure feature for counts, dates, roll numbers, and lock countdowns.
-  static TextStyle tabular(TextStyle base) =>
-      base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle tabular(TextStyle? base) =>
+      (base ?? const TextStyle()).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

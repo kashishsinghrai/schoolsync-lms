@@ -30,6 +30,8 @@ class ParentPortalState {
     this.isSubmittingConsent = false,
     this.consentsError,
     this.consentBannerMessage,
+    this.lastUpdatedConsentType,
+    this.lastUpdatedConsentStatus,
     this.isIssuingReset = false,
     this.resetError,
   });
@@ -53,6 +55,8 @@ class ParentPortalState {
   final bool isSubmittingConsent;
   final String? consentsError;
   final String? consentBannerMessage;
+  final ConsentType? lastUpdatedConsentType;
+  final ConsentStatus? lastUpdatedConsentStatus;
 
   final bool isIssuingReset;
   final String? resetError;
@@ -105,6 +109,8 @@ class ParentPortalState {
     bool? isSubmittingConsent,
     Object? consentsError = _unset,
     Object? consentBannerMessage = _unset,
+    Object? lastUpdatedConsentType = _unset,
+    Object? lastUpdatedConsentStatus = _unset,
     bool? isIssuingReset,
     Object? resetError = _unset,
   }) {
@@ -141,6 +147,12 @@ class ParentPortalState {
       consentBannerMessage: identical(consentBannerMessage, _unset)
           ? this.consentBannerMessage
           : consentBannerMessage as String?,
+      lastUpdatedConsentType: identical(lastUpdatedConsentType, _unset)
+          ? this.lastUpdatedConsentType
+          : lastUpdatedConsentType as ConsentType?,
+      lastUpdatedConsentStatus: identical(lastUpdatedConsentStatus, _unset)
+          ? this.lastUpdatedConsentStatus
+          : lastUpdatedConsentStatus as ConsentStatus?,
       isIssuingReset: isIssuingReset ?? this.isIssuingReset,
       resetError: identical(resetError, _unset) ? this.resetError : resetError as String?,
     );
@@ -244,6 +256,8 @@ class ParentPortalController extends StateNotifier<ParentPortalState> {
       consentHistory: null,
       consentsError: null,
       consentBannerMessage: null,
+      lastUpdatedConsentType: null,
+      lastUpdatedConsentStatus: null,
       resetError: null,
     );
 
@@ -365,6 +379,8 @@ class ParentPortalController extends StateNotifier<ParentPortalState> {
       isSubmittingConsent: true,
       consentsError: null,
       consentBannerMessage: null,
+      lastUpdatedConsentType: null,
+      lastUpdatedConsentStatus: null,
     );
 
     try {
@@ -402,6 +418,8 @@ class ParentPortalController extends StateNotifier<ParentPortalState> {
         children: updatedChildren,
         consentHistory: updatedHistory,
         consentBannerMessage: '${consentType.label} consent $actionVerb.',
+        lastUpdatedConsentType: consentType,
+        lastUpdatedConsentStatus: status,
       );
 
       // Refresh attendance report asynchronously so `consent_summary` stays consistent across tabs.

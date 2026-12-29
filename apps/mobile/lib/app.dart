@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/localization/locale_controller.dart';
 import 'core/theme/vidya_theme.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'l10n/app_localizations.dart';
@@ -49,12 +50,18 @@ class _VidyaSetuAppState extends ConsumerState<VidyaSetuApp> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final localeState = ref.watch(localeControllerProvider);
     return MaterialApp.router(
       title: 'VidyaSetu',
       debugShowCheckedModeBanner: false,
-      theme: buildVidyaTheme(),
+      locale: localeState.locale,
+      theme: buildVidyaTheme(localeEntry: localeState.entry),
       routerConfig: router,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // Use material_ui's delegates alongside AppLocalizations so Material widgets work across en/hi/mr.
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
     );
   }

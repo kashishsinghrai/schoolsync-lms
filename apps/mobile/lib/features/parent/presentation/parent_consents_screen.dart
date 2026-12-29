@@ -1,10 +1,12 @@
 // Parent Consents & Assisted Password Reset screen with FLAG_SECURE one-time code modal.
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/localized_labels.dart';
 import '../../../core/security/screen_security.dart';
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/models/personal_attendance.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../application/parent_portal_controller.dart';
@@ -18,6 +20,7 @@ class ParentConsentsScreen extends ConsumerWidget {
 
   Future<void> _handleDecision(
     BuildContext context,
+    AppLocalizations l10n,
     ParentPortalController controller,
     ConsentType type,
     ConsentStatus targetStatus,
@@ -26,19 +29,17 @@ class ParentConsentsScreen extends ConsumerWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Withdraw data processing consent?'),
-          content: const Text(
-            'This will sign your child out of the student app immediately and pause ID card attendance scans. Only a linked parent can grant consent again.',
-          ),
+          title: Text(l10n.withdrawDpDialogTitle),
+          content: Text(l10n.withdrawDpDialogBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Keep consent'),
+              child: Text(l10n.keepConsentButton),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: FilledButton.styleFrom(backgroundColor: VidyaColors.error),
-              child: const Text('Withdraw'),
+              child: Text(l10n.withdrawButton),
             ),
           ],
         ),
@@ -74,12 +75,18 @@ class ParentConsentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(parentPortalControllerProvider);
     final controller = ref.read(parentPortalControllerProvider.notifier);
     final theme = Theme.of(context);
     final child = state.selectedChild;
     final summary = state.effectiveConsentSummary;
     final history = state.consentHistory;
+
+    final String? localizedBannerText = state.lastUpdatedConsentType != null &&
+            state.lastUpdatedConsentStatus != null
+        ? '${localizedConsentType(l10n, state.lastUpdatedConsentType!)}: ${localizedConsentStatus(l10n, state.lastUpdatedConsentStatus!)}'
+        : state.consentBannerMessage;
 
     return RefreshIndicator(
       onRefresh: () => controller.loadInitial(),
@@ -93,10 +100,10 @@ class ParentConsentsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Consents & Access', style: theme.textTheme.displaySmall),
+                  Text(l10n.consentsAccessTitle, style: theme.textTheme.displaySmall),
                   const SizedBox(height: VidyaSpacing.xs),
                   Text(
-                    'Manage permissions and one-time student password resets',
+                    l10n.consentsAccessSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: VidyaColors.textSecondary,
                     ),
@@ -110,56 +117,54 @@ class ParentConsentsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                   ],
-                  if (state.consentBannerMessage != null) ...[
+                  if (localizedBannerText != null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.success,
-                      title: 'Consent updated',
-                      message: state.consentBannerMessage!,
+                      title: l10n.consentUpdatedTitle,
+                      message: localizedBannerText,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                   ],
                   if (state.consentsError != null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.error,
-                      title: 'Consent update failed',
+                      title: l10n.consentUpdateFailedTitle,
                       message: state.consentsError!,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                   ],
                   if (child == null)
-                    const VidyaCard(
-                      child: Text(
-                        'No actively linked children are available for consent management.',
-                      ),
+                    VidyaCard(
+                      child: Text(l10n.noLinkedChildConsentsHint),
                     )
                   else ...[
                     if (summary != null &&
                         (summary.anyParentRevokedDataProcessing ||
                             summary.anyParentRevokedAttendanceCard)) ...[
-                      const VidyaAlertBanner(
+                      VidyaAlertBanner(
                         variant: VidyaAlertVariant.info,
-                        title: 'Parental revocation stays protected',
-                        message:
-                            'If any active parent personally withdraws consent, access stays paused until that parent grants it again. Paper forms at the school office cannot override a personal withdrawal.',
+                        title: l10n.parentalRevocationBannerTitle,
+                        message: l10n.parentalRevocationBannerBody,
                       ),
                       const SizedBox(height: VidyaSpacing.md),
                     ],
                     if (summary != null) ...[
                       _ConsentDecisionCard(
-                        title: 'Portal and Record Processing',
-                        subtitle:
-                            'Required for student portal activation and ongoing student sign-in.',
+                        title: l10n.consentTypeDataProcessing,
+                        subtitle: l10n.consentTypeDataProcessingDesc,
                         isGranted: summary.dataProcessingGranted,
                         isRevokedByAnyParent: summary.anyParentRevokedDataProcessing,
                         isBusy: state.isSubmittingConsent,
                         onGrant: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.dataProcessing,
                           ConsentStatus.granted,
                         ),
                         onRevoke: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.dataProcessing,
                           ConsentStatus.revoked,
@@ -167,20 +172,21 @@ class ParentConsentsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: VidyaSpacing.md),
                       _ConsentDecisionCard(
-                        title: 'ID Card Attendance Scan',
-                        subtitle:
-                            'Allows teachers to scan your child card code at school gates. Requires portal processing consent as well.',
+                        title: l10n.consentTypeAttendanceCard,
+                        subtitle: l10n.consentTypeAttendanceCardDesc,
                         isGranted: summary.attendanceCardGranted,
                         isRevokedByAnyParent: summary.anyParentRevokedAttendanceCard,
                         isBusy: state.isSubmittingConsent,
                         onGrant: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.attendanceCard,
                           ConsentStatus.granted,
                         ),
                         onRevoke: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.attendanceCard,
                           ConsentStatus.revoked,
@@ -188,20 +194,21 @@ class ParentConsentsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: VidyaSpacing.md),
                       _ConsentDecisionCard(
-                        title: 'School Communications',
-                        subtitle:
-                            'Optional notices and attendance messages from the school.',
+                        title: l10n.consentTypeCommunications,
+                        subtitle: l10n.consentTypeCommunicationsDesc,
                         isGranted: summary.communicationsGranted,
                         isRevokedByAnyParent: !summary.communicationsGranted,
                         isBusy: state.isSubmittingConsent,
                         onGrant: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.communications,
                           ConsentStatus.granted,
                         ),
                         onRevoke: () => _handleDecision(
                           context,
+                          l10n,
                           controller,
                           ConsentType.communications,
                           ConsentStatus.revoked,
@@ -214,14 +221,14 @@ class ParentConsentsScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Reset Student Password',
+                            l10n.resetStudentPasswordTitle,
                             style: theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: VidyaSpacing.xs),
                           Text(
                             child.activated
-                                ? 'Create a one-time 8-character code valid for 2 hours. Generating a code immediately signs the student out of existing devices.'
-                                : 'Your child must complete student account activation before a password reset code can be issued.',
+                                ? l10n.resetStudentPasswordReadyDesc
+                                : l10n.resetStudentPasswordPendingDesc,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: VidyaColors.textSecondary,
                             ),
@@ -230,7 +237,7 @@ class ParentConsentsScreen extends ConsumerWidget {
                             const SizedBox(height: VidyaSpacing.sm),
                             VidyaAlertBanner(
                               variant: VidyaAlertVariant.error,
-                              title: 'Could not issue reset code',
+                              title: l10n.resetCodeErrorTitle,
                               message: state.resetError!,
                             ),
                           ],
@@ -244,8 +251,8 @@ class ParentConsentsScreen extends ConsumerWidget {
                                   : () => _handleAssistedReset(context, controller, child),
                               icon: const Icon(Icons.lock_reset_outlined, size: 18),
                               label: state.isIssuingReset
-                                  ? const Text('Creating code...')
-                                  : const Text('Generate one-time reset code'),
+                                  ? Text(l10n.creatingCodeLabel)
+                                  : Text(l10n.generateResetCodeButton),
                             ),
                           ),
                         ],
@@ -256,10 +263,10 @@ class ParentConsentsScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Your consent log', style: theme.textTheme.titleMedium),
+                          Text(l10n.yourConsentLogTitle, style: theme.textTheme.titleMedium),
                           const SizedBox(height: VidyaSpacing.xs),
                           Text(
-                            'Append-only record of consent actions recorded under your parent account.',
+                            l10n.yourConsentLogSubtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: VidyaColors.textSecondary,
                             ),
@@ -269,7 +276,7 @@ class ParentConsentsScreen extends ConsumerWidget {
                             const Center(child: CircularProgressIndicator())
                           else if (history == null || history.records.isEmpty)
                             Text(
-                              'No consent changes have been recorded from your account yet.',
+                              l10n.noConsentLogYet,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: VidyaColors.textSecondary,
                               ),
@@ -314,12 +321,15 @@ class _ConsentDecisionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final badgeBg = isGranted ? VidyaColors.successSoft : VidyaColors.warningSoft;
     final badgeFg = isGranted ? VidyaColors.success : VidyaColors.warning;
     final badgeLabel = isGranted
-        ? 'Granted'
-        : (isRevokedByAnyParent ? 'Withdrawn' : 'Pending');
+        ? l10n.consentStatusGranted
+        : (isRevokedByAnyParent
+            ? l10n.consentStatusWithdrawn
+            : l10n.consentStatusPending);
 
     return VidyaCard(
       child: Column(
@@ -358,14 +368,14 @@ class _ConsentDecisionCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: isBusy ? null : onRevoke,
-                  child: const Text('Withdraw'),
+                  child: Text(l10n.withdrawButton),
                 ),
               ),
               const SizedBox(width: VidyaSpacing.sm),
               Expanded(
                 child: FilledButton(
                   onPressed: isBusy ? null : onGrant,
-                  child: const Text('Grant consent'),
+                  child: Text(l10n.grantConsentButton),
                 ),
               ),
             ],
@@ -383,6 +393,8 @@ class _ConsentLedgerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final theme = Theme.of(context);
     final granted = record.status == ConsentStatus.granted;
     return Container(
@@ -401,12 +413,12 @@ class _ConsentLedgerRow extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  record.consentType.label,
+                  localizedConsentType(l10n, record.consentType),
                   style: theme.textTheme.labelLarge,
                 ),
               ),
               Text(
-                record.status.label,
+                localizedConsentStatus(l10n, record.status),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: granted ? VidyaColors.success : VidyaColors.error,
                 ),
@@ -415,7 +427,7 @@ class _ConsentLedgerRow extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${record.capturedVia.label} · ${formatShortDateTime(record.createdAt)} · ${record.consentVersion}',
+            '${localizedCaptureChannel(l10n, record.capturedVia)} · ${formatShortDateTime(record.createdAt, localeTag: localeTag)} · ${record.consentVersion}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: VidyaColors.textSecondary,
             ),
@@ -445,16 +457,18 @@ class _AssistedResetCodeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final theme = Theme.of(context);
     return SensitiveScreenGuard(
       child: AlertDialog(
-        title: const Text('One-time student reset code'),
+        title: Text(l10n.oneTimeResetCodeTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Share this code directly with $childName so they can choose a new password from Redeem Reset Code. It disappears once you close this box.',
+              l10n.oneTimeResetCodeBody(childName),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: VidyaColors.textSecondary,
               ),
@@ -484,7 +498,10 @@ class _AssistedResetCodeDialog extends StatelessWidget {
             ),
             const SizedBox(height: VidyaSpacing.sm),
             Text(
-              'Expires ${formatShortDateTime(result.expiresAt)} · Active student sessions closed (${result.revokedSessions}).',
+              l10n.resetSlipExpiryInfo(
+                formatShortDateTime(result.expiresAt, localeTag: localeTag),
+                result.revokedSessions,
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: VidyaColors.textSecondary,
               ),
@@ -494,7 +511,7 @@ class _AssistedResetCodeDialog extends StatelessWidget {
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done, clear code'),
+            child: Text(l10n.doneClearCodeButton),
           ),
         ],
       ),

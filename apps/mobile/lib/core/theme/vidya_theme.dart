@@ -2,10 +2,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../localization/locale_registry.dart';
 import 'vidya_tokens.dart';
 
 /// Builds the application ThemeData calibrated for daylight legibility and 48dp touch targets.
-ThemeData buildVidyaTheme() {
+ThemeData buildVidyaTheme({SupportedLocaleEntry? localeEntry}) {
+  final primaryFont = localeEntry?.primaryFontFamily ?? VidyaTypography.primaryFamily;
+  final fallbackFonts = localeEntry?.fallbackFontFamilies ?? VidyaTypography.fallbackFamilies;
   const colorScheme = ColorScheme(
     brightness: Brightness.light,
     primary: VidyaColors.primary,
@@ -40,8 +43,8 @@ ThemeData buildVidyaTheme() {
     Color color = VidyaColors.textPrimary,
   }) {
     return TextStyle(
-      fontFamily: VidyaTypography.primaryFamily,
-      fontFamilyFallback: VidyaTypography.fallbackFamilies,
+      fontFamily: primaryFont,
+      fontFamilyFallback: fallbackFonts,
       fontSize: size,
       height: heightPx / size,
       fontWeight: weight,
@@ -73,7 +76,7 @@ ThemeData buildVidyaTheme() {
     useMaterial3: true,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: VidyaColors.background,
-    fontFamily: VidyaTypography.primaryFamily,
+    fontFamily: primaryFont,
     textTheme: textTheme,
     appBarTheme: AppBarTheme(
       backgroundColor: VidyaColors.surface,

@@ -23,6 +23,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose your role and enter your school credentials.';
 
   @override
+  String get roleLabel => 'Role';
+
+  @override
   String get roleTeacher => 'Teacher';
 
   @override
@@ -77,6 +80,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signingInButton => 'Signing in...';
+
+  @override
+  String get sessionNoticeTitle => 'Session notice';
+
+  @override
+  String get signInFailedTitle => 'Sign in failed';
+
+  @override
+  String get signInConnectionError =>
+      'Could not reach the sign-in service. Check your connection and try again.';
 
   @override
   String get activateStudentLink => 'Activate student account';
@@ -221,4 +234,425 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signOutEverywhereConfirmBody =>
       'All active sessions across every device will be closed immediately and will require signing in again.';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get retryButton => 'Retry';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get languageHint => 'Choose your preferred display language.';
+
+  @override
+  String get schoolDetailLabel => 'School';
+
+  @override
+  String get emailDetailLabel => 'Email';
+
+  @override
+  String get phoneDetailLabel => 'Phone';
+
+  @override
+  String get admissionNumberDetailLabel => 'Admission Number';
+
+  @override
+  String get cardCodeDetailLabel => 'Card Code';
+
+  @override
+  String get userRoleFallback => 'User';
+
+  @override
+  String helloGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String welcomeStudentGreeting(String name) {
+    return 'Welcome, $name';
+  }
+
+  @override
+  String familyPortalForSchool(String school) {
+    return '$school · Family portal';
+  }
+
+  @override
+  String get familyPortalFallback => 'Family attendance and consent portal';
+
+  @override
+  String studentPortalForSchool(String school) {
+    return '$school · Student portal';
+  }
+
+  @override
+  String get studentPortalFallback => 'Student attendance portal';
+
+  @override
+  String switchChildLabel(int count) {
+    return 'Switch child ($count)';
+  }
+
+  @override
+  String gradeWithLevel(int level) {
+    return 'Grade $level';
+  }
+
+  @override
+  String get relationshipMother => 'Mother';
+
+  @override
+  String get relationshipFather => 'Father';
+
+  @override
+  String get relationshipGuardian => 'Guardian';
+
+  @override
+  String get relationshipLegalGuardian => 'Legal guardian';
+
+  @override
+  String get relationshipGrandparent => 'Grandparent';
+
+  @override
+  String get relationshipDefault => 'Parent / Guardian';
+
+  @override
+  String get loadChildrenErrorTitle => 'Could not load linked children';
+
+  @override
+  String get noLinkedChildrenTitle => 'No linked children yet';
+
+  @override
+  String get noLinkedChildrenBody =>
+      'Ask your school office to link your child to this parent account.';
+
+  @override
+  String get studentPortalPausedTitle => 'Student portal access is paused';
+
+  @override
+  String get studentPortalPausedBody =>
+      'Data processing consent is missing or withdrawn. Attendance history stays visible here, while student activation and ID card scans are paused.';
+
+  @override
+  String get cardScanPausedTitle => 'ID card scan consent is paused';
+
+  @override
+  String get cardScanPausedBody =>
+      'ID card attendance scan consent is paused. Classroom roster marking remains available.';
+
+  @override
+  String get reviewConsentsButton => 'Review consents';
+
+  @override
+  String get attendanceOverviewTitle => 'Attendance overview';
+
+  @override
+  String get fullHistoryButton => 'Full history';
+
+  @override
+  String get attendanceUnavailableTitle => 'Attendance unavailable';
+
+  @override
+  String latestAttendanceLabel(String date) {
+    return 'Latest: $date';
+  }
+
+  @override
+  String get noDailyRecordsInWindow =>
+      'No daily records found in the current window.';
+
+  @override
+  String get studentRecordSafetyTitle => 'Student record & safety';
+
+  @override
+  String get studentAccountLabel => 'Student account';
+
+  @override
+  String get studentActivatedLabel => 'Activated';
+
+  @override
+  String get studentWaitingActivationLabel => 'Waiting for student activation';
+
+  @override
+  String get manageConsentsResetButton => 'Manage consents & password reset';
+
+  @override
+  String get childAttendanceTitle => 'Child Attendance';
+
+  @override
+  String get childAttendanceSubtitle =>
+      'Daily attendance history (up to 93 days per range)';
+
+  @override
+  String get dpWithdrawnBannerTitle => 'Data processing consent withdrawn';
+
+  @override
+  String get dpWithdrawnBannerBody =>
+      'Existing attendance records remain visible to linked parents for accountability, while student activation and ID card scans stay paused.';
+
+  @override
+  String get unableToUpdateAttendanceTitle =>
+      'Unable to update attendance view';
+
+  @override
+  String get noLinkedChildAttendanceHint =>
+      'No actively linked children are available for attendance lookup.';
+
+  @override
+  String get noAttendanceDaysTitle => 'No attendance days in this range';
+
+  @override
+  String get noAttendanceDaysParentHint =>
+      'Days without recorded marks appear as Not marked once classes take attendance.';
+
+  @override
+  String get loadOlderDaysButton => 'Load older days';
+
+  @override
+  String get attendanceSummaryTitle => 'Attendance summary';
+
+  @override
+  String daysCountLabel(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get statusPresent => 'Present';
+
+  @override
+  String get statusAbsent => 'Absent';
+
+  @override
+  String get statusLate => 'Late';
+
+  @override
+  String get statusHalfDay => 'Half day';
+
+  @override
+  String get statusExcused => 'Excused';
+
+  @override
+  String get statusNotMarked => 'Not marked';
+
+  @override
+  String get consentPendingBadge => 'Consent pending';
+
+  @override
+  String get thisMonthFilter => 'This month';
+
+  @override
+  String get last7DaysFilter => 'Last 7 days';
+
+  @override
+  String get last30DaysFilter => 'Last 30 days';
+
+  @override
+  String get last90DaysFilter => 'Last 90 days';
+
+  @override
+  String get customFilterButton => 'Custom';
+
+  @override
+  String dateRangeHelpText(int days) {
+    return 'Select up to $days days';
+  }
+
+  @override
+  String classSectionAcademicSubtitle(
+    String className,
+    String sectionName,
+    String yearName,
+  ) {
+    return '$className · Section $sectionName ($yearName)';
+  }
+
+  @override
+  String get captureModeRoster => 'Roster';
+
+  @override
+  String get captureModeCardScan => 'Card Scan';
+
+  @override
+  String editedAtLabel(String time) {
+    return 'Edited $time';
+  }
+
+  @override
+  String get editedPlainLabel => 'Edited';
+
+  @override
+  String get consentsAccessTitle => 'Consents & Access';
+
+  @override
+  String get consentsAccessSubtitle =>
+      'Manage permissions and one-time student password resets';
+
+  @override
+  String get consentUpdatedTitle => 'Consent updated';
+
+  @override
+  String get consentUpdateFailedTitle => 'Consent update failed';
+
+  @override
+  String get noLinkedChildConsentsHint =>
+      'No actively linked children are available for consent management.';
+
+  @override
+  String get parentalRevocationBannerTitle =>
+      'Parental revocation stays protected';
+
+  @override
+  String get parentalRevocationBannerBody =>
+      'If any active parent personally withdraws consent, access stays paused until that parent grants it again. Paper forms at the school office cannot override a personal withdrawal.';
+
+  @override
+  String get consentTypeDataProcessing => 'Portal and Record Processing';
+
+  @override
+  String get consentTypeDataProcessingDesc =>
+      'Required for student portal activation and ongoing student sign-in.';
+
+  @override
+  String get consentTypeAttendanceCard => 'ID Card Attendance Scan';
+
+  @override
+  String get consentTypeAttendanceCardDesc =>
+      'Allows teachers to scan your child card code at school gates. Requires portal processing consent as well.';
+
+  @override
+  String get consentTypeCommunications => 'School Communications';
+
+  @override
+  String get consentTypeCommunicationsDesc =>
+      'Optional notices and attendance messages from the school.';
+
+  @override
+  String get consentStatusGranted => 'Granted';
+
+  @override
+  String get consentStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get consentStatusPending => 'Pending';
+
+  @override
+  String get withdrawButton => 'Withdraw';
+
+  @override
+  String get grantConsentButton => 'Grant consent';
+
+  @override
+  String get withdrawDpDialogTitle => 'Withdraw data processing consent?';
+
+  @override
+  String get withdrawDpDialogBody =>
+      'This will sign your child out of the student app immediately and pause ID card attendance scans. Only a linked parent can grant consent again.';
+
+  @override
+  String get keepConsentButton => 'Keep consent';
+
+  @override
+  String get resetStudentPasswordTitle => 'Reset Student Password';
+
+  @override
+  String get resetStudentPasswordReadyDesc =>
+      'Create a one-time 8-character code valid for 2 hours. Generating a code immediately signs the student out of existing devices.';
+
+  @override
+  String get resetStudentPasswordPendingDesc =>
+      'Your child must complete student account activation before a password reset code can be issued.';
+
+  @override
+  String get resetCodeErrorTitle => 'Could not issue reset code';
+
+  @override
+  String get creatingCodeLabel => 'Creating code...';
+
+  @override
+  String get generateResetCodeButton => 'Generate one-time reset code';
+
+  @override
+  String get yourConsentLogTitle => 'Your consent log';
+
+  @override
+  String get yourConsentLogSubtitle =>
+      'Append-only record of consent actions recorded under your parent account.';
+
+  @override
+  String get noConsentLogYet =>
+      'No consent changes have been recorded from your account yet.';
+
+  @override
+  String get captureChannelOffline => 'School office form';
+
+  @override
+  String get captureChannelMobile => 'Mobile app';
+
+  @override
+  String get captureChannelWeb => 'Web portal';
+
+  @override
+  String get oneTimeResetCodeTitle => 'One-time student reset code';
+
+  @override
+  String oneTimeResetCodeBody(String name) {
+    return 'Share this code directly with $name so they can choose a new password from Redeem Reset Code. It disappears once you close this box.';
+  }
+
+  @override
+  String resetSlipExpiryInfo(String expires, int count) {
+    return 'Expires $expires · Active student sessions closed ($count).';
+  }
+
+  @override
+  String get doneClearCodeButton => 'Done, clear code';
+
+  @override
+  String get studentIdentityTitle => 'Student Identity';
+
+  @override
+  String get studentNameLabel => 'Student name';
+
+  @override
+  String get myAttendanceCardTitle => 'My attendance';
+
+  @override
+  String get couldNotLoadAttendanceTitle => 'Could not load attendance';
+
+  @override
+  String get noMarksThisMonth => 'No attendance marks recorded yet this month.';
+
+  @override
+  String get viewAttendanceButton => 'View Attendance';
+
+  @override
+  String get myAttendanceScreenTitle => 'My Attendance';
+
+  @override
+  String get myAttendanceScreenSubtitle =>
+      'Daily attendance record (up to 93 days per range)';
+
+  @override
+  String get unmarkedDaysNote =>
+      'Unmarked school days are listed as Not marked rather than Absent.';
+
+  @override
+  String get parentalConsentGateTitle => 'Parental consent required';
+
+  @override
+  String get parentalConsentGateTodayBody =>
+      'Student portal access is currently paused because parental data processing consent is missing or withdrawn. Ask your parent or school office to enable it.';
+
+  @override
+  String get parentalConsentGateAttendanceBody =>
+      'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing attendance.';
+
+  @override
+  String get returnToSignInButton => 'Return to sign in';
+
+  @override
+  String get unavailableValue => 'Unavailable';
 }

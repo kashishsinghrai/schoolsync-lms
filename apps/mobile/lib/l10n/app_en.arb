@@ -4,6 +4,7 @@
   "brandTagline": "Trust-Centric School Portal",
   "loginTitle": "Sign in to VidyaSetu",
   "loginSubtitle": "Choose your role and enter your school credentials.",
+  "roleLabel": "Role",
   "roleTeacher": "Teacher",
   "roleParent": "Parent",
   "roleStudent": "Student",
@@ -22,6 +23,9 @@
   "confirmPasswordLabel": "Confirm password",
   "signInButton": "Sign in",
   "signingInButton": "Signing in...",
+  "sessionNoticeTitle": "Session notice",
+  "signInFailedTitle": "Sign in failed",
+  "signInConnectionError": "Could not reach the sign-in service. Check your connection and try again.",
   "activateStudentLink": "Activate student account",
   "acceptInviteLink": "Have an invite token?",
   "forgotPasswordLink": "Forgot password?",
@@ -65,5 +69,227 @@
   "signOutButton": "Sign out",
   "signOutEverywhereButton": "Sign out from all devices",
   "signOutEverywhereConfirmTitle": "Sign out everywhere?",
-  "signOutEverywhereConfirmBody": "All active sessions across every device will be closed immediately and will require signing in again."
+  "signOutEverywhereConfirmBody": "All active sessions across every device will be closed immediately and will require signing in again.",
+  "cancelButton": "Cancel",
+  "retryButton": "Retry",
+  "languageLabel": "Language",
+  "languageHint": "Choose your preferred display language.",
+  "schoolDetailLabel": "School",
+  "emailDetailLabel": "Email",
+  "phoneDetailLabel": "Phone",
+  "admissionNumberDetailLabel": "Admission Number",
+  "cardCodeDetailLabel": "Card Code",
+  "userRoleFallback": "User",
+  "helloGreeting": "Hello, {name}",
+  "@helloGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeStudentGreeting": "Welcome, {name}",
+  "@welcomeStudentGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPortalForSchool": "{school} · Family portal",
+  "@familyPortalForSchool": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPortalFallback": "Family attendance and consent portal",
+  "studentPortalForSchool": "{school} · Student portal",
+  "@studentPortalForSchool": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "studentPortalFallback": "Student attendance portal",
+  "switchChildLabel": "Switch child ({count})",
+  "@switchChildLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gradeWithLevel": "Grade {level}",
+  "@gradeWithLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "relationshipMother": "Mother",
+  "relationshipFather": "Father",
+  "relationshipGuardian": "Guardian",
+  "relationshipLegalGuardian": "Legal guardian",
+  "relationshipGrandparent": "Grandparent",
+  "relationshipDefault": "Parent / Guardian",
+  "loadChildrenErrorTitle": "Could not load linked children",
+  "noLinkedChildrenTitle": "No linked children yet",
+  "noLinkedChildrenBody": "Ask your school office to link your child to this parent account.",
+  "studentPortalPausedTitle": "Student portal access is paused",
+  "studentPortalPausedBody": "Data processing consent is missing or withdrawn. Attendance history stays visible here, while student activation and ID card scans are paused.",
+  "cardScanPausedTitle": "ID card scan consent is paused",
+  "cardScanPausedBody": "ID card attendance scan consent is paused. Classroom roster marking remains available.",
+  "reviewConsentsButton": "Review consents",
+  "attendanceOverviewTitle": "Attendance overview",
+  "fullHistoryButton": "Full history",
+  "attendanceUnavailableTitle": "Attendance unavailable",
+  "latestAttendanceLabel": "Latest: {date}",
+  "@latestAttendanceLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noDailyRecordsInWindow": "No daily records found in the current window.",
+  "studentRecordSafetyTitle": "Student record & safety",
+  "studentAccountLabel": "Student account",
+  "studentActivatedLabel": "Activated",
+  "studentWaitingActivationLabel": "Waiting for student activation",
+  "manageConsentsResetButton": "Manage consents & password reset",
+  "childAttendanceTitle": "Child Attendance",
+  "childAttendanceSubtitle": "Daily attendance history (up to 93 days per range)",
+  "dpWithdrawnBannerTitle": "Data processing consent withdrawn",
+  "dpWithdrawnBannerBody": "Existing attendance records remain visible to linked parents for accountability, while student activation and ID card scans stay paused.",
+  "unableToUpdateAttendanceTitle": "Unable to update attendance view",
+  "noLinkedChildAttendanceHint": "No actively linked children are available for attendance lookup.",
+  "noAttendanceDaysTitle": "No attendance days in this range",
+  "noAttendanceDaysParentHint": "Days without recorded marks appear as Not marked once classes take attendance.",
+  "loadOlderDaysButton": "Load older days",
+  "attendanceSummaryTitle": "Attendance summary",
+  "daysCountLabel": "{count} days",
+  "@daysCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPresent": "Present",
+  "statusAbsent": "Absent",
+  "statusLate": "Late",
+  "statusHalfDay": "Half day",
+  "statusExcused": "Excused",
+  "statusNotMarked": "Not marked",
+  "consentPendingBadge": "Consent pending",
+  "thisMonthFilter": "This month",
+  "last7DaysFilter": "Last 7 days",
+  "last30DaysFilter": "Last 30 days",
+  "last90DaysFilter": "Last 90 days",
+  "customFilterButton": "Custom",
+  "dateRangeHelpText": "Select up to {days} days",
+  "@dateRangeHelpText": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "classSectionAcademicSubtitle": "{className} · Section {sectionName} ({yearName})",
+  "@classSectionAcademicSubtitle": {
+    "placeholders": {
+      "className": {
+        "type": "String"
+      },
+      "sectionName": {
+        "type": "String"
+      },
+      "yearName": {
+        "type": "String"
+      }
+    }
+  },
+  "captureModeRoster": "Roster",
+  "captureModeCardScan": "Card Scan",
+  "editedAtLabel": "Edited {time}",
+  "@editedAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "editedPlainLabel": "Edited",
+  "consentsAccessTitle": "Consents & Access",
+  "consentsAccessSubtitle": "Manage permissions and one-time student password resets",
+  "consentUpdatedTitle": "Consent updated",
+  "consentUpdateFailedTitle": "Consent update failed",
+  "noLinkedChildConsentsHint": "No actively linked children are available for consent management.",
+  "parentalRevocationBannerTitle": "Parental revocation stays protected",
+  "parentalRevocationBannerBody": "If any active parent personally withdraws consent, access stays paused until that parent grants it again. Paper forms at the school office cannot override a personal withdrawal.",
+  "consentTypeDataProcessing": "Portal and Record Processing",
+  "consentTypeDataProcessingDesc": "Required for student portal activation and ongoing student sign-in.",
+  "consentTypeAttendanceCard": "ID Card Attendance Scan",
+  "consentTypeAttendanceCardDesc": "Allows teachers to scan your child card code at school gates. Requires portal processing consent as well.",
+  "consentTypeCommunications": "School Communications",
+  "consentTypeCommunicationsDesc": "Optional notices and attendance messages from the school.",
+  "consentStatusGranted": "Granted",
+  "consentStatusWithdrawn": "Withdrawn",
+  "consentStatusPending": "Pending",
+  "withdrawButton": "Withdraw",
+  "grantConsentButton": "Grant consent",
+  "withdrawDpDialogTitle": "Withdraw data processing consent?",
+  "withdrawDpDialogBody": "This will sign your child out of the student app immediately and pause ID card attendance scans. Only a linked parent can grant consent again.",
+  "keepConsentButton": "Keep consent",
+  "resetStudentPasswordTitle": "Reset Student Password",
+  "resetStudentPasswordReadyDesc": "Create a one-time 8-character code valid for 2 hours. Generating a code immediately signs the student out of existing devices.",
+  "resetStudentPasswordPendingDesc": "Your child must complete student account activation before a password reset code can be issued.",
+  "resetCodeErrorTitle": "Could not issue reset code",
+  "creatingCodeLabel": "Creating code...",
+  "generateResetCodeButton": "Generate one-time reset code",
+  "yourConsentLogTitle": "Your consent log",
+  "yourConsentLogSubtitle": "Append-only record of consent actions recorded under your parent account.",
+  "noConsentLogYet": "No consent changes have been recorded from your account yet.",
+  "captureChannelOffline": "School office form",
+  "captureChannelMobile": "Mobile app",
+  "captureChannelWeb": "Web portal",
+  "oneTimeResetCodeTitle": "One-time student reset code",
+  "oneTimeResetCodeBody": "Share this code directly with {name} so they can choose a new password from Redeem Reset Code. It disappears once you close this box.",
+  "@oneTimeResetCodeBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSlipExpiryInfo": "Expires {expires} · Active student sessions closed ({count}).",
+  "@resetSlipExpiryInfo": {
+    "placeholders": {
+      "expires": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doneClearCodeButton": "Done, clear code",
+  "studentIdentityTitle": "Student Identity",
+  "studentNameLabel": "Student name",
+  "myAttendanceCardTitle": "My attendance",
+  "couldNotLoadAttendanceTitle": "Could not load attendance",
+  "noMarksThisMonth": "No attendance marks recorded yet this month.",
+  "viewAttendanceButton": "View Attendance",
+  "myAttendanceScreenTitle": "My Attendance",
+  "myAttendanceScreenSubtitle": "Daily attendance record (up to 93 days per range)",
+  "unmarkedDaysNote": "Unmarked school days are listed as Not marked rather than Absent.",
+  "parentalConsentGateTitle": "Parental consent required",
+  "parentalConsentGateTodayBody": "Student portal access is currently paused because parental data processing consent is missing or withdrawn. Ask your parent or school office to enable it.",
+  "parentalConsentGateAttendanceBody": "Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing attendance.",
+  "returnToSignInButton": "Return to sign in",
+  "unavailableValue": "Unavailable"
 }

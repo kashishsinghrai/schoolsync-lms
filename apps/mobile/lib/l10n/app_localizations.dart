@@ -6,6 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_hi.dart';
+import 'app_localizations_mr.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +94,11 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('hi'),
+    Locale('mr'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -117,6 +123,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose your role and enter your school credentials.'**
   String get loginSubtitle;
+
+  /// No description provided for @roleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get roleLabel;
 
   /// No description provided for @roleTeacher.
   ///
@@ -225,6 +237,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signing in...'**
   String get signingInButton;
+
+  /// No description provided for @sessionNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session notice'**
+  String get sessionNoticeTitle;
+
+  /// No description provided for @signInFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in failed'**
+  String get signInFailedTitle;
+
+  /// No description provided for @signInConnectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the sign-in service. Check your connection and try again.'**
+  String get signInConnectionError;
 
   /// No description provided for @activateStudentLink.
   ///
@@ -489,6 +519,742 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All active sessions across every device will be closed immediately and will require signing in again.'**
   String get signOutEverywhereConfirmBody;
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelButton;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryButton;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageLabel;
+
+  /// No description provided for @languageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your preferred display language.'**
+  String get languageHint;
+
+  /// No description provided for @schoolDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get schoolDetailLabel;
+
+  /// No description provided for @emailDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailDetailLabel;
+
+  /// No description provided for @phoneDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneDetailLabel;
+
+  /// No description provided for @admissionNumberDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission Number'**
+  String get admissionNumberDetailLabel;
+
+  /// No description provided for @cardCodeDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Code'**
+  String get cardCodeDetailLabel;
+
+  /// No description provided for @userRoleFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get userRoleFallback;
+
+  /// No description provided for @helloGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}'**
+  String helloGreeting(String name);
+
+  /// No description provided for @welcomeStudentGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}'**
+  String welcomeStudentGreeting(String name);
+
+  /// No description provided for @familyPortalForSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'{school} · Family portal'**
+  String familyPortalForSchool(String school);
+
+  /// No description provided for @familyPortalFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Family attendance and consent portal'**
+  String get familyPortalFallback;
+
+  /// No description provided for @studentPortalForSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'{school} · Student portal'**
+  String studentPortalForSchool(String school);
+
+  /// No description provided for @studentPortalFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Student attendance portal'**
+  String get studentPortalFallback;
+
+  /// No description provided for @switchChildLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch child ({count})'**
+  String switchChildLabel(int count);
+
+  /// No description provided for @gradeWithLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade {level}'**
+  String gradeWithLevel(int level);
+
+  /// No description provided for @relationshipMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get relationshipMother;
+
+  /// No description provided for @relationshipFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get relationshipFather;
+
+  /// No description provided for @relationshipGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian'**
+  String get relationshipGuardian;
+
+  /// No description provided for @relationshipLegalGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal guardian'**
+  String get relationshipLegalGuardian;
+
+  /// No description provided for @relationshipGrandparent.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandparent'**
+  String get relationshipGrandparent;
+
+  /// No description provided for @relationshipDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent / Guardian'**
+  String get relationshipDefault;
+
+  /// No description provided for @loadChildrenErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load linked children'**
+  String get loadChildrenErrorTitle;
+
+  /// No description provided for @noLinkedChildrenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked children yet'**
+  String get noLinkedChildrenTitle;
+
+  /// No description provided for @noLinkedChildrenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your school office to link your child to this parent account.'**
+  String get noLinkedChildrenBody;
+
+  /// No description provided for @studentPortalPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student portal access is paused'**
+  String get studentPortalPausedTitle;
+
+  /// No description provided for @studentPortalPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Data processing consent is missing or withdrawn. Attendance history stays visible here, while student activation and ID card scans are paused.'**
+  String get studentPortalPausedBody;
+
+  /// No description provided for @cardScanPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ID card scan consent is paused'**
+  String get cardScanPausedTitle;
+
+  /// No description provided for @cardScanPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ID card attendance scan consent is paused. Classroom roster marking remains available.'**
+  String get cardScanPausedBody;
+
+  /// No description provided for @reviewConsentsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Review consents'**
+  String get reviewConsentsButton;
+
+  /// No description provided for @attendanceOverviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance overview'**
+  String get attendanceOverviewTitle;
+
+  /// No description provided for @fullHistoryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Full history'**
+  String get fullHistoryButton;
+
+  /// No description provided for @attendanceUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance unavailable'**
+  String get attendanceUnavailableTitle;
+
+  /// No description provided for @latestAttendanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest: {date}'**
+  String latestAttendanceLabel(String date);
+
+  /// No description provided for @noDailyRecordsInWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'No daily records found in the current window.'**
+  String get noDailyRecordsInWindow;
+
+  /// No description provided for @studentRecordSafetyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student record & safety'**
+  String get studentRecordSafetyTitle;
+
+  /// No description provided for @studentAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student account'**
+  String get studentAccountLabel;
+
+  /// No description provided for @studentActivatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Activated'**
+  String get studentActivatedLabel;
+
+  /// No description provided for @studentWaitingActivationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for student activation'**
+  String get studentWaitingActivationLabel;
+
+  /// No description provided for @manageConsentsResetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage consents & password reset'**
+  String get manageConsentsResetButton;
+
+  /// No description provided for @childAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Child Attendance'**
+  String get childAttendanceTitle;
+
+  /// No description provided for @childAttendanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily attendance history (up to 93 days per range)'**
+  String get childAttendanceSubtitle;
+
+  /// No description provided for @dpWithdrawnBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data processing consent withdrawn'**
+  String get dpWithdrawnBannerTitle;
+
+  /// No description provided for @dpWithdrawnBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing attendance records remain visible to linked parents for accountability, while student activation and ID card scans stay paused.'**
+  String get dpWithdrawnBannerBody;
+
+  /// No description provided for @unableToUpdateAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update attendance view'**
+  String get unableToUpdateAttendanceTitle;
+
+  /// No description provided for @noLinkedChildAttendanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No actively linked children are available for attendance lookup.'**
+  String get noLinkedChildAttendanceHint;
+
+  /// No description provided for @noAttendanceDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance days in this range'**
+  String get noAttendanceDaysTitle;
+
+  /// No description provided for @noAttendanceDaysParentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Days without recorded marks appear as Not marked once classes take attendance.'**
+  String get noAttendanceDaysParentHint;
+
+  /// No description provided for @loadOlderDaysButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older days'**
+  String get loadOlderDaysButton;
+
+  /// No description provided for @attendanceSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance summary'**
+  String get attendanceSummaryTitle;
+
+  /// No description provided for @daysCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String daysCountLabel(int count);
+
+  /// No description provided for @statusPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get statusPresent;
+
+  /// No description provided for @statusAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get statusAbsent;
+
+  /// No description provided for @statusLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get statusLate;
+
+  /// No description provided for @statusHalfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Half day'**
+  String get statusHalfDay;
+
+  /// No description provided for @statusExcused.
+  ///
+  /// In en, this message translates to:
+  /// **'Excused'**
+  String get statusExcused;
+
+  /// No description provided for @statusNotMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked'**
+  String get statusNotMarked;
+
+  /// No description provided for @consentPendingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent pending'**
+  String get consentPendingBadge;
+
+  /// No description provided for @thisMonthFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonthFilter;
+
+  /// No description provided for @last7DaysFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get last7DaysFilter;
+
+  /// No description provided for @last30DaysFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get last30DaysFilter;
+
+  /// No description provided for @last90DaysFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 days'**
+  String get last90DaysFilter;
+
+  /// No description provided for @customFilterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get customFilterButton;
+
+  /// No description provided for @dateRangeHelpText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select up to {days} days'**
+  String dateRangeHelpText(int days);
+
+  /// No description provided for @classSectionAcademicSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{className} · Section {sectionName} ({yearName})'**
+  String classSectionAcademicSubtitle(
+    String className,
+    String sectionName,
+    String yearName,
+  );
+
+  /// No description provided for @captureModeRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster'**
+  String get captureModeRoster;
+
+  /// No description provided for @captureModeCardScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Scan'**
+  String get captureModeCardScan;
+
+  /// No description provided for @editedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {time}'**
+  String editedAtLabel(String time);
+
+  /// No description provided for @editedPlainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get editedPlainLabel;
+
+  /// No description provided for @consentsAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consents & Access'**
+  String get consentsAccessTitle;
+
+  /// No description provided for @consentsAccessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage permissions and one-time student password resets'**
+  String get consentsAccessSubtitle;
+
+  /// No description provided for @consentUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent updated'**
+  String get consentUpdatedTitle;
+
+  /// No description provided for @consentUpdateFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent update failed'**
+  String get consentUpdateFailedTitle;
+
+  /// No description provided for @noLinkedChildConsentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No actively linked children are available for consent management.'**
+  String get noLinkedChildConsentsHint;
+
+  /// No description provided for @parentalRevocationBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental revocation stays protected'**
+  String get parentalRevocationBannerTitle;
+
+  /// No description provided for @parentalRevocationBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If any active parent personally withdraws consent, access stays paused until that parent grants it again. Paper forms at the school office cannot override a personal withdrawal.'**
+  String get parentalRevocationBannerBody;
+
+  /// No description provided for @consentTypeDataProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Portal and Record Processing'**
+  String get consentTypeDataProcessing;
+
+  /// No description provided for @consentTypeDataProcessingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for student portal activation and ongoing student sign-in.'**
+  String get consentTypeDataProcessingDesc;
+
+  /// No description provided for @consentTypeAttendanceCard.
+  ///
+  /// In en, this message translates to:
+  /// **'ID Card Attendance Scan'**
+  String get consentTypeAttendanceCard;
+
+  /// No description provided for @consentTypeAttendanceCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows teachers to scan your child card code at school gates. Requires portal processing consent as well.'**
+  String get consentTypeAttendanceCardDesc;
+
+  /// No description provided for @consentTypeCommunications.
+  ///
+  /// In en, this message translates to:
+  /// **'School Communications'**
+  String get consentTypeCommunications;
+
+  /// No description provided for @consentTypeCommunicationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional notices and attendance messages from the school.'**
+  String get consentTypeCommunicationsDesc;
+
+  /// No description provided for @consentStatusGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get consentStatusGranted;
+
+  /// No description provided for @consentStatusWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get consentStatusWithdrawn;
+
+  /// No description provided for @consentStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get consentStatusPending;
+
+  /// No description provided for @withdrawButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get withdrawButton;
+
+  /// No description provided for @grantConsentButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant consent'**
+  String get grantConsentButton;
+
+  /// No description provided for @withdrawDpDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw data processing consent?'**
+  String get withdrawDpDialogTitle;
+
+  /// No description provided for @withdrawDpDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will sign your child out of the student app immediately and pause ID card attendance scans. Only a linked parent can grant consent again.'**
+  String get withdrawDpDialogBody;
+
+  /// No description provided for @keepConsentButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep consent'**
+  String get keepConsentButton;
+
+  /// No description provided for @resetStudentPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Student Password'**
+  String get resetStudentPasswordTitle;
+
+  /// No description provided for @resetStudentPasswordReadyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a one-time 8-character code valid for 2 hours. Generating a code immediately signs the student out of existing devices.'**
+  String get resetStudentPasswordReadyDesc;
+
+  /// No description provided for @resetStudentPasswordPendingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child must complete student account activation before a password reset code can be issued.'**
+  String get resetStudentPasswordPendingDesc;
+
+  /// No description provided for @resetCodeErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not issue reset code'**
+  String get resetCodeErrorTitle;
+
+  /// No description provided for @creatingCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating code...'**
+  String get creatingCodeLabel;
+
+  /// No description provided for @generateResetCodeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate one-time reset code'**
+  String get generateResetCodeButton;
+
+  /// No description provided for @yourConsentLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your consent log'**
+  String get yourConsentLogTitle;
+
+  /// No description provided for @yourConsentLogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Append-only record of consent actions recorded under your parent account.'**
+  String get yourConsentLogSubtitle;
+
+  /// No description provided for @noConsentLogYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No consent changes have been recorded from your account yet.'**
+  String get noConsentLogYet;
+
+  /// No description provided for @captureChannelOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'School office form'**
+  String get captureChannelOffline;
+
+  /// No description provided for @captureChannelMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile app'**
+  String get captureChannelMobile;
+
+  /// No description provided for @captureChannelWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web portal'**
+  String get captureChannelWeb;
+
+  /// No description provided for @oneTimeResetCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time student reset code'**
+  String get oneTimeResetCodeTitle;
+
+  /// No description provided for @oneTimeResetCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code directly with {name} so they can choose a new password from Redeem Reset Code. It disappears once you close this box.'**
+  String oneTimeResetCodeBody(String name);
+
+  /// No description provided for @resetSlipExpiryInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {expires} · Active student sessions closed ({count}).'**
+  String resetSlipExpiryInfo(String expires, int count);
+
+  /// No description provided for @doneClearCodeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, clear code'**
+  String get doneClearCodeButton;
+
+  /// No description provided for @studentIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student Identity'**
+  String get studentIdentityTitle;
+
+  /// No description provided for @studentNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student name'**
+  String get studentNameLabel;
+
+  /// No description provided for @myAttendanceCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My attendance'**
+  String get myAttendanceCardTitle;
+
+  /// No description provided for @couldNotLoadAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load attendance'**
+  String get couldNotLoadAttendanceTitle;
+
+  /// No description provided for @noMarksThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance marks recorded yet this month.'**
+  String get noMarksThisMonth;
+
+  /// No description provided for @viewAttendanceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View Attendance'**
+  String get viewAttendanceButton;
+
+  /// No description provided for @myAttendanceScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Attendance'**
+  String get myAttendanceScreenTitle;
+
+  /// No description provided for @myAttendanceScreenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily attendance record (up to 93 days per range)'**
+  String get myAttendanceScreenSubtitle;
+
+  /// No description provided for @unmarkedDaysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmarked school days are listed as Not marked rather than Absent.'**
+  String get unmarkedDaysNote;
+
+  /// No description provided for @parentalConsentGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental consent required'**
+  String get parentalConsentGateTitle;
+
+  /// No description provided for @parentalConsentGateTodayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Student portal access is currently paused because parental data processing consent is missing or withdrawn. Ask your parent or school office to enable it.'**
+  String get parentalConsentGateTodayBody;
+
+  /// No description provided for @parentalConsentGateAttendanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing attendance.'**
+  String get parentalConsentGateAttendanceBody;
+
+  /// No description provided for @returnToSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to sign in'**
+  String get returnToSignInButton;
+
+  /// No description provided for @unavailableValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get unavailableValue;
 }
 
 class _AppLocalizationsDelegate
@@ -502,7 +1268,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['en', 'hi', 'mr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -513,6 +1279,10 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'mr':
+      return AppLocalizationsMr();
   }
 
   throw FlutterError(

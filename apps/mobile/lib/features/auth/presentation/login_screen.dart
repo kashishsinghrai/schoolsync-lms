@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/vidya_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/language_selector.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_models.dart';
@@ -118,8 +119,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) {
         return;
       }
+      final fallbackMsg = AppLocalizations.of(context).signInConnectionError;
       setState(() {
-        _errorMessage = 'Could not reach the sign-in service. Check your connection and try again.';
+        _errorMessage = fallbackMsg;
       });
     } finally {
       if (mounted) {
@@ -171,6 +173,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ],
                         ),
                       ),
+                      const SizedBox(width: VidyaSpacing.xs),
+                      const LanguageSelector(compact: true),
                     ],
                   ),
                   const SizedBox(height: VidyaSpacing.lg),
@@ -186,7 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (authState.noticeMessage != null && _errorMessage == null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.info,
-                      title: 'Session notice',
+                      title: l10n.sessionNoticeTitle,
                       message: authState.noticeMessage!,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
@@ -194,7 +198,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (_errorMessage != null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.error,
-                      title: 'Sign in failed',
+                      title: l10n.signInFailedTitle,
                       message: _errorMessage!,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
@@ -205,7 +209,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('Role', style: theme.textTheme.labelMedium),
+                          Text(l10n.roleLabel, style: theme.textTheme.labelMedium),
                           const SizedBox(height: VidyaSpacing.sm),
                           VidyaSegmentedSelector<UserRole>(
                             selected: _selectedRole,

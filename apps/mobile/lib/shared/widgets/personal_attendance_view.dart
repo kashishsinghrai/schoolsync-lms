@@ -2,7 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/localized_labels.dart';
 import '../../core/theme/vidya_tokens.dart';
+import '../../l10n/app_localizations.dart';
 import '../models/personal_attendance.dart';
 import 'vidya_components.dart';
 
@@ -23,6 +25,8 @@ class PersonalAttendanceSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final theme = Theme.of(context);
     return VidyaCard(
       child: Column(
@@ -34,10 +38,10 @@ class PersonalAttendanceSummaryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Attendance summary', style: theme.textTheme.titleMedium),
+                    Text(l10n.attendanceSummaryTitle, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     Text(
-                      '${formatHumanDate(fromDate)} – ${formatHumanDate(toDate)} · $schoolTimezone',
+                      '${formatHumanDate(fromDate, localeTag: localeTag)} – ${formatHumanDate(toDate, localeTag: localeTag)} · $schoolTimezone',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: VidyaColors.textSecondary,
                       ),
@@ -56,7 +60,7 @@ class PersonalAttendanceSummaryCard extends StatelessWidget {
                   border: Border.all(color: VidyaColors.border),
                 ),
                 child: Text(
-                  '${summary.totalDays} days',
+                  l10n.daysCountLabel(summary.totalDays),
                   style: VidyaTypography.tabular(theme.textTheme.labelMedium),
                 ),
               ),
@@ -68,46 +72,46 @@ class PersonalAttendanceSummaryCard extends StatelessWidget {
             runSpacing: VidyaSpacing.sm,
             children: [
               _SummaryStatChip(
-                label: 'Present',
+                label: l10n.statusPresent,
                 count: summary.presentCount,
                 background: VidyaColors.successSoft,
                 foreground: VidyaColors.success,
               ),
               _SummaryStatChip(
-                label: 'Absent',
+                label: l10n.statusAbsent,
                 count: summary.absentCount,
                 background: VidyaColors.errorSoft,
                 foreground: VidyaColors.error,
               ),
               _SummaryStatChip(
-                label: 'Late',
+                label: l10n.statusLate,
                 count: summary.lateCount,
                 background: VidyaColors.warningSoft,
                 foreground: VidyaColors.warning,
               ),
               if (summary.halfDayCount > 0)
                 _SummaryStatChip(
-                  label: 'Half day',
+                  label: l10n.statusHalfDay,
                   count: summary.halfDayCount,
                   background: VidyaColors.primarySoft,
                   foreground: VidyaColors.primary,
                 ),
               if (summary.excusedCount > 0)
                 _SummaryStatChip(
-                  label: 'Excused',
+                  label: l10n.statusExcused,
                   count: summary.excusedCount,
                   background: VidyaColors.surfaceSubtle,
                   foreground: VidyaColors.textPrimary,
                 ),
               _SummaryStatChip(
-                label: 'Not marked',
+                label: l10n.statusNotMarked,
                 count: summary.notMarkedCount,
                 background: VidyaColors.surfaceSubtle,
                 foreground: VidyaColors.textSecondary,
               ),
               if (summary.consentPendingCount > 0)
                 _SummaryStatChip(
-                  label: 'Consent pending',
+                  label: l10n.consentPendingBadge,
                   count: summary.consentPendingCount,
                   background: VidyaColors.warningSoft,
                   foreground: VidyaColors.warning,
@@ -195,7 +199,7 @@ class PersonalAttendanceDateFilterBar extends StatelessWidget {
     return parsed.isAfter(localDate) ? parsed : localDate;
   }
 
-  Future<void> _pickRange(BuildContext context) async {
+  Future<void> _pickRange(BuildContext context, AppLocalizations l10n) async {
     final lastDate = _effectiveEndDate();
     final earliestHistory = lastDate.subtract(const Duration(days: 365 * 2));
     final initialStart = activeFromDate != null
@@ -211,7 +215,7 @@ class PersonalAttendanceDateFilterBar extends StatelessWidget {
         start: initialStart.isAfter(initialEnd) ? initialEnd : initialStart,
         end: initialEnd.isAfter(lastDate) ? lastDate : initialEnd,
       ),
-      helpText: 'Select up to $maxAttendanceRangeDays days',
+      helpText: l10n.dateRangeHelpText(maxAttendanceRangeDays),
     );
     if (picked == null) {
       return;
@@ -221,6 +225,7 @@ class PersonalAttendanceDateFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final anchor = _effectiveEndDate();
     final last7Start = anchor.subtract(const Duration(days: 6));
     final last30Start = anchor.subtract(const Duration(days: 29));
@@ -232,30 +237,30 @@ class PersonalAttendanceDateFilterBar extends StatelessWidget {
       child: Row(
         children: [
           FilterChip(
-            label: const Text('This month'),
+            label: Text(l10n.thisMonthFilter),
             selected: !isCustomRange,
             onSelected: isBusy ? null : (_) => onResetRange(),
           ),
           const SizedBox(width: VidyaSpacing.sm),
           ActionChip(
-            label: const Text('Last 7 days'),
+            label: Text(l10n.last7DaysFilter),
             onPressed: isBusy ? null : () => onApplyRange(last7Start, anchor),
           ),
           const SizedBox(width: VidyaSpacing.sm),
           ActionChip(
-            label: const Text('Last 30 days'),
+            label: Text(l10n.last30DaysFilter),
             onPressed: isBusy ? null : () => onApplyRange(last30Start, anchor),
           ),
           const SizedBox(width: VidyaSpacing.sm),
           ActionChip(
-            label: const Text('Last 90 days'),
+            label: Text(l10n.last90DaysFilter),
             onPressed: isBusy ? null : () => onApplyRange(maxWindowStart, anchor),
           ),
           const SizedBox(width: VidyaSpacing.sm),
           OutlinedButton.icon(
-            onPressed: isBusy ? null : () => _pickRange(context),
+            onPressed: isBusy ? null : () => _pickRange(context, l10n),
             icon: const Icon(Icons.date_range_outlined, size: 18),
-            label: const Text('Custom'),
+            label: Text(l10n.customFilterButton),
           ),
         ],
       ),
@@ -274,42 +279,44 @@ class PersonalAttendanceEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final theme = Theme.of(context);
     final (String statusText, Color bg, Color fg, IconData icon) =
         entry.isNotMarked
             ? (
-                'Not marked',
+                l10n.statusNotMarked,
                 VidyaColors.surfaceSubtle,
                 VidyaColors.textSecondary,
                 Icons.remove_circle_outline,
               )
             : switch (entry.status!) {
                 AttendanceStatus.present => (
-                    'Present',
+                    localizedAttendanceStatus(l10n, entry.status!),
                     VidyaColors.successSoft,
                     VidyaColors.success,
                     Icons.check_circle_outline,
                   ),
                 AttendanceStatus.absent => (
-                    'Absent',
+                    localizedAttendanceStatus(l10n, entry.status!),
                     VidyaColors.errorSoft,
                     VidyaColors.error,
                     Icons.cancel_outlined,
                   ),
                 AttendanceStatus.late => (
-                    'Late',
+                    localizedAttendanceStatus(l10n, entry.status!),
                     VidyaColors.warningSoft,
                     VidyaColors.warning,
                     Icons.schedule,
                   ),
                 AttendanceStatus.halfDay => (
-                    'Half day',
+                    localizedAttendanceStatus(l10n, entry.status!),
                     VidyaColors.primarySoft,
                     VidyaColors.primary,
                     Icons.timelapse_outlined,
                   ),
                 AttendanceStatus.excused => (
-                    'Excused',
+                    localizedAttendanceStatus(l10n, entry.status!),
                     VidyaColors.surfaceSubtle,
                     VidyaColors.textPrimary,
                     Icons.verified_outlined,
@@ -336,12 +343,16 @@ class PersonalAttendanceEntryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  formatHumanDate(entry.attendanceDate),
+                  formatHumanDate(entry.attendanceDate, localeTag: localeTag),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${entry.className} · Section ${entry.sectionName} (${entry.academicYearName})',
+                  l10n.classSectionAcademicSubtitle(
+                    entry.className,
+                    entry.sectionName,
+                    entry.academicYearName,
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: VidyaColors.textSecondary,
                   ),
@@ -355,17 +366,22 @@ class PersonalAttendanceEntryCard extends StatelessWidget {
                     runSpacing: VidyaSpacing.xs,
                     children: [
                       if (entry.captureMode != null)
-                        _MetaTag(text: entry.captureMode!.label),
+                        _MetaTag(text: localizedCaptureMode(l10n, entry.captureMode!)),
                       if (entry.consentState == AttendanceConsentState.consentPending)
-                        const _MetaTag(
-                          text: 'Consent pending',
+                        _MetaTag(
+                          text: l10n.consentPendingBadge,
                           highlightColor: VidyaColors.warning,
                         ),
                       if (entry.wasCorrected)
                         _MetaTag(
                           text: entry.correctedAt != null
-                              ? 'Edited ${formatShortDateTime(entry.correctedAt!)}'
-                              : 'Edited',
+                              ? l10n.editedAtLabel(
+                                  formatShortDateTime(
+                                    entry.correctedAt!,
+                                    localeTag: localeTag,
+                                  ),
+                                )
+                              : l10n.editedPlainLabel,
                         ),
                     ],
                   ),

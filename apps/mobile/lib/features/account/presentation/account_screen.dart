@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/vidya_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/language_selector.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
@@ -24,7 +25,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         UserRole.teacher => l10n.roleTeacher,
         UserRole.parent => l10n.roleParent,
         UserRole.student => l10n.roleStudent,
-        _ => 'User',
+        _ => l10n.userRoleFallback,
       };
 
   Future<void> _signOut() async {
@@ -53,7 +54,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancelButton),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -113,24 +114,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     ),
                     const Divider(height: 24),
                     if (school != null) ...[
-                      _DetailRow(label: 'School', value: '${school.name} (${school.code})'),
+                      _DetailRow(
+                        label: l10n.schoolDetailLabel,
+                        value: '${school.name} (${school.code})',
+                      ),
                       const SizedBox(height: VidyaSpacing.sm),
                     ],
                     if (user.email != null) ...[
-                      _DetailRow(label: 'Email', value: user.email!),
+                      _DetailRow(label: l10n.emailDetailLabel, value: user.email!),
                       const SizedBox(height: VidyaSpacing.sm),
                     ],
                     if (user.phone != null) ...[
-                      _DetailRow(label: 'Phone', value: user.phone!),
+                      _DetailRow(label: l10n.phoneDetailLabel, value: user.phone!),
                       const SizedBox(height: VidyaSpacing.sm),
                     ],
                     if (studentProfile != null) ...[
-                      _DetailRow(label: 'Admission Number', value: studentProfile.admissionNumber),
+                      _DetailRow(
+                        label: l10n.admissionNumberDetailLabel,
+                        value: studentProfile.admissionNumber,
+                      ),
                       const SizedBox(height: VidyaSpacing.sm),
-                      _DetailRow(label: 'Card Code', value: studentProfile.studentCardCode),
+                      _DetailRow(
+                        label: l10n.cardCodeDetailLabel,
+                        value: studentProfile.studentCardCode,
+                      ),
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: VidyaSpacing.md),
+              const VidyaCard(
+                child: LanguageSelector(),
               ),
               const SizedBox(height: VidyaSpacing.lg),
               OutlinedButton.icon(

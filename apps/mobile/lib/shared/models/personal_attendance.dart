@@ -280,18 +280,34 @@ DateTime parseIsoDate(String raw) {
   return DateTime(parsed.year, parsed.month, parsed.day);
 }
 
-/// Formats an ISO date into plain readable text such as `14 May 2026`.
-String formatHumanDate(String isoDate) {
+/// Formats an ISO date into Indian-style medium text (`29 Dec 2026`), localized safely.
+String formatHumanDate(String isoDate, {String? localeTag}) {
   try {
-    return DateFormat('d MMM yyyy').format(parseIsoDate(isoDate));
+    final date = parseIsoDate(isoDate);
+    if (localeTag != null && localeTag.isNotEmpty) {
+      try {
+        return DateFormat('d MMM yyyy', localeTag).format(date);
+      } catch (_) {
+        // Fall through to default bundled date symbols when intl locale data is uninitialized.
+      }
+    }
+    return DateFormat('d MMM yyyy').format(date);
   } catch (_) {
     return isoDate;
   }
 }
 
 /// Formats a timestamp concisely for corrected/marked subtitles without timezone clutter.
-String formatShortDateTime(DateTime value) {
-  return DateFormat('d MMM yyyy, h:mm a').format(value.toLocal());
+String formatShortDateTime(DateTime value, {String? localeTag}) {
+  final local = value.toLocal();
+  if (localeTag != null && localeTag.isNotEmpty) {
+    try {
+      return DateFormat('d MMM yyyy, h:mm a', localeTag).format(local);
+    } catch (_) {
+      // Fall through cleanly when locale date formatting symbols are not initialized.
+    }
+  }
+  return DateFormat('d MMM yyyy, h:mm a').format(local);
 }
 
 /// Validates inclusive attendance query dates against order, future fence, and the 93-day window.

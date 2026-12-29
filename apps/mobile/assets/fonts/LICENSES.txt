@@ -1,0 +1,11 @@
+SIL Open Font License 1.1 Fonts
+==============================
+
+This directory bundles self-hosted font assets for offline rendering and strict
+no-external-CDN security compliance:
+
+- Plus Jakarta Sans (`PlusJakartaSans-*.ttf`: Regular 400, Medium 500, SemiBold 600, Bold 700)
+  Copyright 2020 The Plus Jakarta Sans Project Authors (SIL Open Font License 1.1)
+
+- Noto Sans Devanagari (`NotoSansDevanagari-*.ttf`: Regular 400, Medium 500, SemiBold 600, Bold 700)
+  Copyright 2012-2023 Google LLC (SIL Open Font License 1.1)

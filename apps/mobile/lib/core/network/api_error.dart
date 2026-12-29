@@ -175,6 +175,14 @@ String formatFriendlyApiError(ApiError error) {
       'One or more students are not enrolled in this section on the selected date.',
     'STUDENT_NOT_FOUND' =>
       'No student in your school matched that card code.',
+    'CHILD_NOT_FOUND' =>
+      'That student could not be found under an active parent link in your school.',
+    'DATE_RANGE_TOO_LARGE' =>
+      'Choose a date range of 93 days or fewer.',
+    'INVALID_DATE_RANGE' =>
+      'Start date must be on or before the end date.',
+    'PARENT_REVOCATION_OVERRIDE_FORBIDDEN' =>
+      'A personal consent withdrawal cannot be overridden offline. That parent must grant consent again.',
     'NETWORK_UNAVAILABLE' || 'REQUEST_TIMEOUT' => error.message,
     _ => error.message,
   };

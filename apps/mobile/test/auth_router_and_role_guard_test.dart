@@ -48,7 +48,10 @@ void main() {
       const state = AuthState.unauthenticated();
       expect(evaluateRouteRedirect(authState: state, locationPath: '/teacher/today'), '/login');
       expect(evaluateRouteRedirect(authState: state, locationPath: '/parent/home'), '/login');
+      expect(evaluateRouteRedirect(authState: state, locationPath: '/parent/attendance'), '/login');
+      expect(evaluateRouteRedirect(authState: state, locationPath: '/parent/consents'), '/login');
       expect(evaluateRouteRedirect(authState: state, locationPath: '/student/today'), '/login');
+      expect(evaluateRouteRedirect(authState: state, locationPath: '/student/attendance'), '/login');
       expect(evaluateRouteRedirect(authState: state, locationPath: '/account'), '/login');
       expect(evaluateRouteRedirect(authState: state, locationPath: '/activate-student'), isNull);
       expect(evaluateRouteRedirect(authState: state, locationPath: '/accept-invite'), isNull);
@@ -67,7 +70,19 @@ void main() {
         '/teacher/today',
       );
       expect(
+        evaluateRouteRedirect(authState: teacherState, locationPath: '/parent/attendance'),
+        '/teacher/today',
+      );
+      expect(
+        evaluateRouteRedirect(authState: teacherState, locationPath: '/parent/consents'),
+        '/teacher/today',
+      );
+      expect(
         evaluateRouteRedirect(authState: teacherState, locationPath: '/student/today'),
+        '/teacher/today',
+      );
+      expect(
+        evaluateRouteRedirect(authState: teacherState, locationPath: '/student/attendance'),
         '/teacher/today',
       );
       expect(evaluateRouteRedirect(authState: teacherState, locationPath: '/teacher/today'), isNull);
@@ -82,6 +97,12 @@ void main() {
         evaluateRouteRedirect(authState: parentState, locationPath: '/student/today'),
         '/parent/home',
       );
+      expect(
+        evaluateRouteRedirect(authState: parentState, locationPath: '/student/attendance'),
+        '/parent/home',
+      );
+      expect(evaluateRouteRedirect(authState: parentState, locationPath: '/parent/attendance'), isNull);
+      expect(evaluateRouteRedirect(authState: parentState, locationPath: '/parent/consents'), isNull);
 
       final studentState = AuthState.authenticated(user: _user(UserRole.student));
       expect(
@@ -92,6 +113,11 @@ void main() {
         evaluateRouteRedirect(authState: studentState, locationPath: '/parent/home'),
         '/student/today',
       );
+      expect(
+        evaluateRouteRedirect(authState: studentState, locationPath: '/parent/consents'),
+        '/student/today',
+      );
+      expect(evaluateRouteRedirect(authState: studentState, locationPath: '/student/attendance'), isNull);
     });
   });
 

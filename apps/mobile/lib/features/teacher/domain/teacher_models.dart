@@ -1,54 +1,9 @@
 // Typed Teacher sections, roster, attendance, card scan, and conflict models without student PII.
 
-/// Attendance status recorded strictly on existing AttendanceRecord rows (`NOT_MARKED` omits rows).
-enum AttendanceStatus {
-  present('PRESENT', 'Present', 'P'),
-  absent('ABSENT', 'Absent', 'A'),
-  late('LATE', 'Late', 'L'),
-  halfDay('HALF_DAY', 'Half Day', 'HD'),
-  excused('EXCUSED', 'Excused', 'EX');
+import '../../../shared/models/personal_attendance.dart';
 
-  const AttendanceStatus(this.wireValue, this.label, this.shortCode);
-
-  final String wireValue;
-  final String label;
-  final String shortCode;
-
-  static AttendanceStatus? fromWire(String? value) {
-    if (value == null) {
-      return null;
-    }
-    for (final status in AttendanceStatus.values) {
-      if (status.wireValue == value) {
-        return status;
-      }
-    }
-    return null;
-  }
-}
-
-/// Source channel recorded for an attendance mark.
-enum AttendanceCaptureMode {
-  roster('ROSTER', 'Roster'),
-  cardScan('CARD_SCAN', 'Card Scan');
-
-  const AttendanceCaptureMode(this.wireValue, this.label);
-
-  final String wireValue;
-  final String label;
-
-  static AttendanceCaptureMode? fromWire(String? value) {
-    if (value == null) {
-      return null;
-    }
-    for (final mode in AttendanceCaptureMode.values) {
-      if (mode.wireValue == value) {
-        return mode;
-      }
-    }
-    return null;
-  }
-}
+export '../../../shared/models/personal_attendance.dart'
+    show AttendanceCaptureMode, AttendanceConsentState, AttendanceStatus;
 
 /// Section daily attendance lifecycle status.
 enum AttendanceSessionStatus {
@@ -68,26 +23,6 @@ enum AttendanceSessionStatus {
       }
     }
     return AttendanceSessionStatus.open;
-  }
-}
-
-/// Parental consent indicator surfaced on teacher roster and attendance rows.
-enum AttendanceConsentState {
-  granted('GRANTED', 'Consent granted'),
-  consentPending('CONSENT_PENDING', 'Consent pending');
-
-  const AttendanceConsentState(this.wireValue, this.label);
-
-  final String wireValue;
-  final String label;
-
-  static AttendanceConsentState fromWire(String? value) {
-    for (final state in AttendanceConsentState.values) {
-      if (state.wireValue == value) {
-        return state;
-      }
-    }
-    return AttendanceConsentState.consentPending;
   }
 }
 

@@ -2,10 +2,11 @@
 
 import json
 from functools import lru_cache
-from ipaddress import ip_network
+from ipaddress import ip_address, ip_network
 from typing import Annotated, Literal, Self
+from urllib.parse import urlparse
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -52,6 +53,12 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_use_tls: bool = True
+
+    ai_provider: Literal["mock", "custom_llm"] = "mock"
+    custom_llm_url: str | None = None
+    custom_llm_api_key: SecretStr | None = None
+    custom_llm_model: str = Field(default="qwen2.5:7b-instruct", min_length=1, max_length=120)
+    ai_request_timeout_seconds: int = Field(default=20, gt=0, le=120)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -153,7 +160,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def enforce_production_guards(self) -> Self:
-        """Refuse insecure email adapters and weak secrets in production."""
+        """Refuse insecure adapters, unencrypted remote URLs, and weak secrets."""
+        self.validate_ai_gateway_settings()
         if self.app_env == "production":
             if self.email_backend != "smtp":
                 raise ValueError(
@@ -167,6 +175,68 @@ class Settings(BaseSettings):
             self.validate_jwt_secret()
             self.validate_code_hash_secret()
         return self
+
+    def validate_ai_gateway_settings(self) -> None:
+        """Validate AI provider URLs to block cleartext endpoints and local SSRF in prod."""
+        if self.custom_llm_url is not None:
+            stripped_url = self.custom_llm_url.strip().rstrip("/")
+            self.custom_llm_url = stripped_url or None
+
+        if self.ai_provider != "custom_llm":
+            return
+
+        if not self.custom_llm_url:
+            raise ValueError(
+                "Startup configuration error: CUSTOM_LLM_URL must be set when "
+                "AI_PROVIDER='custom_llm'."
+            )
+
+        parsed = urlparse(self.custom_llm_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+            raise ValueError(
+                "Startup configuration error: CUSTOM_LLM_URL must be a valid HTTP/HTTPS URL."
+            )
+        if parsed.username or parsed.password:
+            raise ValueError(
+                "Startup configuration error: CUSTOM_LLM_URL must not embed credentials."
+            )
+
+        host = parsed.hostname.lower()
+        is_loopback_host = host in {"localhost", "127.0.0.1", "::1"}
+        try:
+            ip_obj = ip_address(host)
+        except ValueError:
+            ip_obj = None
+
+        if parsed.scheme == "http":
+            if self.app_env == "production" or not (
+                is_loopback_host or (ip_obj is not None and ip_obj.is_loopback)
+            ):
+                raise ValueError(
+                    "Startup configuration error: CUSTOM_LLM_URL may use http:// only for "
+                    "loopback hosts in non-production environments; use https:// otherwise."
+                )
+
+        if self.app_env == "production":
+            if parsed.scheme != "https":
+                raise ValueError(
+                    "Startup configuration error: APP_ENV=production requires https:// "
+                    "for CUSTOM_LLM_URL."
+                )
+            if is_loopback_host or (
+                ip_obj is not None
+                and (
+                    ip_obj.is_loopback
+                    or ip_obj.is_private
+                    or ip_obj.is_link_local
+                    or ip_obj.is_multicast
+                    or ip_obj.is_reserved
+                )
+            ):
+                raise ValueError(
+                    "Startup configuration error: CUSTOM_LLM_URL cannot target loopback "
+                    "or private/link-local IP addresses in production."
+                )
 
 
 @lru_cache

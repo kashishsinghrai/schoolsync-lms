@@ -17,6 +17,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.db.session import SessionLocal, close_db_connection, verify_db_connection
+from app.services.ai_gateway import AIGatewayProvider, build_ai_gateway
 from app.services.email import EmailAdapter, SMTPEmailAdapter, build_email_adapter
 from app.services.rate_limit import DatabaseRateLimiter, RateLimiter
 
@@ -53,6 +54,7 @@ def create_app(
     session_factory: Callable[[], Session] | None = None,
     email_adapter: EmailAdapter | None = None,
     rate_limiter: RateLimiter | None = None,
+    ai_gateway: AIGatewayProvider | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance with startup security guards."""
     resolved_settings = app_settings or settings
@@ -69,6 +71,7 @@ def create_app(
 
     resolved_session_factory = session_factory or SessionLocal
     resolved_rate_limiter = rate_limiter or DatabaseRateLimiter(resolved_session_factory)
+    resolved_ai_gateway = ai_gateway or build_ai_gateway(resolved_settings)
 
     app = FastAPI(
         title=resolved_settings.app_name,
@@ -81,6 +84,7 @@ def create_app(
     app.state.session_factory = resolved_session_factory
     app.state.email_adapter = resolved_email_adapter
     app.state.rate_limiter = resolved_rate_limiter
+    app.state.ai_gateway = resolved_ai_gateway
 
     # Registered innermost-to-outermost so RequestIDMiddleware runs first on every request.
     app.add_middleware(

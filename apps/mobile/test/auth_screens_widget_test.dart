@@ -11,6 +11,9 @@ import 'package:schoolsync_mobile/core/storage/token_store.dart';
 import 'package:schoolsync_mobile/features/auth/application/auth_controller.dart';
 import 'package:schoolsync_mobile/features/auth/data/auth_repository.dart';
 import 'package:schoolsync_mobile/features/auth/domain/auth_models.dart';
+import 'package:schoolsync_mobile/features/student/data/student_repository.dart';
+import 'package:schoolsync_mobile/features/student/domain/student_models.dart';
+import 'package:schoolsync_mobile/shared/models/personal_attendance.dart';
 
 class _WidgetFakeAuthRepository implements AuthRepository {
   StaffOrParentLoginInput? lastStaffLogin;
@@ -160,6 +163,32 @@ TokenSessionResponse _buildSession(UserRole role) {
   );
 }
 
+class _WidgetStubStudentRepository implements StudentRepository {
+  @override
+  Future<StudentSelfAttendanceReport> fetchSelfAttendance({
+    String? fromDate,
+    String? toDate,
+    int limit = 31,
+    int offset = 0,
+  }) async {
+    return const StudentSelfAttendanceReport(
+      studentId: 'u-1',
+      fullName: 'Aarav Sharma',
+      admissionNumber: 'ADM-2026-001',
+      studentCardCode: 'SUN-XYZ-12',
+      gradeLevel: 8,
+      schoolTimezone: 'Asia/Kolkata',
+      fromDate: '2026-05-01',
+      toDate: '2026-05-14',
+      summary: PersonalAttendanceSummary(),
+      items: [],
+      total: 0,
+      limit: 31,
+      offset: 0,
+    );
+  }
+}
+
 Widget _buildTestHarness({
   required _WidgetFakeAuthRepository repo,
   required NoopScreenSecurityController security,
@@ -172,6 +201,7 @@ Widget _buildTestHarness({
       ),
       secureStorageProvider.overrideWithValue(storage),
       authRepositoryProvider.overrideWithValue(repo),
+      studentRepositoryProvider.overrideWithValue(_WidgetStubStudentRepository()),
       screenSecurityProvider.overrideWithValue(security),
       authControllerProvider.overrideWith(_UnauthenticatedAuthController.new),
     ],

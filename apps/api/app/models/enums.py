@@ -143,6 +143,58 @@ class AttendanceConsentState(enum.StrEnum):
     CONSENT_PENDING = "CONSENT_PENDING"
 
 
+class CalendarEventType(enum.StrEnum):
+    """Academic calendar event categories that may affect syllabus schedules."""
+
+    HOLIDAY = "HOLIDAY"
+    PTM = "PTM"
+    TEACHER_LEAVE = "TEACHER_LEAVE"
+    EXAM_DAY = "EXAM_DAY"
+
+
+class SyllabusStatus(enum.StrEnum):
+    """Delivery state of a syllabus chapter or topic."""
+
+    PLANNED = "PLANNED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+    SHIFTED = "SHIFTED"
+
+
+class LearningResourceType(enum.StrEnum):
+    """Content format for teacher-curated chapter resources."""
+
+    VIDEO = "VIDEO"
+    NOTES = "NOTES"
+    GUIDE = "GUIDE"
+
+
+class ResourceApprovalStatus(enum.StrEnum):
+    """Curation workflow state; students may view APPROVED items only."""
+
+    SUGGESTED = "SUGGESTED"
+    APPROVED = "APPROVED"
+    SKIPPED = "SKIPPED"
+
+
+class LessonUnderstandingLevel(enum.StrEnum):
+    """Student comprehension pulse submitted on a lesson topic."""
+
+    UNDERSTOOD = "UNDERSTOOD"
+    PARTLY = "PARTLY"
+    NEEDS_HELP = "NEEDS_HELP"
+
+
+class AITaskType(enum.StrEnum):
+    """Categorized AI Gateway operations recorded in append-only logs."""
+
+    DOUBT_DRAFT = "DOUBT_DRAFT"
+    QUIZ_GENERATE = "QUIZ_GENERATE"
+    QUESTION_PAPER = "QUESTION_PAPER"
+    LESSON_SUMMARY = "LESSON_SUMMARY"
+    STUDY_HINT = "STUDY_HINT"
+
+
 def pg_enum[EnumT: enum.Enum](enum_cls: type[EnumT], name: str) -> sa.Enum:
     """Create a named PostgreSQL native enum column type using string values."""
     return sa.Enum(

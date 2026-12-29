@@ -20,6 +20,7 @@ from app.schemas.onboarding import (
     ParentConsentDecisionRequest,
 )
 from app.schemas.password_reset import AssistedResetIssueResponse
+from app.schemas.syllabus import ParentChildSyllabusResponse
 from app.services.attendance import get_parent_child_attendance
 from app.services.consent import (
     get_child_consent_history_for_parent,
@@ -27,6 +28,7 @@ from app.services.consent import (
     record_consent_as_parent,
 )
 from app.services.password_reset import issue_assisted_student_reset_by_parent
+from app.services.syllabus import get_parent_child_syllabus
 
 router = APIRouter(prefix="/parent", tags=["Parent Portal"])
 
@@ -140,4 +142,22 @@ def issue_parent_assisted_reset_endpoint(
         client_ip=extract_client_ip(request, app_settings.trusted_proxies),
         user_agent=request.headers.get("user-agent"),
         request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/children/{student_id}/syllabus",
+    status_code=status.HTTP_200_OK,
+    response_model=ParentChildSyllabusResponse,
+)
+def get_parent_child_syllabus_endpoint(
+    student_id: uuid.UUID,
+    db: DBSession,
+    parent: ParentUser,
+) -> ParentChildSyllabusResponse:
+    """Read approved child syllabus schedule and shared summaries for an actively linked child."""
+    return get_parent_child_syllabus(
+        db,
+        parent=parent,
+        student_id=student_id,
     )

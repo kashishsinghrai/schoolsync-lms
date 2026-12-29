@@ -194,5 +194,13 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "teacher_section_assignments",
         "attendance_sessions",
         "attendance_records",
+        "subjects",
+        "section_subject_assignments",
+        "calendar_events",
+        "syllabus_chapters",
+        "syllabus_topics",
+        "learning_resources",
+        "lesson_checks",
+        "ai_generation_logs",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

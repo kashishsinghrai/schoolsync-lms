@@ -16,6 +16,9 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/redeem_assisted_reset_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/home/presentation/role_home_screen.dart';
+import '../features/teacher/presentation/mark_attendance_screen.dart';
+import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
+import '../features/teacher/presentation/teacher_today_screen.dart';
 import '../l10n/app_localizations.dart';
 
 const Set<String> _publicAuthRoutes = {
@@ -157,7 +160,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/teacher/today',
-            builder: (context, state) => const RoleHomeScreen(),
+            builder: (context, state) => const TeacherTodayScreen(),
+          ),
+          GoRoute(
+            path: '/teacher/attendance',
+            builder: (context, state) => const TeacherAttendancePickerScreen(),
           ),
           GoRoute(
             path: '/parent/home',
@@ -172,6 +179,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const AccountScreen(),
           ),
         ],
+      ),
+      // Pushed outside ShellRoute so bottom-tab switching cannot accidentally discard roster drafts.
+      GoRoute(
+        path: '/teacher/sections/:sectionId/attendance',
+        builder: (context, state) => MarkAttendanceScreen(
+          sectionId: state.pathParameters['sectionId']!,
+        ),
       ),
     ],
   );
@@ -198,7 +212,26 @@ class _RolePortalShell extends ConsumerWidget {
     final homeRoute = homeRouteForRole(user.role);
     final homeLabel = user.role == UserRole.parent ? l10n.homeTabLabel : l10n.todayTabLabel;
     final homeIcon = user.role == UserRole.parent ? Icons.home_outlined : Icons.today_outlined;
-    final selectedIndex = currentPath == '/account' ? 1 : 0;
+    final destinations = <(String route, NavigationDestination dest)>[
+      (homeRoute, NavigationDestination(icon: Icon(homeIcon), label: homeLabel)),
+      if (user.role == UserRole.teacher)
+        (
+          '/teacher/attendance',
+          NavigationDestination(
+            icon: const Icon(Icons.fact_check_outlined),
+            label: l10n.attendanceTabLabel,
+          ),
+        ),
+      (
+        '/account',
+        NavigationDestination(
+          icon: const Icon(Icons.person_outline),
+          label: l10n.accountTabLabel,
+        ),
+      ),
+    ];
+    final activeIndex = destinations.indexWhere((d) => currentPath.startsWith(d.$1));
+    final selectedIndex = activeIndex >= 0 ? activeIndex : 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -235,20 +268,8 @@ class _RolePortalShell extends ConsumerWidget {
         ),
         child: NavigationBar(
           selectedIndex: selectedIndex,
-          onDestinationSelected: (index) {
-            if (index == 0) {
-              context.go(homeRoute);
-            } else {
-              context.go('/account');
-            }
-          },
-          destinations: [
-            NavigationDestination(icon: Icon(homeIcon), label: homeLabel),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              label: l10n.accountTabLabel,
-            ),
-          ],
+          onDestinationSelected: (index) => context.go(destinations[index].$1),
+          destinations: destinations.map((d) => d.$2).toList(),
         ),
       ),
     );

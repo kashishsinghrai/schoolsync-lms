@@ -236,8 +236,10 @@ class AuthSessionCoordinator extends Interceptor {
       }
     }
 
-    // Surface server-side parental consent revocation mid-session immediately to UI state.
-    if (status == 403 && requiresAuth) {
+    // Surface caller session revocation/inactivation immediately, but never wipe a Teacher's
+    // session when a card scan rejects a target student (targetStudentScoped403).
+    final isTargetStudentOnly = request.extra['targetStudentScoped403'] == true;
+    if (status == 403 && requiresAuth && !isTargetStudentOnly) {
       final parsed = ApiError.fromDioException(err);
       if (parsed.code == 'CONSENT_REQUIRED' || parsed.code == 'ACCOUNT_INACTIVE') {
         await _tokenStore.clearAll();

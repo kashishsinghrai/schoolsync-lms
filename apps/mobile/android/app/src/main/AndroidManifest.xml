@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Mark hardware camera optional so devices relying on manual card entry can install the app. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Disable cloud backup and device transfer so encrypted refresh tokens never leave the device keystore. -->
     <application

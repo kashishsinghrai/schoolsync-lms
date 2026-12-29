@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.schoolsync.schoolsync_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // Compile against SDK 37+ required by permission_handler_android while preserving Flutter targetSdk.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

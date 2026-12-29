@@ -91,6 +91,18 @@ export function formatAcademicErrorMessage(
       return 'Students can only transfer to another section within the same academic year.'
     case 'ENROLMENT_NOT_ACTIVE':
       return 'This student placement is already closed. Refresh the roster to see the latest status.'
+    case 'SUBJECT_CODE_TAKEN':
+      return 'Another subject in your school already uses this code.'
+    case 'SUBJECT_NAME_TAKEN':
+      return 'Another subject in your school already has this name.'
+    case 'SECTION_SUBJECT_ALREADY_ASSIGNED':
+      return 'This subject is already assigned to this section.'
+    case 'SYLLABUS_CHAPTER_ORDER_CONFLICT':
+      return 'Another chapter already uses that sequence number in this subject.'
+    case 'SYLLABUS_TOPIC_ORDER_CONFLICT':
+      return 'Another lesson already uses that sequence number in this chapter.'
+    case 'INVALID_TEACHER':
+      return 'Select an active teacher who has accepted their invitation.'
     case 'RESOURCE_CONFLICT':
     case 'CONSTRAINT_VIOLATION':
       return 'Another change conflicted with this update. Refresh the page and try again.'

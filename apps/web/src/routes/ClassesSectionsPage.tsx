@@ -12,6 +12,7 @@ import {
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { ClassFormModal, SectionFormModal } from '../components/academic/ClassSectionModals'
+import { SectionSubjectsCard } from '../components/academic/SectionSubjectsCard'
 import {
   AssignTeacherModal,
   ConfirmUnassignTeacherModal,
@@ -811,6 +812,8 @@ export default function ClassesSectionsPage() {
               )}
             </CardBody>
           </Card>
+
+          <SectionSubjectsCard section={effectiveSection} onBanner={setBannerMessage} />
 
           <Card>
             <CardHeader

@@ -69,13 +69,12 @@ function assertNoInternalOrUnbuiltText() {
     'Periods / Week',
     'Export Timetable',
     'Fees Management',
-    'Academic Calendar',
     'Active default',
     'Enroll students',
   ]) {
     expect(text).not.toContain(forbidden)
   }
-  expect(screen.queryByRole('link', { name: /Subjects/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Fees/i })).not.toBeInTheDocument()
 }
 
 function renderSchoolRoute(initialEntry: string) {
@@ -395,6 +394,18 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
           section_id: SECTION_A_ID,
           items: assignments,
           total: assignments.length,
+          limit: 50,
+          offset: 0,
+        })
+      }
+      if (url.includes('/api/v1/school/subjects')) {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      if (url.includes(`/api/v1/school/sections/${SECTION_A_ID}/subjects`)) {
+        return jsonResponse({
+          section_id: SECTION_A_ID,
+          items: [],
+          total: 0,
           limit: 50,
           offset: 0,
         })
@@ -759,6 +770,18 @@ describe('School Admin Academic Setup & Enrolment UI', () => {
         return jsonResponse({ items: [sectionA], total: 1, limit: 100, offset: 0 })
       }
       if (url.includes(`/api/v1/school/sections/${SECTION_A_ID}/teachers?`)) {
+        return jsonResponse({
+          section_id: SECTION_A_ID,
+          items: [],
+          total: 0,
+          limit: 50,
+          offset: 0,
+        })
+      }
+      if (url.includes('/api/v1/school/subjects')) {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      if (url.includes(`/api/v1/school/sections/${SECTION_A_ID}/subjects`)) {
         return jsonResponse({
           section_id: SECTION_A_ID,
           items: [],

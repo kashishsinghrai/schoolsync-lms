@@ -9,6 +9,7 @@ import type {
   AttendanceStatus,
 } from '../types/attendance'
 import type { SchoolStatus, UserRole } from '../types/auth'
+import type { CalendarEventType } from '../types/syllabus'
 import type {
   ConsentCaptureChannel,
   ConsentStatus,
@@ -97,6 +98,20 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   ATTENDANCE_SESSION_LOCKED: 'Attendance locked',
   ATTENDANCE_SESSION_UNLOCKED: 'Attendance unlocked',
   CARD_SCAN_BLOCKED_CONSENT: 'Card scan blocked (missing consent)',
+  SUBJECT_CREATED: 'Subject added to school catalog',
+  SUBJECT_UPDATED: 'Subject updated',
+  SECTION_SUBJECT_ASSIGNED: 'Subject assigned to section',
+  SECTION_SUBJECT_UPDATED: 'Section subject assignment updated',
+  CALENDAR_EVENT_CREATED: 'Calendar event added',
+  CALENDAR_EVENT_DELETED: 'Calendar event removed',
+  SYLLABUS_SHIFT_APPROVED: 'Syllabus shift approved and shared with parents',
+  SYLLABUS_CHAPTER_CREATED: 'Syllabus chapter added',
+  SYLLABUS_TOPIC_CREATED: 'Lesson topic added',
+  SYLLABUS_TOPIC_MARKED_TAUGHT: 'Lesson marked as taught',
+  SYLLABUS_TOPIC_NOTES_UPDATED: 'Lesson notes updated',
+  LEARNING_RESOURCE_CREATED: 'Learning resource added',
+  LEARNING_RESOURCE_STATUS_UPDATED: 'Learning resource review updated',
+  LESSON_CHECK_SUBMITTED: 'Lesson understanding pulse recorded',
   USER_LOGGED_IN: 'Signed in',
   ADMIN_EMAIL_VERIFIED: 'Admin email verified',
   LOGOUT: 'Signed out',
@@ -120,6 +135,13 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   student_enrolment: 'Student enrolment',
   attendance_session: 'Attendance session',
   attendance_record: 'Attendance record',
+  subject: 'Subject',
+  section_subject_assignment: 'Section subject',
+  calendar_event: 'Calendar event',
+  syllabus_chapter: 'Syllabus chapter',
+  syllabus_topic: 'Lesson topic',
+  learning_resource: 'Learning resource',
+  lesson_check: 'Lesson check',
 }
 
 const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
@@ -184,6 +206,23 @@ function humanizeToken(raw: string): string {
     return 'Activity'
   }
   return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const CALENDAR_EVENT_TYPE_META: Record<
+  CalendarEventType,
+  { label: string; variant: BadgeVariant }
+> = {
+  HOLIDAY: { label: 'Holiday', variant: 'warning' },
+  PTM: { label: 'Parent-Teacher Meeting', variant: 'accent' },
+  TEACHER_LEAVE: { label: 'Teacher Leave', variant: 'error' },
+  EXAM_DAY: { label: 'Exam Day', variant: 'neutral' },
+}
+
+export function formatCalendarEventTypeLabel(eventType: CalendarEventType): {
+  label: string
+  variant: BadgeVariant
+} {
+  return CALENDAR_EVENT_TYPE_META[eventType]
 }
 
 export function formatRoleLabel(role: UserRole | string | null | undefined): string {

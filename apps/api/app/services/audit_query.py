@@ -36,6 +36,13 @@ PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
         "attendance_session",
         "attendance_record",
         "parent_student",
+        "subject",
+        "section_subject_assignment",
+        "calendar_event",
+        "syllabus_chapter",
+        "syllabus_topic",
+        "learning_resource",
+        "lesson_check",
     }
 )
 

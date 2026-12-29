@@ -291,5 +291,69 @@
   "parentalConsentGateTodayBody": "Student portal access is currently paused because parental data processing consent is missing or withdrawn. Ask your parent or school office to enable it.",
   "parentalConsentGateAttendanceBody": "Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing attendance.",
   "returnToSignInButton": "Return to sign in",
-  "unavailableValue": "Unavailable"
+  "unavailableValue": "Unavailable",
+  "syllabusPlanTitle": "Syllabus Plan",
+  "syllabusPlanSubtitle": "Track chapters, mark lessons taught, and inspect calendar shifts",
+  "subjectSyllabusShortcut": "Subject Syllabus",
+  "markTaughtTodayButton": "Mark Taught Today",
+  "lessonTaughtStatus": "Taught",
+  "lessonPlannedStatus": "Planned",
+  "lessonShiftedStatus": "Shifted",
+  "lessonInProgressStatus": "In Progress",
+  "shiftPendingBadge": "+{days} days pending approval",
+  "@shiftPendingBadge": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shiftApprovedBadge": "Shifted +{days} days",
+  "@shiftApprovedBadge": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noSyllabusYet": "No syllabus chapters added for this section yet.",
+  "openLessonPageButton": "Lesson Page",
+  "allSubjectsOption": "All Subjects",
+  "lessonPageTitle": "Lesson Page",
+  "lessonNotesTitle": "Lesson Summary Notes",
+  "lessonNotesHint": "Write simple notes that help students revise this lesson...",
+  "shareNotesWithStudentsLabel": "Share summary notes with students and parents",
+  "saveNotesButton": "Save Notes",
+  "notesSavedSuccess": "Lesson notes saved.",
+  "topicMarkedTaughtSuccess": "Lesson marked taught today.",
+  "draftAiSummaryButton": "Draft Summary with Assistant",
+  "draftingSummaryLabel": "Drafting summary...",
+  "aiSummaryDraftTitle": "Suggested Lesson Summary Draft",
+  "aiSummaryDraftDisclaimer": "Review and edit before sharing with students.",
+  "applySummaryToNotesButton": "Use Draft in Notes",
+  "learningResourcesSectionTitle": "Curated Learning Resources",
+  "approveResourceButton": "Approve",
+  "skipResourceButton": "Skip",
+  "resourceApprovedStatus": "Approved",
+  "resourceSuggestedStatus": "Suggested",
+  "resourceSkippedStatus": "Skipped",
+  "noResourcesForChapter": "No resources attached to this chapter yet.",
+  "studentPulseTitle": "Student Comprehension Pulse",
+  "learningResourcesTitle": "Learning Resources",
+  "learningResourcesSubtitle": "Teacher-approved videos, notes, and guides",
+  "teacherApprovedBadge": "Teacher Approved",
+  "noApprovedResourcesYet": "No approved resources shared for your section yet.",
+  "sharedLessonSummariesTitle": "Shared Lesson Summaries",
+  "lessonCheckTitle": "Lesson Check",
+  "lessonCheckPrompt": "How clear was this topic for you?",
+  "understandingUnderstood": "Yes, I understood clearly",
+  "understandingPartly": "Partly, need 1 example",
+  "understandingNeedsHelp": "Need help with this topic",
+  "trickyNoteLabel": "Optional note for your teacher",
+  "trickyNoteHint": "Share one part that felt tricky...",
+  "submitLessonCheckButton": "Save Lesson Check",
+  "lessonCheckSavedSuccess": "Your response was saved for your teacher.",
+  "checkUnderstandingButton": "Check Understanding",
+  "openLearningResourcesButton": "Open Learning Resources",
+  "parentalConsentGateResourcesBody": "Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing learning resources."
 }

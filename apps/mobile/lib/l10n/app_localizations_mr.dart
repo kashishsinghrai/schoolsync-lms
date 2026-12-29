@@ -656,4 +656,166 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get unavailableValue => 'उपलब्ध नाही';
+
+  @override
+  String get syllabusPlanTitle => 'अभ्यासक्रम आराखडा';
+
+  @override
+  String get syllabusPlanSubtitle =>
+      'धडे पूर्ण नोंदवा, प्रगती पहा आणि कॅलेंडर बदल तपासा';
+
+  @override
+  String get subjectSyllabusShortcut => 'विषय अभ्यासक्रम';
+
+  @override
+  String get markTaughtTodayButton => 'आज शिकवले म्हणून नोंदवा';
+
+  @override
+  String get lessonTaughtStatus => 'शिकवले';
+
+  @override
+  String get lessonPlannedStatus => 'नियोजित';
+
+  @override
+  String get lessonShiftedStatus => 'तारीख बदलली';
+
+  @override
+  String get lessonInProgressStatus => 'सुरू आहे';
+
+  @override
+  String shiftPendingBadge(int days) {
+    return '+$days दिवस मंजुरी प्रलंबित';
+  }
+
+  @override
+  String shiftApprovedBadge(int days) {
+    return '+$days दिवस पुढे ढकलले';
+  }
+
+  @override
+  String get noSyllabusYet =>
+      'या तुकडीसाठी अद्याप कोणताही अभ्यासक्रम धडा जोडलेला नाही.';
+
+  @override
+  String get openLessonPageButton => 'धडा पान';
+
+  @override
+  String get allSubjectsOption => 'सर्व विषय';
+
+  @override
+  String get lessonPageTitle => 'धडा पान';
+
+  @override
+  String get lessonNotesTitle => 'धडा सारांश टिपण';
+
+  @override
+  String get lessonNotesHint => 'विद्यार्थ्यांना उजळणीसाठी सोपी टिपणे लिहा...';
+
+  @override
+  String get shareNotesWithStudentsLabel =>
+      'विद्यार्थी आणि पालकांसोबत सारांश शेअर करा';
+
+  @override
+  String get saveNotesButton => 'टिपण जतन करा';
+
+  @override
+  String get notesSavedSuccess => 'धडा टिपण जतन झाले.';
+
+  @override
+  String get topicMarkedTaughtSuccess => 'धडा आज शिकवलेला म्हणून नोंदवला गेला.';
+
+  @override
+  String get draftAiSummaryButton => 'सहाय्यकाकडून सारांश मसुदा तयार करा';
+
+  @override
+  String get draftingSummaryLabel => 'मसुदा तयार होत आहे...';
+
+  @override
+  String get aiSummaryDraftTitle => 'सुचवलेला धडा सारांश मसुदा';
+
+  @override
+  String get aiSummaryDraftDisclaimer =>
+      'विद्यार्थ्यांना शेअर करण्यापूर्वी तपासा आणि संपादित करा.';
+
+  @override
+  String get applySummaryToNotesButton => 'मसुदा टिपणात वापरा';
+
+  @override
+  String get learningResourcesSectionTitle => 'निवडलेले अभ्यास साहित्य';
+
+  @override
+  String get approveResourceButton => 'मंजूर करा';
+
+  @override
+  String get skipResourceButton => 'वगळा';
+
+  @override
+  String get resourceApprovedStatus => 'मंजूर';
+
+  @override
+  String get resourceSuggestedStatus => 'सुचवलेले';
+
+  @override
+  String get resourceSkippedStatus => 'वगळलेले';
+
+  @override
+  String get noResourcesForChapter =>
+      'या धड्यासाठी अद्याप कोणतेही साहित्य जोडलेले नाही.';
+
+  @override
+  String get studentPulseTitle => 'विद्यार्थी आकलन स्थिती';
+
+  @override
+  String get learningResourcesTitle => 'अभ्यास साहित्य';
+
+  @override
+  String get learningResourcesSubtitle =>
+      'शिक्षक-मंजूर व्हिडिओ, टिपणे आणि मार्गदर्शक';
+
+  @override
+  String get teacherApprovedBadge => 'शिक्षक मंजूर';
+
+  @override
+  String get noApprovedResourcesYet =>
+      'तुमच्या तुकडीसाठी अद्याप कोणतेही मंजूर साहित्य शेअर केलेले नाही.';
+
+  @override
+  String get sharedLessonSummariesTitle => 'शेअर केलेले धडा सारांश';
+
+  @override
+  String get lessonCheckTitle => 'धडा तपासणी';
+
+  @override
+  String get lessonCheckPrompt => 'हा घटक तुम्हाला किती स्पष्ट समजला?';
+
+  @override
+  String get understandingUnderstood => 'होय, मला स्पष्ट समजले';
+
+  @override
+  String get understandingPartly => 'अर्धवट समजले, एक उदाहरण हवे';
+
+  @override
+  String get understandingNeedsHelp => 'या घटकासाठी मदत हवी आहे';
+
+  @override
+  String get trickyNoteLabel => 'शिक्षकांसाठी ऐच्छिक टीप';
+
+  @override
+  String get trickyNoteHint => 'अवघड वाटलेला भाग लिहा...';
+
+  @override
+  String get submitLessonCheckButton => 'धडा तपासणी जतन करा';
+
+  @override
+  String get lessonCheckSavedSuccess => 'तुमचा प्रतिसाद शिक्षकांसाठी जतन झाला.';
+
+  @override
+  String get checkUnderstandingButton => 'समज तपासा';
+
+  @override
+  String get openLearningResourcesButton => 'अभ्यास साहित्य उघडा';
+
+  @override
+  String get parentalConsentGateResourcesBody =>
+      'पालकांची डेटा प्रक्रिया संमती नसल्याने किंवा मागे घेतल्याने अभ्यास साहित्य पाहता येत नाही. आधी संमती सुरू करून घ्या.';
 }

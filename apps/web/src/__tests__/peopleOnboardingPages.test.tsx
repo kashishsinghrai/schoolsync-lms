@@ -63,11 +63,9 @@ function assertNoInternalOrUnbuiltText() {
     '/api/v1/',
     'Bulk Import CSV',
     'Fees Management',
-    'Academic Calendar',
   ]) {
     expect(text).not.toContain(forbidden)
   }
-  expect(screen.queryByRole('link', { name: /Subjects/i })).not.toBeInTheDocument()
 }
 
 function renderRoute(initialEntry: string) {

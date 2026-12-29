@@ -62,11 +62,10 @@ async function assertPlainLanguageAndNoUnbuiltModules(page: Page): Promise<void>
     '/api/v1/',
     'Bulk Import CSV',
     'Fees Management',
-    'Academic Calendar',
   ]) {
     expect(visibleText).not.toContain(forbidden)
   }
-  await expect(page.getByRole('link', { name: /Subjects/i })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Fees/i })).toHaveCount(0)
 }
 
 let seedData: OnboardingSeedCredentials

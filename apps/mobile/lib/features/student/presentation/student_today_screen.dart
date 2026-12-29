@@ -242,6 +242,31 @@ class StudentTodayScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: VidyaSpacing.md),
+                  VidyaCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.learningResourcesTitle,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: VidyaSpacing.xs),
+                        Text(
+                          l10n.learningResourcesSubtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: VidyaColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: VidyaSpacing.md),
+                        FilledButton.tonalIcon(
+                          onPressed: () => context.push('/student/resources'),
+                          icon: const Icon(Icons.library_books_outlined, size: 18),
+                          label: Text(l10n.openLearningResourcesButton),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

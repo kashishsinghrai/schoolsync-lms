@@ -12,8 +12,10 @@ from app.api.v1.school import router as school_router
 from app.api.v1.school_academic import router as school_academic_router
 from app.api.v1.school_attendance import router as school_attendance_router
 from app.api.v1.school_directory import router as school_directory_router
+from app.api.v1.school_syllabus import router as school_syllabus_router
 from app.api.v1.student import router as student_router
 from app.api.v1.teacher import router as teacher_router
+from app.api.v1.teacher_syllabus import router as teacher_syllabus_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(health_router)
@@ -22,7 +24,9 @@ api_v1_router.include_router(school_router)
 api_v1_router.include_router(school_directory_router)
 api_v1_router.include_router(school_academic_router)
 api_v1_router.include_router(school_attendance_router)
+api_v1_router.include_router(school_syllabus_router)
 api_v1_router.include_router(teacher_router)
+api_v1_router.include_router(teacher_syllabus_router)
 api_v1_router.include_router(parent_router)
 api_v1_router.include_router(student_router)
 api_v1_router.include_router(platform_auth_router)

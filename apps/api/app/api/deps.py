@@ -16,6 +16,7 @@ from app.db.session import get_db
 from app.models.enums import ConsentType, SchoolStatus, UserRole
 from app.models.school import School
 from app.models.user import User
+from app.services.ai_gateway import AIGatewayProvider
 from app.services.consent import has_valid_consent
 from app.services.email import EmailAdapter
 from app.services.rate_limit import RateLimiter
@@ -40,6 +41,11 @@ def get_email_adapter(request: Request) -> EmailAdapter:
 def get_rate_limiter(request: Request) -> RateLimiter:
     """Return the active RateLimiter bound to the FastAPI app instance."""
     return request.app.state.rate_limiter
+
+
+def get_ai_gateway(request: Request) -> AIGatewayProvider:
+    """Return the active AIGatewayProvider bound to the FastAPI app instance."""
+    return request.app.state.ai_gateway
 
 
 def assert_school_active_for_auth(school: School | None) -> None:
@@ -71,6 +77,7 @@ DBSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings_dep)]
 EmailAdapterDep = Annotated[EmailAdapter, Depends(get_email_adapter)]
 RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
+AIGatewayDep = Annotated[AIGatewayProvider, Depends(get_ai_gateway)]
 
 
 def get_current_user(

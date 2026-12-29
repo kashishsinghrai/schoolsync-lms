@@ -60,13 +60,12 @@ async function assertPlainLanguageAndNoUnbuiltModules(page: Page): Promise<void>
     'Periods / Week',
     'Export Timetable',
     'Fees Management',
-    'Academic Calendar',
     'Active default',
     'Enroll students',
   ]) {
     expect(visibleText).not.toContain(forbidden)
   }
-  await expect(page.getByRole('link', { name: /Subjects/i })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Fees/i })).toHaveCount(0)
 }
 
 let seedData: AcademicSeedCredentials

@@ -31,6 +31,11 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     icon: 'calendar',
   },
   {
+    to: '/calendar',
+    label: 'Academic Calendar',
+    icon: 'calendar',
+  },
+  {
     to: '/classes',
     label: 'Classes & Sections',
     icon: 'classes',

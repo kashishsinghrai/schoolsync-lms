@@ -1,0 +1,589 @@
+"""Plug-and-play AI Gateway with mandatory PII scrubbing and strict JSON validation."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+import uuid
+from abc import ABC, abstractmethod
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+import httpx
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.models.enums import AITaskType
+from app.models.syllabus import AIGenerationLog
+from app.schemas.ai_gateway import (
+    DoubtDraftInput,
+    DoubtDraftOutput,
+    GeneratedQuestionItem,
+    LessonSummaryInput,
+    LessonSummaryOutput,
+    PaperItemSelection,
+    QuestionOptionDraft,
+    QuestionPaperBuildInput,
+    QuestionPaperBuildOutput,
+    QuizQuestionGenerateInput,
+    QuizQuestionsGenerateOutput,
+    StudyHintInput,
+    StudyHintOutput,
+)
+
+logger = logging.getLogger("schoolsync.ai_gateway")
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_INDIAN_PHONE_RE = re.compile(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+_INTL_PHONE_RE = re.compile(r"(?<!\d)\+\d{1,3}[\s-]?\d{6,12}(?!\d)")
+_CARD_CODE_RE = re.compile(r"\b(?:SS|VS|CARD|CRD)[-_][A-Z0-9-]{3,24}\b", re.IGNORECASE)
+_ADMISSION_NO_RE = re.compile(r"\bADM[-/_]?[0-9A-Z]{3,16}\b", re.IGNORECASE)
+
+
+@dataclass(frozen=True, slots=True)
+class PIISanitizationResult:
+    """Result of stripping personal identifiers from outbound AI prompts."""
+
+    sanitized_texts: dict[str, str]
+    stripped_count: int
+
+
+def _compile_identifier_patterns(known_identifiers: Iterable[str] | None) -> list[re.Pattern[str]]:
+    """Build case-insensitive boundary patterns from exact names, codes, and ID tokens."""
+    if not known_identifiers:
+        return []
+    tokens: set[str] = set()
+    for raw in known_identifiers:
+        cleaned = raw.strip()
+        if len(cleaned) >= 3:
+            tokens.add(cleaned)
+        # Also split full names into individual parts >= 3 chars so first-name mentions scrub.
+        if " " in cleaned:
+            for part in cleaned.split():
+                part_clean = part.strip(",.;:()[]{}")
+                if len(part_clean) >= 3:
+                    tokens.add(part_clean)
+    # Longest patterns match first so full names redact as a single unit before partial words.
+    ordered = sorted(tokens, key=len, reverse=True)
+    return [
+        re.compile(rf"(?<!\w){re.escape(token)}(?!\w)", re.IGNORECASE)
+        for token in ordered
+    ]
+
+
+def sanitize_prompt_inputs(
+    fields: dict[str, str],
+    *,
+    known_identifiers: Iterable[str] | None = None,
+) -> PIISanitizationResult:
+    """Scrub emails, phone numbers, card codes, admission numbers, and names from prompts."""
+    id_patterns = _compile_identifier_patterns(known_identifiers)
+    sanitized: dict[str, str] = {}
+    total_stripped = 0
+
+    for key, value in fields.items():
+        text = value
+        count = 0
+
+        for pattern, replacement in (
+            (_EMAIL_RE, "[REDACTED_EMAIL]"),
+            (_INDIAN_PHONE_RE, "[REDACTED_PHONE]"),
+            (_INTL_PHONE_RE, "[REDACTED_PHONE]"),
+            (_CARD_CODE_RE, "[REDACTED_CARD]"),
+            (_ADMISSION_NO_RE, "[REDACTED_ADMISSION_NO]"),
+        ):
+            text, hits = pattern.subn(replacement, text)
+            count += hits
+
+        for pattern in id_patterns:
+            text, hits = pattern.subn("[REDACTED_PERSON]", text)
+            count += hits
+
+        sanitized[key] = text
+        total_stripped += count
+
+    return PIISanitizationResult(sanitized_texts=sanitized, stripped_count=total_stripped)
+
+
+class AIGatewayProvider(ABC):
+    """Abstract interface implemented by mock and custom OpenAI-compatible providers."""
+
+    provider_name: str
+    model_name: str
+
+    @abstractmethod
+    def draft_doubt_answer(self, payload: DoubtDraftInput) -> DoubtDraftOutput:
+        """Return a teacher-only structured reply draft for a student doubt."""
+
+    @abstractmethod
+    def generate_quiz_questions(
+        self,
+        payload: QuizQuestionGenerateInput,
+    ) -> QuizQuestionsGenerateOutput:
+        """Return unverified draft quiz questions awaiting teacher review."""
+
+    @abstractmethod
+    def build_question_paper(
+        self,
+        payload: QuestionPaperBuildInput,
+    ) -> QuestionPaperBuildOutput:
+        """Select question bank items and supplemental drafts matching a marks blueprint."""
+
+    @abstractmethod
+    def summarize_lesson(self, payload: LessonSummaryInput) -> LessonSummaryOutput:
+        """Return an editable lesson summary draft for teacher Lesson Page."""
+
+    @abstractmethod
+    def generate_study_hint(self, payload: StudyHintInput) -> StudyHintOutput:
+        """Return a Socratic step hint for Student Study Mode without direct answers."""
+
+
+class MockAIProvider(AIGatewayProvider):
+    """Deterministic zero-network provider so UI, consent, and audit flows work end to end."""
+
+    provider_name = "mock"
+    model_name = "vidyasetu-mock-v1"
+
+    def draft_doubt_answer(self, payload: DoubtDraftInput) -> DoubtDraftOutput:
+        """Build a deterministic structured doubt draft grounded in the lesson context."""
+        summary_ref = (
+            f" Refer back to our class note: {payload.lesson_summary[:140]}."
+            if payload.lesson_summary
+            else ""
+        )
+        return DoubtDraftOutput(
+            draft_answer=(
+                f"In {payload.subject_name} ({payload.grade_level}) under chapter "
+                f"'{payload.chapter_title}', start by breaking down the core rule behind: "
+                f"{payload.sanitized_question[:180]}.{summary_ref} Work step by step and check "
+                "units or conditions before finalizing."
+            ),
+            explanation_steps=[
+                f"Identify the concept from {payload.chapter_title}.",
+                "Write down the known facts or values given in the question.",
+                "Apply the rule carefully and verify whether the answer makes practical sense.",
+            ],
+            suggested_keywords=[payload.subject_name, payload.chapter_title, "Concept Check"],
+            requires_teacher_review=True,
+        )
+
+    def generate_quiz_questions(
+        self,
+        payload: QuizQuestionGenerateInput,
+    ) -> QuizQuestionsGenerateOutput:
+        """Build deterministic unverified quiz drafts matching requested counts and types."""
+        difficulties: list[str] = (
+            ["EASY"] * payload.difficulty_mix.easy
+            + ["MEDIUM"] * payload.difficulty_mix.medium
+            + ["HARD"] * payload.difficulty_mix.hard
+        )
+        if not difficulties:
+            difficulties = ["MEDIUM"]
+
+        items: list[GeneratedQuestionItem] = []
+        for idx in range(payload.question_count):
+            q_type = payload.question_types[idx % len(payload.question_types)]
+            diff = difficulties[idx % len(difficulties)]
+            options = (
+                [
+                    QuestionOptionDraft(
+                        key="A",
+                        text=f"Core principle of {payload.chapter_title} (Option A)",
+                    ),
+                    QuestionOptionDraft(key="B", text="Unrelated distracting statement"),
+                    QuestionOptionDraft(key="C", text="Partial condition without unit"),
+                    QuestionOptionDraft(key="D", text="Reversed cause and effect"),
+                ]
+                if q_type == "MCQ"
+                else []
+            )
+            items.append(
+                GeneratedQuestionItem(
+                    prompt=(
+                        f"[{payload.grade_level} {payload.subject_name}] Question {idx + 1}: "
+                        f"Explain or identify a key idea from '{payload.chapter_title}'."
+                    ),
+                    question_type=q_type,
+                    difficulty=diff,
+                    marks=1 if q_type == "MCQ" else 2,
+                    options=options,
+                    correct_key="A" if q_type == "MCQ" else "Teacher key pending verification",
+                    explanation=(
+                        f"Connect this directly to the core concept covered in "
+                        f"'{payload.chapter_title}'."
+                    ),
+                    human_verified=False,
+                )
+            )
+        return QuizQuestionsGenerateOutput(items=items)
+
+    def build_question_paper(
+        self,
+        payload: QuestionPaperBuildInput,
+    ) -> QuestionPaperBuildOutput:
+        """Greedily pick available bank questions by difficulty quota and draft remaining marks."""
+        quotas = {
+            "EASY": payload.easy_marks,
+            "MEDIUM": payload.medium_marks,
+            "HARD": payload.hard_marks,
+        }
+        selected: list[PaperItemSelection] = []
+        remaining = dict(quotas)
+
+        section_map = {"EASY": "Section A", "MEDIUM": "Section B", "HARD": "Section C"}
+        for candidate in payload.available_bank_items:
+            if candidate.marks <= remaining[candidate.difficulty]:
+                selected.append(
+                    PaperItemSelection(
+                        question_id=candidate.question_id,
+                        marks=candidate.marks,
+                        difficulty=candidate.difficulty,
+                        section_label=section_map[candidate.difficulty],
+                    )
+                )
+                remaining[candidate.difficulty] -= candidate.marks
+
+        drafts: list[GeneratedQuestionItem] = []
+        chapter_name = payload.chapter_titles[0]
+        for diff in ("EASY", "MEDIUM", "HARD"):
+            deficit = remaining[diff]
+            if deficit > 0:
+                drafts.append(
+                    GeneratedQuestionItem(
+                        prompt=(
+                            f"[{payload.grade_level} {payload.subject_name}] {diff.title()} "
+                            f"question on {chapter_name}."
+                        ),
+                        question_type="SHORT_ANSWER" if diff != "EASY" else "MCQ",
+                        difficulty=diff,
+                        marks=deficit,
+                        options=(
+                            [
+                                QuestionOptionDraft(
+                                    key="A",
+                                    text=f"Correct idea for {chapter_name}",
+                                ),
+                                QuestionOptionDraft(key="B", text="Common misconception"),
+                            ]
+                            if diff == "EASY"
+                            else []
+                        ),
+                        correct_key="A" if diff == "EASY" else "See textbook explanation",
+                        explanation=f"Covers {chapter_name} ({diff.lower()} level).",
+                        human_verified=False,
+                    )
+                )
+
+        return QuestionPaperBuildOutput(
+            selected_items=selected,
+            supplemental_drafts=drafts,
+            total_marks=payload.total_marks,
+        )
+
+    def summarize_lesson(self, payload: LessonSummaryInput) -> LessonSummaryOutput:
+        """Build a clean structured lesson summary draft grounded in chapter and topic titles."""
+        outline_note = (
+            f" Notes highlight: {payload.raw_outline[:140]}."
+            if payload.raw_outline
+            else ""
+        )
+        return LessonSummaryOutput(
+            key_concepts=[
+                f"Core meaning of {payload.topic_title}",
+                f"How {payload.topic_title} connects to {payload.chapter_title}",
+                "Key terms to remember for class discussion",
+            ],
+            simple_summary=(
+                f"Today in {payload.grade_level} {payload.subject_name}, we explored "
+                f"'{payload.topic_title}' under chapter '{payload.chapter_title}'.{outline_note} "
+                "Students should be able to state the main idea in simple words and apply it "
+                "to everyday examples."
+            ),
+            real_world_example=(
+                f"Observe one everyday example around home or school that shows "
+                f"'{payload.topic_title}' in action."
+            ),
+            check_prompt=f"In one sentence, explain why '{payload.topic_title}' matters.",
+        )
+
+    def generate_study_hint(self, payload: StudyHintInput) -> StudyHintOutput:
+        """Return guided Socratic steps without handing out final answers."""
+        return StudyHintOutput(
+            socratic_hint=(
+                f"Before jumping to the final answer for '{payload.sanitized_task_title}', "
+                f"recall the main definition from {payload.chapter_title} and test one step at "
+                "a time."
+            ),
+            steps=[
+                f"Re-read what '{payload.sanitized_task_title}' is asking you to find.",
+                f"Review your teacher's shared notes for {payload.chapter_title}.",
+                "Try solving the first step yourself before checking the next part.",
+            ],
+            disclaimer=(
+                "Study hint only: ask your teacher if you are still unsure after "
+                "trying these steps."
+            ),
+        )
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    """Remove optional ```json markdown code fences wrapped around LLM JSON output."""
+    trimmed = raw_text.strip()
+    if trimmed.startswith("```"):
+        lines = trimmed.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        trimmed = "\n".join(lines).strip()
+    return trimmed
+
+
+class CustomLLMProvider(AIGatewayProvider):
+    """OpenAI-compatible client skeleton for local vLLM/Ollama or custom institutional endpoints."""
+
+    provider_name = "custom_llm"
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        model_name: str,
+        api_key: str | None = None,
+        timeout_seconds: int = 20,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        """Store validated endpoint URL, model identifier, timeout, and optional API key."""
+        self.base_url = base_url.rstrip("/")
+        self.model_name = model_name
+        self._api_key = api_key
+        self.timeout_seconds = timeout_seconds
+        self._http_client = http_client
+
+    def _invoke_structured[OutputT: BaseModel](
+        self,
+        *,
+        task_label: str,
+        payload: BaseModel,
+        output_cls: type[OutputT],
+    ) -> OutputT:
+        """Send sanitized payload to chat completions endpoint and validate strict JSON output."""
+        endpoint = f"{self.base_url}/v1/chat/completions"
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+
+        schema_json = json.dumps(output_cls.model_json_schema())
+        body = {
+            "model": self.model_name,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are an educational assistant for task '{task_label}'. "
+                        "Respond strictly with valid JSON matching this schema and no extra text: "
+                        f"{schema_json}"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": payload.model_dump_json(),
+                },
+            ],
+        }
+
+        try:
+            if self._http_client is not None:
+                response = self._http_client.post(
+                    endpoint,
+                    headers=headers,
+                    json=body,
+                    timeout=self.timeout_seconds,
+                )
+            else:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    response = client.post(endpoint, headers=headers, json=body)
+            response.raise_for_status()
+            data = response.json()
+            raw_content = data["choices"][0]["message"]["content"]
+            return output_cls.model_validate_json(_strip_json_fences(raw_content))
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+            logger.warning(
+                "Custom LLM call failed (provider=%s, model=%s, task=%s, exc_type=%s)",
+                self.provider_name,
+                self.model_name,
+                task_label,
+                type(exc).__name__,
+            )
+            raise AppError(
+                503,
+                "AI_PROVIDER_UNAVAILABLE",
+                "AI assistant is temporarily unavailable; please continue manually.",
+            ) from exc
+
+    def draft_doubt_answer(self, payload: DoubtDraftInput) -> DoubtDraftOutput:
+        """Draft teacher doubt response via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="draft_doubt_answer",
+            payload=payload,
+            output_cls=DoubtDraftOutput,
+        )
+
+    def generate_quiz_questions(
+        self,
+        payload: QuizQuestionGenerateInput,
+    ) -> QuizQuestionsGenerateOutput:
+        """Generate unverified quiz drafts via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="generate_quiz_questions",
+            payload=payload,
+            output_cls=QuizQuestionsGenerateOutput,
+        )
+
+    def build_question_paper(
+        self,
+        payload: QuestionPaperBuildInput,
+    ) -> QuestionPaperBuildOutput:
+        """Build paper draft via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="build_question_paper",
+            payload=payload,
+            output_cls=QuestionPaperBuildOutput,
+        )
+
+    def summarize_lesson(self, payload: LessonSummaryInput) -> LessonSummaryOutput:
+        """Draft lesson summary notes via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="summarize_lesson",
+            payload=payload,
+            output_cls=LessonSummaryOutput,
+        )
+
+    def generate_study_hint(self, payload: StudyHintInput) -> StudyHintOutput:
+        """Generate Socratic study hint via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="generate_study_hint",
+            payload=payload,
+            output_cls=StudyHintOutput,
+        )
+
+
+def build_ai_gateway(app_settings: Settings) -> AIGatewayProvider:
+    """Instantiate configured AI Gateway provider cleanly from validated Settings."""
+    app_settings.validate_ai_gateway_settings()
+    if app_settings.ai_provider == "custom_llm":
+        assert app_settings.custom_llm_url is not None  # noqa: S101
+        api_key = (
+            app_settings.custom_llm_api_key.get_secret_value()
+            if app_settings.custom_llm_api_key is not None
+            else None
+        )
+        return CustomLLMProvider(
+            base_url=app_settings.custom_llm_url,
+            model_name=app_settings.custom_llm_model,
+            api_key=api_key,
+            timeout_seconds=app_settings.ai_request_timeout_seconds,
+        )
+    return MockAIProvider()
+
+
+def record_ai_generation_log(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    task_type: AITaskType,
+    provider_name: str,
+    model_name: str,
+    status: str,
+    latency_ms: int,
+    pii_stripped_fields: int,
+    request_id: str | None = None,
+) -> AIGenerationLog:
+    """Persist an append-only PII-free AI Gateway execution trace."""
+    row = AIGenerationLog(
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        task_type=task_type,
+        provider_name=provider_name,
+        model_name=model_name,
+        status=status,
+        latency_ms=max(0, latency_ms),
+        pii_stripped_fields=max(0, pii_stripped_fields),
+        request_id=request_id,
+    )
+    db.add(row)
+    return row
+
+
+def execute_ai_lesson_summary(
+    db: Session,
+    gateway: AIGatewayProvider,
+    *,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_title: str,
+    topic_title: str,
+    raw_outline: str,
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> LessonSummaryOutput:
+    """Run PII sanitization, invoke summarize_lesson, and log execution status without PII."""
+    sanitized = sanitize_prompt_inputs(
+        {"raw_outline": raw_outline, "topic_title": topic_title},
+        known_identifiers=known_identifiers,
+    )
+    payload = LessonSummaryInput(
+        grade_level=grade_level,
+        subject_name=subject_name,
+        chapter_title=chapter_title,
+        topic_title=sanitized.sanitized_texts["topic_title"] or topic_title,
+        raw_outline=sanitized.sanitized_texts["raw_outline"],
+    )
+    started = time.monotonic()
+    try:
+        output = gateway.summarize_lesson(payload)
+    except AppError:
+        latency_ms = int((time.monotonic() - started) * 1000)
+        record_ai_generation_log(
+            db,
+            school_id=school_id,
+            actor_user_id=actor_user_id,
+            actor_role=actor_role,
+            task_type=AITaskType.LESSON_SUMMARY,
+            provider_name=gateway.provider_name,
+            model_name=gateway.model_name,
+            status="FALLBACK",
+            latency_ms=latency_ms,
+            pii_stripped_fields=sanitized.stripped_count,
+            request_id=request_id,
+        )
+        db.commit()
+        raise
+
+    latency_ms = int((time.monotonic() - started) * 1000)
+    record_ai_generation_log(
+        db,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        task_type=AITaskType.LESSON_SUMMARY,
+        provider_name=gateway.provider_name,
+        model_name=gateway.model_name,
+        status="SUCCESS",
+        latency_ms=latency_ms,
+        pii_stripped_fields=sanitized.stripped_count,
+        request_id=request_id,
+    )
+    return output

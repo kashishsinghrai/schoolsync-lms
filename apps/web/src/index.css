@@ -1553,6 +1553,7 @@ textarea {
 /* Stitch-aligned directory search bar */
 .vs-search-form {
   display: flex;
+  flex: 1 1 400px;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
@@ -1560,9 +1561,9 @@ textarea {
 
 .vs-search-input-wrap {
   position: relative;
-  flex: 1;
-  min-width: 250px;
-  max-width: 400px;
+  flex: 1 1 380px;
+  min-width: min(100%, 380px);
+  max-width: 520px;
 }
 
 .vs-search-icon {

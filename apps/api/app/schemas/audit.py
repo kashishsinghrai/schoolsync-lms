@@ -19,6 +19,8 @@ class SchoolAuditLogItem(BaseModel):
     action: str
     entity_type: str
     entity_id: uuid.UUID | None
+    student_name: str | None = None
+    parent_name: str | None = None
     request_id: str | None
     ip_address: str | None
     before_state: dict[str, Any] | None

@@ -224,6 +224,26 @@ export default function SchoolAuditPage() {
       ),
     },
     {
+      key: 'student_name',
+      header: 'Student',
+      render: (row) =>
+        row.student_name ? (
+          <span className="vs-cell-primary">{row.student_name}</span>
+        ) : (
+          <span className="vs-cell-sub">—</span>
+        ),
+    },
+    {
+      key: 'parent_name',
+      header: 'Parent',
+      render: (row) =>
+        row.parent_name ? (
+          <span>{row.parent_name}</span>
+        ) : (
+          <span className="vs-cell-sub">—</span>
+        ),
+    },
+    {
       key: 'entity',
       header: 'Category',
       noWrap: true,

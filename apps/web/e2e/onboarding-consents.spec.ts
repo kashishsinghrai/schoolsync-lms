@@ -13,6 +13,7 @@ interface OnboardingSeedCredentials {
   school_admin_email: string
   school_admin_password: string
   pending_student_name: string
+  pending_student_admission_number: string
   pending_parent_invite_email: string
   expired_teacher_invite_email: string
 }
@@ -119,6 +120,12 @@ test('School Admin manages students, one-time codes, invites, parent links, non-
   await expect(page.getByRole('tab', { name: /Parents \(1\)/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /Teachers \(3\)/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /Invitations \(3\)/ })).toBeVisible()
+  // Verify personally revoked seeded student displays "Withdrawn", not "Pending".
+  const seededRevokedStudentRow = page.locator('tr', { hasText: 'Aarav Attendance Guard E2E' })
+  await expect(seededRevokedStudentRow.getByText('Withdrawn', { exact: true })).toBeVisible()
+  // Verify directory search input has room for the full placeholder without clipping.
+  const searchBox = await page.getByLabel('Search directory').boundingBox()
+  expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(360)
   await assertPlainLanguageAndNoUnbuiltModules(page)
   await saveScreenshot(page, testInfo, 'people-students-tab.png')
 
@@ -143,6 +150,12 @@ test('School Admin manages students, one-time codes, invites, parent links, non-
     session: window.sessionStorage.length,
   }))
   expect(storageCounts).toEqual({ local: 0, session: 0 })
+
+  // Escape and outside backdrop click must NOT close the one-time activation code dialog.
+  await page.keyboard.press('Escape')
+  await expect(slipDialog).toBeVisible()
+  await page.locator('.vs-modal-backdrop').click({ position: { x: 8, y: 8 } })
+  await expect(slipDialog).toBeVisible()
 
   await slipDialog.getByRole('button', { name: 'Done, Close Slip' }).click()
   await expect(page.getByText(issuedCode)).toHaveCount(0)
@@ -221,6 +234,13 @@ test('School Admin manages students, one-time codes, invites, parent links, non-
   await page.getByRole('tab', { name: /Invitations/i }).click()
   await expect(page.getByText(seedData.pending_parent_invite_email)).toBeVisible()
   await expect(page.getByText(seedData.expired_teacher_invite_email)).toBeVisible()
+  const contactlessInviteRow = page.locator('tr', { hasText: seedData.pending_student_name })
+  await expect(contactlessInviteRow).toBeVisible()
+  await expect(
+    contactlessInviteRow.getByText(new RegExp(seedData.pending_student_admission_number)),
+  ).toBeVisible()
+  const inviteSearchBox = await page.getByLabel('Search directory').boundingBox()
+  expect(inviteSearchBox?.width ?? 0).toBeGreaterThanOrEqual(360)
   await saveScreenshot(page, testInfo, 'people-invites-tab.png')
 
   const pendingInviteRow = page.locator('tr', {
@@ -242,6 +262,9 @@ test('School Admin manages students, one-time codes, invites, parent links, non-
   await page.getByLabel('Event').selectOption('PARENT_CONSENT_RECORDED')
   await page.getByRole('button', { name: 'Apply Filters' }).click()
   await expect(auditTable.getByText('Consent decision recorded').first()).toBeVisible()
+  await expect(auditTable.getByText('Ananya Onboarding E2E').first()).toBeVisible()
+  await expect(auditTable.getByText('Aarav Attendance Guard E2E').first()).toBeVisible()
+  await expect(auditTable.getByText('E2E Demo Parent').first()).toBeVisible()
   await assertPlainLanguageAndNoUnbuiltModules(page)
   await saveScreenshot(page, testInfo, 'school-audit-history.png')
 

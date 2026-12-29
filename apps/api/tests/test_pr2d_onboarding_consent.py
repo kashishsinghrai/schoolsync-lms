@@ -1142,3 +1142,210 @@ def test_cross_school_and_cross_child_idor_matrix(
     assert (
         client.get(f"/api/v1/school/students/{stu_a1}/consents", headers=pa_hdr).status_code == 403
     )
+
+
+def test_concurrent_admin_offline_grant_cannot_override_parent_revocation(
+    pg_runtime_settings: Settings,
+    pg_session_factory: sessionmaker[Session],
+) -> None:
+    """Concurrent admin paper grant and parent revocation never leave effective consent granted."""
+    email_adapter = InMemoryTestEmailAdapter(app_env="test")
+    app = create_app(
+        pg_runtime_settings,
+        session_factory=pg_session_factory,
+        email_adapter=email_adapter,
+    )
+    school, admin, admin_pw = _seed_approved_school_with_admin(pg_session_factory)
+    assert admin.email is not None
+
+    parent_email = f"race_parent_{_uid_tag().lower()}@school.test"
+    parent_pw = f"RaceParent!{secrets.token_hex(6)}"
+
+    with TestClient(app) as client:
+        admin_hdr = _auth_headers(
+            client,
+            school_code=school.code,
+            role="SCHOOL_ADMIN",
+            email=admin.email,
+            password=admin_pw,
+        )
+        inv = client.post(
+            "/api/v1/school/invites",
+            json={"role": "PARENT", "full_name": "Race Parent", "email": parent_email},
+            headers=admin_hdr,
+        )
+        assert inv.status_code == 201
+        parent_id = client.post(
+            "/api/v1/auth/accept-invite",
+            json={
+                "token": _extract_token(email_adapter.sent_messages[-1]),
+                "full_name": "Race Parent",
+                "new_password": parent_pw,
+            },
+        ).json()["user_id"]
+        parent_hdr = _auth_headers(
+            client,
+            school_code=school.code,
+            role="PARENT",
+            email=parent_email,
+            password=parent_pw,
+        )
+
+        # Part 1: Repeated rounds racing clean-state parent revocation against admin paper grant.
+        # Even when the admin acquires the lock first, the subsequent personal revocation must
+        # win chronologically and block any subsequent offline override with 403.
+        for round_idx in range(4):
+            stu_res = client.post(
+                "/api/v1/school/students",
+                json={
+                    "full_name": f"Race Child {round_idx}",
+                    "admission_number": f"RC-{round_idx}-{_uid_tag()}",
+                },
+                headers=admin_hdr,
+            )
+            assert stu_res.status_code == 201
+            stu_id = stu_res.json()["student_id"]
+            assert (
+                client.post(
+                    f"/api/v1/school/students/{stu_id}/parents",
+                    json={"parent_id": parent_id, "relationship_type": "MOTHER"},
+                    headers=admin_hdr,
+                ).status_code
+                == 201
+            )
+
+            barrier = Barrier(2)
+
+            def _submit_admin_offline(
+                target_stu_id: str = stu_id,
+                sync_barrier: Barrier = barrier,
+            ) -> tuple[int, str | None]:
+                sync_barrier.wait()
+                with TestClient(app) as local_client:
+                    res = local_client.post(
+                        f"/api/v1/school/students/{target_stu_id}/consents",
+                        json={
+                            "parent_id": parent_id,
+                            "consent_type": "DATA_PROCESSING",
+                            "status": "GRANTED",
+                            "notes": "Paper form submitted concurrently",
+                        },
+                        headers=admin_hdr,
+                    )
+                    code = res.json()["error"]["code"] if res.status_code >= 400 else None
+                    return res.status_code, code
+
+            def _submit_parent_revoke(
+                target_stu_id: str = stu_id,
+                sync_barrier: Barrier = barrier,
+            ) -> int:
+                sync_barrier.wait()
+                with TestClient(app) as local_client:
+                    res = local_client.post(
+                        f"/api/v1/parent/children/{target_stu_id}/consents",
+                        json={
+                            "consent_type": "DATA_PROCESSING",
+                            "status": "REVOKED",
+                            "notes": "Personal parent withdrawal",
+                        },
+                        headers=parent_hdr,
+                    )
+                    return res.status_code
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fut_parent = pool.submit(_submit_parent_revoke)
+                fut_admin = pool.submit(_submit_admin_offline)
+                parent_status = fut_parent.result()
+                admin_status, admin_err = fut_admin.result()
+
+            assert parent_status == 201
+            assert admin_status in (201, 403)
+            if admin_status == 403:
+                assert admin_err == "PARENT_REVOCATION_OVERRIDE_FORBIDDEN"
+
+            hist = client.get(f"/api/v1/school/students/{stu_id}/consents", headers=admin_hdr)
+            assert hist.status_code == 200
+            summary = hist.json()["summary"]
+            assert summary["data_processing_granted"] is False
+            assert summary["any_parent_revoked_data_processing"] is True
+
+            # Follow-up admin paper grant after the race is unconditionally blocked.
+            follow_up = client.post(
+                f"/api/v1/school/students/{stu_id}/consents",
+                json={
+                    "parent_id": parent_id,
+                    "consent_type": "DATA_PROCESSING",
+                    "status": "GRANTED",
+                    "notes": "Retry paper grant after race",
+                },
+                headers=admin_hdr,
+            )
+            assert follow_up.status_code == 403
+            assert follow_up.json()["error"]["code"] == "PARENT_REVOCATION_OVERRIDE_FORBIDDEN"
+
+        # Part 2: Parallel admin paper grants racing a fresh revocation after an existing
+        # revocation must all fail 403 with zero accidental overrides.
+        locked_stu = client.post(
+            "/api/v1/school/students",
+            json={"full_name": "Locked Race Child", "admission_number": f"LRC-{_uid_tag()}"},
+            headers=admin_hdr,
+        ).json()["student_id"]
+        assert (
+            client.post(
+                f"/api/v1/school/students/{locked_stu}/parents",
+                json={"parent_id": parent_id, "relationship_type": "MOTHER"},
+                headers=admin_hdr,
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                f"/api/v1/parent/children/{locked_stu}/consents",
+                json={"consent_type": "ATTENDANCE_CARD", "status": "REVOKED"},
+                headers=parent_hdr,
+            ).status_code
+            == 201
+        )
+
+        race_barrier = Barrier(4)
+
+        def _blocked_admin_grant() -> tuple[int, str]:
+            race_barrier.wait()
+            with TestClient(app) as local_client:
+                res = local_client.post(
+                    f"/api/v1/school/students/{locked_stu}/consents",
+                    json={
+                        "parent_id": parent_id,
+                        "consent_type": "ATTENDANCE_CARD",
+                        "status": "GRANTED",
+                        "notes": "Should never override card withdrawal",
+                    },
+                    headers=admin_hdr,
+                )
+                return res.status_code, str(res.json()["error"]["code"])
+
+        def _parent_reassert_revoked() -> int:
+            race_barrier.wait()
+            with TestClient(app) as local_client:
+                res = local_client.post(
+                    f"/api/v1/parent/children/{locked_stu}/consents",
+                    json={"consent_type": "ATTENDANCE_CARD", "status": "REVOKED"},
+                    headers=parent_hdr,
+                )
+                return res.status_code
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            admin_futs = [pool.submit(_blocked_admin_grant) for _ in range(3)]
+            parent_fut = pool.submit(_parent_reassert_revoked)
+            admin_outcomes = [f.result() for f in admin_futs]
+            assert parent_fut.result() == 201
+
+        assert all(
+            status == 403 and code == "PARENT_REVOCATION_OVERRIDE_FORBIDDEN"
+            for status, code in admin_outcomes
+        )
+        final_card = client.get(
+            f"/api/v1/school/students/{locked_stu}/consents", headers=admin_hdr
+        ).json()["summary"]
+        assert final_card["attendance_card_granted"] is False
+        assert final_card["any_parent_revoked_attendance_card"] is True

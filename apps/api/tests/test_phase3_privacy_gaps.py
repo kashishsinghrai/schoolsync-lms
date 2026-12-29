@@ -579,6 +579,8 @@ def test_platform_audit_logs_expose_zero_attendance_or_student_data_after_phase3
             "LOCKED",
             "WITHDRAWN",
             "teacher_cutoff_floor_date",
+            "student_name",
+            "parent_name",
         ):
             assert sensitive not in serialized, f"Leaked into platform audit logs: {sensitive}"
 

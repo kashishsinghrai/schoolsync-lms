@@ -49,6 +49,8 @@ export function OneTimeCodeModal({ slip, onClose }: OneTimeCodeModalProps) {
       isOpen
       title={title}
       onClose={onClose}
+      closeOnEscape={false}
+      closeOnBackdropClick={false}
       footer={
         <>
           <Button variant="secondary" onClick={() => void handleCopy()}>

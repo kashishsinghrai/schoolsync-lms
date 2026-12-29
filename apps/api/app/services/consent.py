@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -231,13 +231,13 @@ def assert_student_consent(
         )
 
 
-def get_consent_flags_for_students(
+def get_consent_status_flags_for_students(
     db: Session,
     *,
     school_id: uuid.UUID,
     student_ids: Sequence[uuid.UUID],
-) -> dict[uuid.UUID, tuple[bool, bool]]:
-    """Batch-evaluate (DATA_PROCESSING, ATTENDANCE_CARD) consent flags for roster students."""
+) -> dict[uuid.UUID, tuple[bool, bool, bool, bool]]:
+    """Batch-evaluate (dp_granted, dp_revoked, card_granted, card_revoked) per student."""
     unique_ids = list(dict.fromkeys(student_ids))
     if not unique_ids:
         return {}
@@ -290,20 +290,38 @@ def get_consent_flags_for_students(
             type_bucket = student_buckets.setdefault(row.consent_type, {})
             type_bucket[row.parent_id] = row
 
-    result: dict[uuid.UUID, tuple[bool, bool]] = {}
+    result: dict[uuid.UUID, tuple[bool, bool, bool, bool]] = {}
     for sid in unique_ids:
         has_links = sid in active_parents_by_student
         student_buckets = grouped.get(sid, {})
-        dp_granted, _ = _evaluate_type_from_latest(
+        dp_granted, dp_revoked = _evaluate_type_from_latest(
             has_active_links=has_links,
             latest_by_parent=student_buckets.get(ConsentType.DATA_PROCESSING, {}),
         )
-        card_granted, _ = _evaluate_type_from_latest(
+        card_granted, card_revoked = _evaluate_type_from_latest(
             has_active_links=has_links,
             latest_by_parent=student_buckets.get(ConsentType.ATTENDANCE_CARD, {}),
         )
-        result[sid] = (dp_granted, card_granted)
+        result[sid] = (dp_granted, dp_revoked, card_granted, card_revoked)
     return result
+
+
+def get_consent_flags_for_students(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    student_ids: Sequence[uuid.UUID],
+) -> dict[uuid.UUID, tuple[bool, bool]]:
+    """Batch-evaluate (DATA_PROCESSING, ATTENDANCE_CARD) consent flags for roster students."""
+    status_flags = get_consent_status_flags_for_students(
+        db,
+        school_id=school_id,
+        student_ids=student_ids,
+    )
+    return {
+        sid: (dp_granted, card_granted)
+        for sid, (dp_granted, _dp_revoked, card_granted, _card_revoked) in status_flags.items()
+    }
 
 
 def _suspend_student_sessions_if_consent_missing(
@@ -630,37 +648,41 @@ def _append_consent_entry(
     request_id: str | None,
 ) -> ConsentWriteResponse:
     """Validate offline anti-override guard, append immutable consent, and enforce withdrawal."""
+    latest_entry = db.execute(
+        select(ParentConsent)
+        .where(
+            ParentConsent.school_id == school_id,
+            ParentConsent.parent_id == link.parent_id,
+            ParentConsent.student_id == student.id,
+            ParentConsent.consent_type == consent_type,
+        )
+        .order_by(ParentConsent.created_at.desc(), ParentConsent.id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
     # Offline school paper slips can record an initial grant, but must never overwrite a
     # revocation submitted personally by the parent on web or mobile.
     if (
         captured_via == ConsentCaptureChannel.ADMIN_OFFLINE_FORM
         and consent_status == ConsentStatus.GRANTED
+        and latest_entry is not None
+        and latest_entry.status == ConsentStatus.REVOKED
+        and latest_entry.captured_via in PERSONAL_CONSENT_CHANNELS
     ):
-        latest_entry = db.execute(
-            select(ParentConsent)
-            .where(
-                ParentConsent.school_id == school_id,
-                ParentConsent.parent_id == link.parent_id,
-                ParentConsent.student_id == student.id,
-                ParentConsent.consent_type == consent_type,
-            )
-            .order_by(ParentConsent.created_at.desc(), ParentConsent.id.desc())
-            .limit(1)
-        ).scalar_one_or_none()
+        raise AppError(
+            403,
+            "PARENT_REVOCATION_OVERRIDE_FORBIDDEN",
+            "An admin offline form cannot override a revocation recorded "
+            "personally by a parent; only that parent can grant again.",
+        )
 
-        if (
-            latest_entry is not None
-            and latest_entry.status == ConsentStatus.REVOKED
-            and latest_entry.captured_via in PERSONAL_CONSENT_CHANNELS
-        ):
-            raise AppError(
-                403,
-                "PARENT_REVOCATION_OVERRIDE_FORBIDDEN",
-                "An admin offline form cannot override a revocation recorded "
-                "personally by a parent; only that parent can grant again.",
-            )
-
+    # Compute created_at AFTER holding the student and parent-link row locks so concurrent
+    # writers never invert chronological order if PostgreSQL transaction_timestamp() ran earlier.
     now = datetime.now(UTC)
+    entry_created_at = now
+    if latest_entry is not None and entry_created_at <= latest_entry.created_at:
+        entry_created_at = latest_entry.created_at + timedelta(microseconds=1)
+
     entry = ParentConsent(
         school_id=school_id,
         parent_id=link.parent_id,
@@ -673,6 +695,7 @@ def _append_consent_entry(
         notes=notes,
         ip_address=client_ip[:45] if client_ip else None,
         request_id=request_id[:64] if request_id else None,
+        created_at=entry_created_at,
     )
     db.add(entry)
     db.flush()

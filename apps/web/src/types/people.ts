@@ -55,6 +55,8 @@ export interface InviteDirectoryItem {
   school_id: string
   role: InviteRole
   target_user_id: string | null
+  target_student_name: string | null
+  target_admission_number: string | null
   email: string | null
   phone: string | null
   status: InviteStatus
@@ -219,6 +221,8 @@ export interface SchoolAuditLogItem {
   action: string
   entity_type: string
   entity_id: string | null
+  student_name: string | null
+  parent_name: string | null
   request_id: string | null
   ip_address: string | null
   before_state: Record<string, unknown> | null

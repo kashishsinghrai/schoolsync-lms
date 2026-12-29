@@ -11,9 +11,20 @@ interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   className?: string
+  closeOnEscape?: boolean
+  closeOnBackdropClick?: boolean
 }
 
-export function Modal({ isOpen, title, onClose, children, footer, className = '' }: ModalProps) {
+export function Modal({
+  isOpen,
+  title,
+  onClose,
+  children,
+  footer,
+  className = '',
+  closeOnEscape = true,
+  closeOnBackdropClick = true,
+}: ModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
@@ -32,7 +43,7 @@ export function Modal({ isOpen, title, onClose, children, footer, className = ''
     dialogRef.current?.focus()
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && closeOnEscape) {
         event.preventDefault()
         onCloseRef.current()
       }
@@ -43,7 +54,7 @@ export function Modal({ isOpen, title, onClose, children, footer, className = ''
       document.removeEventListener('keydown', handleKeyDown)
       previousFocusRef.current?.focus()
     }
-  }, [isOpen])
+  }, [isOpen, closeOnEscape])
 
   if (!isOpen) {
     return null
@@ -53,7 +64,7 @@ export function Modal({ isOpen, title, onClose, children, footer, className = ''
     <div
       className="vs-modal-backdrop"
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (closeOnBackdropClick && event.target === event.currentTarget) {
           onCloseRef.current()
         }
       }}

@@ -324,12 +324,16 @@ export default function PeopleProfilesPage() {
     setReissuingFromInvite(true)
     try {
       const res = await reissueStudentActivationCode(confirmReissueInvite.target_user_id)
-      const recipientLabel = confirmReissueInvite.email || 'Student Account'
+      const recipientLabel =
+        confirmReissueInvite.target_student_name ||
+        confirmReissueInvite.email ||
+        'Student Account'
       setConfirmReissueInvite(null)
       setOneTimeSlip({
         kind: 'activation',
         studentName: recipientLabel,
-        admissionNumber: 'See student directory',
+        admissionNumber:
+          confirmReissueInvite.target_admission_number || 'See student directory',
         code: res.activation_code,
         expiresAt: res.activation_expires_at,
         revokedPreviousCount: res.revoked_previous_codes,
@@ -423,11 +427,27 @@ export default function PeopleProfilesPage() {
       noWrap: true,
       render: (row) => (
         <div className="vs-cell-stack">
-          <Badge variant={row.data_processing_granted ? 'success' : 'warning'}>
-            {row.data_processing_granted ? 'Granted' : 'Pending'}
+          <Badge
+            variant={
+              row.data_processing_revoked
+                ? 'error'
+                : row.data_processing_granted
+                  ? 'success'
+                  : 'warning'
+            }
+          >
+            {row.data_processing_revoked
+              ? 'Withdrawn'
+              : row.data_processing_granted
+                ? 'Granted'
+                : 'Pending'}
           </Badge>
           <span className="vs-cell-sub">
-            {row.attendance_card_granted ? 'Card scan ready' : 'Card scan blocked'}
+            {row.attendance_card_revoked
+              ? 'Card scan withdrawn'
+              : row.attendance_card_granted
+                ? 'Card scan ready'
+                : 'Card scan blocked'}
           </span>
         </div>
       ),
@@ -590,13 +610,28 @@ export default function PeopleProfilesPage() {
   const inviteColumns: readonly TableColumn<InviteDirectoryItem>[] = [
     {
       key: 'contact',
-      header: 'Invitee Contact',
-      render: (row) => (
-        <div className="vs-cell-stack">
-          <span className="vs-cell-primary">{row.email || 'Contact-less student'}</span>
-          <span className="vs-cell-sub">{row.phone ?? 'No phone listed'}</span>
-        </div>
-      ),
+      header: 'Invitee',
+      render: (row) =>
+        row.role === 'STUDENT' ? (
+          <div className="vs-cell-stack">
+            <span className="vs-cell-primary">
+              {row.target_student_name ?? row.email ?? 'Student Account'}
+            </span>
+            <span className="vs-cell-sub tabular-nums">
+              {row.target_admission_number
+                ? `Adm ${row.target_admission_number}`
+                : 'Admission number unavailable'}
+              {' · '}
+              {row.email ? row.email : 'Contact-less student'}
+              {row.phone ? ` · ${row.phone}` : ''}
+            </span>
+          </div>
+        ) : (
+          <div className="vs-cell-stack">
+            <span className="vs-cell-primary">{row.email || 'Pending invitation'}</span>
+            <span className="vs-cell-sub">{row.phone ?? 'No phone listed'}</span>
+          </div>
+        ),
     },
     {
       key: 'role',
@@ -676,9 +711,9 @@ export default function PeopleProfilesPage() {
 
   const searchPlaceholder =
     activeTab === 'STUDENTS'
-      ? 'Search name, adm, or card...'
+      ? 'Search name, admission, or card...'
       : activeTab === 'INVITES'
-        ? 'Search email or phone...'
+        ? 'Search student, admission, email, or phone'
         : 'Search name, email, or phone...'
 
   return (
@@ -1142,7 +1177,14 @@ export default function PeopleProfilesPage() {
         >
           <p className="vs-muted">
             Reissuing generates a fresh one-time activation code and immediately cancels earlier
-            unused codes for {confirmReissueInvite.email || 'this student'}.
+            unused codes for{' '}
+            {confirmReissueInvite.target_student_name ||
+              confirmReissueInvite.email ||
+              'this student'}
+            {confirmReissueInvite.target_admission_number
+              ? ` (Adm ${confirmReissueInvite.target_admission_number})`
+              : ''}
+            .
           </p>
         </Modal>
       ) : null}

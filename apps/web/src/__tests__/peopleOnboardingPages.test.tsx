@@ -115,7 +115,9 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
           activated_at: null,
           active_parent_count: 1,
           data_processing_granted: true,
+          data_processing_revoked: false,
           attendance_card_granted: true,
+          attendance_card_revoked: false,
           current_enrolment: null,
           created_at: '2026-04-01T00:00:00Z',
           updated_at: '2026-04-01T00:00:00Z',
@@ -170,6 +172,8 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
           school_id: SCHOOL_ID,
           role: 'TEACHER',
           target_user_id: null,
+          target_student_name: null,
+          target_admission_number: null,
           email: 'meera.invite@svm.edu',
           phone: '+919900112233',
           status: 'PENDING',
@@ -181,6 +185,25 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
           accepted_at: null,
           revoked_at: null,
           created_at: '2026-04-10T12:00:00Z',
+        },
+        {
+          id: '88888888-8888-8888-8888-888888888883',
+          school_id: SCHOOL_ID,
+          role: 'STUDENT',
+          target_user_id: STUDENT_1_ID,
+          target_student_name: 'Aarav Sharma',
+          target_admission_number: 'ADM-101',
+          email: null,
+          phone: null,
+          status: 'PENDING',
+          attempt_count: 0,
+          max_attempts: 5,
+          invited_by_id: SCHOOL_ADMIN.id,
+          invited_by_name: 'Meera Kulkarni',
+          expires_at: '2026-04-17T12:00:00Z',
+          accepted_at: null,
+          revoked_at: null,
+          created_at: '2026-04-10T12:05:00Z',
         },
       ]
 
@@ -227,7 +250,9 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
             activated_at: null,
             active_parent_count: 0,
             data_processing_granted: false,
+            data_processing_revoked: false,
             attendance_card_granted: false,
+            attendance_card_revoked: false,
             current_enrolment: null,
             created_at: '2026-04-11T08:00:00Z',
             updated_at: '2026-04-11T08:00:00Z',
@@ -304,6 +329,8 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
             school_id: SCHOOL_ID,
             role: payload.role,
             target_user_id: null,
+            target_student_name: null,
+            target_admission_number: null,
             email: payload.email,
             phone: payload.phone,
             status: 'PENDING',
@@ -338,7 +365,7 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
       expect(await screen.findByRole('tab', { name: 'Students (1)' })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: 'Parents (1)' })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: 'Teachers (1)' })).toBeInTheDocument()
-      expect(screen.getByRole('tab', { name: 'Invitations (1)' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Invitations (2)' })).toBeInTheDocument()
       assertNoInternalOrUnbuiltText()
 
       // 1. Add contact-less student -> view one-time code -> close wipes from DOM; never stored/logged.
@@ -384,6 +411,19 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
         name: 'One-Time Activation Code for Aarav Sharma',
       })
       expect(within(reissueSlip).getByTestId('one-time-code-value')).toHaveTextContent('REISSUE99')
+      // Verify backdrop click and Escape do NOT accidentally dismiss the one-time slip.
+      await user.keyboard('{Escape}')
+      expect(
+        screen.getByRole('dialog', { name: 'One-Time Activation Code for Aarav Sharma' }),
+      ).toBeInTheDocument()
+      const backdrop = document.querySelector('.vs-modal-backdrop')
+      expect(backdrop).not.toBeNull()
+      if (backdrop) {
+        await user.click(backdrop)
+      }
+      expect(
+        screen.getByRole('dialog', { name: 'One-Time Activation Code for Aarav Sharma' }),
+      ).toBeInTheDocument()
       await user.click(within(reissueSlip).getByRole('button', { name: 'Done, Close Slip' }))
       expect(screen.queryByText('REISSUE99')).not.toBeInTheDocument()
       expect(setStorageSpy).not.toHaveBeenCalled()
@@ -412,9 +452,11 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
       await user.click(within(editTeacherDialog).getByRole('button', { name: 'Save Changes' }))
       expect(await screen.findByText('Ananya Kulkarni')).toBeInTheDocument()
 
-      // 5. Switch to Invitations tab and resend pending invite.
+      // 5. Switch to Invitations tab -> contact-less student shows name/admission, resend works.
       await user.click(screen.getByRole('tab', { name: /Invitations/i }))
       expect(await screen.findByText('meera.invite@svm.edu')).toBeInTheDocument()
+      expect(screen.getByText('Aarav Sharma')).toBeInTheDocument()
+      expect(screen.getByText(/Adm ADM-101 · Contact-less student/)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Resend' }))
       const resendDialog = screen.getByRole('dialog', {
         name: 'Resend Onboarding Invitation',
@@ -450,7 +492,9 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
           activated_at: '2026-04-02T00:00:00Z',
           active_parent_count: 1,
           data_processing_granted: false,
+          data_processing_revoked: true,
           attendance_card_granted: false,
+          attendance_card_revoked: false,
           current_enrolment: null,
           created_at: '2026-04-01T00:00:00Z',
           updated_at: '2026-04-01T00:00:00Z',
@@ -672,6 +716,7 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
       })
 
       renderRoute('/people')
+      expect(await screen.findByText('Withdrawn')).toBeInTheDocument()
       await user.click(await screen.findByRole('button', { name: 'Parents & Consent' }))
       const modal = await screen.findByRole('dialog', { name: 'Parents & Consent: Aarav Sharma' })
 
@@ -745,6 +790,8 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
         action: 'PARENT_CONSENT_RECORDED',
         entity_type: 'parent_consent',
         entity_id: STUDENT_1_ID,
+        student_name: 'Aarav Sharma',
+        parent_name: 'Rajesh Sharma',
         request_id: 'req-audit-1',
         ip_address: '127.0.0.1',
         before_state: null,
@@ -765,6 +812,8 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
         action: 'STUDENT_PROVISIONED',
         entity_type: 'user',
         entity_id: STUDENT_2_ID,
+        student_name: 'Diya Patel',
+        parent_name: null,
         request_id: 'req-audit-2',
         ip_address: '127.0.0.1',
         before_state: null,
@@ -808,6 +857,9 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
 
     renderRoute('/audit-logs')
     expect(await screen.findByText('Consent: Data processing')).toBeInTheDocument()
+    expect(screen.getByText('Aarav Sharma')).toBeInTheDocument()
+    expect(screen.getByText('Rajesh Sharma')).toBeInTheDocument()
+    expect(screen.getByText('Diya Patel')).toBeInTheDocument()
     expect(screen.getAllByText('Consent decision recorded').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('Submitted via: Signed paper form')).toBeInTheDocument()
     expect(screen.getByText('Admission no.: ADM-102')).toBeInTheDocument()

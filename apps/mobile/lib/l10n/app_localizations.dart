@@ -1255,6 +1255,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unavailable'**
   String get unavailableValue;
+
+  /// No description provided for @syllabusPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Syllabus Plan'**
+  String get syllabusPlanTitle;
+
+  /// No description provided for @syllabusPlanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track chapters, mark lessons taught, and inspect calendar shifts'**
+  String get syllabusPlanSubtitle;
+
+  /// No description provided for @subjectSyllabusShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject Syllabus'**
+  String get subjectSyllabusShortcut;
+
+  /// No description provided for @markTaughtTodayButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Taught Today'**
+  String get markTaughtTodayButton;
+
+  /// No description provided for @lessonTaughtStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Taught'**
+  String get lessonTaughtStatus;
+
+  /// No description provided for @lessonPlannedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get lessonPlannedStatus;
+
+  /// No description provided for @lessonShiftedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifted'**
+  String get lessonShiftedStatus;
+
+  /// No description provided for @lessonInProgressStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get lessonInProgressStatus;
+
+  /// No description provided for @shiftPendingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'+{days} days pending approval'**
+  String shiftPendingBadge(int days);
+
+  /// No description provided for @shiftApprovedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifted +{days} days'**
+  String shiftApprovedBadge(int days);
+
+  /// No description provided for @noSyllabusYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No syllabus chapters added for this section yet.'**
+  String get noSyllabusYet;
+
+  /// No description provided for @openLessonPageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson Page'**
+  String get openLessonPageButton;
+
+  /// No description provided for @allSubjectsOption.
+  ///
+  /// In en, this message translates to:
+  /// **'All Subjects'**
+  String get allSubjectsOption;
+
+  /// No description provided for @lessonPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson Page'**
+  String get lessonPageTitle;
+
+  /// No description provided for @lessonNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson Summary Notes'**
+  String get lessonNotesTitle;
+
+  /// No description provided for @lessonNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write simple notes that help students revise this lesson...'**
+  String get lessonNotesHint;
+
+  /// No description provided for @shareNotesWithStudentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share summary notes with students and parents'**
+  String get shareNotesWithStudentsLabel;
+
+  /// No description provided for @saveNotesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Notes'**
+  String get saveNotesButton;
+
+  /// No description provided for @notesSavedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson notes saved.'**
+  String get notesSavedSuccess;
+
+  /// No description provided for @topicMarkedTaughtSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson marked taught today.'**
+  String get topicMarkedTaughtSuccess;
+
+  /// No description provided for @draftAiSummaryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft Summary with Assistant'**
+  String get draftAiSummaryButton;
+
+  /// No description provided for @draftingSummaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting summary...'**
+  String get draftingSummaryLabel;
+
+  /// No description provided for @aiSummaryDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested Lesson Summary Draft'**
+  String get aiSummaryDraftTitle;
+
+  /// No description provided for @aiSummaryDraftDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and edit before sharing with students.'**
+  String get aiSummaryDraftDisclaimer;
+
+  /// No description provided for @applySummaryToNotesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Draft in Notes'**
+  String get applySummaryToNotesButton;
+
+  /// No description provided for @learningResourcesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated Learning Resources'**
+  String get learningResourcesSectionTitle;
+
+  /// No description provided for @approveResourceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveResourceButton;
+
+  /// No description provided for @skipResourceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skipResourceButton;
+
+  /// No description provided for @resourceApprovedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get resourceApprovedStatus;
+
+  /// No description provided for @resourceSuggestedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get resourceSuggestedStatus;
+
+  /// No description provided for @resourceSkippedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get resourceSkippedStatus;
+
+  /// No description provided for @noResourcesForChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'No resources attached to this chapter yet.'**
+  String get noResourcesForChapter;
+
+  /// No description provided for @studentPulseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student Comprehension Pulse'**
+  String get studentPulseTitle;
+
+  /// No description provided for @learningResourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning Resources'**
+  String get learningResourcesTitle;
+
+  /// No description provided for @learningResourcesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher-approved videos, notes, and guides'**
+  String get learningResourcesSubtitle;
+
+  /// No description provided for @teacherApprovedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher Approved'**
+  String get teacherApprovedBadge;
+
+  /// No description provided for @noApprovedResourcesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No approved resources shared for your section yet.'**
+  String get noApprovedResourcesYet;
+
+  /// No description provided for @sharedLessonSummariesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared Lesson Summaries'**
+  String get sharedLessonSummariesTitle;
+
+  /// No description provided for @lessonCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson Check'**
+  String get lessonCheckTitle;
+
+  /// No description provided for @lessonCheckPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'How clear was this topic for you?'**
+  String get lessonCheckPrompt;
+
+  /// No description provided for @understandingUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I understood clearly'**
+  String get understandingUnderstood;
+
+  /// No description provided for @understandingPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly, need 1 example'**
+  String get understandingPartly;
+
+  /// No description provided for @understandingNeedsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help with this topic'**
+  String get understandingNeedsHelp;
+
+  /// No description provided for @trickyNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note for your teacher'**
+  String get trickyNoteLabel;
+
+  /// No description provided for @trickyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share one part that felt tricky...'**
+  String get trickyNoteHint;
+
+  /// No description provided for @submitLessonCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Lesson Check'**
+  String get submitLessonCheckButton;
+
+  /// No description provided for @lessonCheckSavedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your response was saved for your teacher.'**
+  String get lessonCheckSavedSuccess;
+
+  /// No description provided for @checkUnderstandingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Understanding'**
+  String get checkUnderstandingButton;
+
+  /// No description provided for @openLearningResourcesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Learning Resources'**
+  String get openLearningResourcesButton;
+
+  /// No description provided for @parentalConsentGateResourcesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing learning resources.'**
+  String get parentalConsentGateResourcesBody;
 }
 
 class _AppLocalizationsDelegate

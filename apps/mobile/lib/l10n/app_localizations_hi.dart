@@ -656,4 +656,169 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get unavailableValue => 'उपलब्ध नहीं';
+
+  @override
+  String get syllabusPlanTitle => 'पाठ्यक्रम योजना';
+
+  @override
+  String get syllabusPlanSubtitle =>
+      'अध्याय प्रगति देखें, पढ़ाए गए पाठ दर्ज करें और कैलेंडर बदलाव जांचें';
+
+  @override
+  String get subjectSyllabusShortcut => 'विषय पाठ्यक्रम';
+
+  @override
+  String get markTaughtTodayButton => 'आज पढ़ाया गया दर्ज करें';
+
+  @override
+  String get lessonTaughtStatus => 'पढ़ाया गया';
+
+  @override
+  String get lessonPlannedStatus => 'योजनाबद्ध';
+
+  @override
+  String get lessonShiftedStatus => 'तिथि बदली';
+
+  @override
+  String get lessonInProgressStatus => 'प्रगति में';
+
+  @override
+  String shiftPendingBadge(int days) {
+    return '+$days दिन अनुमोदन लंबित';
+  }
+
+  @override
+  String shiftApprovedBadge(int days) {
+    return '+$days दिन आगे बढ़ाया गया';
+  }
+
+  @override
+  String get noSyllabusYet =>
+      'इस अनुभाग के लिए अभी कोई पाठ्यक्रम अध्याय नहीं जोड़ा गया है।';
+
+  @override
+  String get openLessonPageButton => 'पाठ पृष्ठ';
+
+  @override
+  String get allSubjectsOption => 'सभी विषय';
+
+  @override
+  String get lessonPageTitle => 'पाठ पृष्ठ';
+
+  @override
+  String get lessonNotesTitle => 'पाठ सारांश नोट्स';
+
+  @override
+  String get lessonNotesHint =>
+      'सरल नोट्स लिखें जो विद्यार्थियों को पाठ दोहराने में मदद करें...';
+
+  @override
+  String get shareNotesWithStudentsLabel =>
+      'विद्यार्थियों और अभिभावकों के साथ सारांश साझा करें';
+
+  @override
+  String get saveNotesButton => 'नोट्स सहेजें';
+
+  @override
+  String get notesSavedSuccess => 'पाठ नोट्स सहेजे गए।';
+
+  @override
+  String get topicMarkedTaughtSuccess =>
+      'पाठ आज पढ़ाया गया के रूप में दर्ज हुआ।';
+
+  @override
+  String get draftAiSummaryButton => 'सहायक से सारांश ड्राफ्ट बनाएं';
+
+  @override
+  String get draftingSummaryLabel => 'सारांश बन रहा है...';
+
+  @override
+  String get aiSummaryDraftTitle => 'सुझाया गया पाठ सारांश ड्राफ्ट';
+
+  @override
+  String get aiSummaryDraftDisclaimer =>
+      'विद्यार्थियों के साथ साझा करने से पहले जांचें और संपादित करें।';
+
+  @override
+  String get applySummaryToNotesButton => 'ड्राफ्ट नोट्स में उपयोग करें';
+
+  @override
+  String get learningResourcesSectionTitle => 'चुनिंदा अध्ययन संसाधन';
+
+  @override
+  String get approveResourceButton => 'स्वीकृत करें';
+
+  @override
+  String get skipResourceButton => 'छोड़ें';
+
+  @override
+  String get resourceApprovedStatus => 'स्वीकृत';
+
+  @override
+  String get resourceSuggestedStatus => 'सुझाया गया';
+
+  @override
+  String get resourceSkippedStatus => 'छोड़ा गया';
+
+  @override
+  String get noResourcesForChapter =>
+      'इस अध्याय में अभी कोई संसाधन नहीं जुड़ा है।';
+
+  @override
+  String get studentPulseTitle => 'विद्यार्थी समझ स्थिति';
+
+  @override
+  String get learningResourcesTitle => 'अध्ययन संसाधन';
+
+  @override
+  String get learningResourcesSubtitle =>
+      'शिक्षक-स्वीकृत वीडियो, नोट्स और मार्गदर्शिकाएं';
+
+  @override
+  String get teacherApprovedBadge => 'शिक्षक स्वीकृत';
+
+  @override
+  String get noApprovedResourcesYet =>
+      'आपके अनुभाग के लिए अभी कोई स्वीकृत संसाधन साझा नहीं हुआ है।';
+
+  @override
+  String get sharedLessonSummariesTitle => 'साझा पाठ सारांश';
+
+  @override
+  String get lessonCheckTitle => 'पाठ जांच';
+
+  @override
+  String get lessonCheckPrompt => 'यह विषय आपको कितना स्पष्ट समझ आया?';
+
+  @override
+  String get understandingUnderstood => 'हाँ, मुझे स्पष्ट समझ आ गया';
+
+  @override
+  String get understandingPartly => 'आंशिक रूप से, एक उदाहरण चाहिए';
+
+  @override
+  String get understandingNeedsHelp => 'इस विषय में मदद चाहिए';
+
+  @override
+  String get trickyNoteLabel => 'शिक्षक के लिए वैकल्पिक नोट';
+
+  @override
+  String get trickyNoteHint => 'कोई कठिन भाग बताएं...';
+
+  @override
+  String get submitLessonCheckButton => 'पाठ जांच सहेजें';
+
+  @override
+  String get lessonCheckSavedSuccess =>
+      'आपकी प्रतिक्रिया शिक्षक के लिए सहेजी गई।';
+
+  @override
+  String get checkUnderstandingButton => 'समझ जांचें';
+
+  @override
+  String get openLearningResourcesButton => 'अध्ययन संसाधन खोलें';
+
+  @override
+  String get parentalConsentGateResourcesBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण अध्ययन संसाधन नहीं खोले जा सकते। पहले सहमति चालू करवाएं।';
 }

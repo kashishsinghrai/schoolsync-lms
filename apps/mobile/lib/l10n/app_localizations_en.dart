@@ -655,4 +655,168 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unavailableValue => 'Unavailable';
+
+  @override
+  String get syllabusPlanTitle => 'Syllabus Plan';
+
+  @override
+  String get syllabusPlanSubtitle =>
+      'Track chapters, mark lessons taught, and inspect calendar shifts';
+
+  @override
+  String get subjectSyllabusShortcut => 'Subject Syllabus';
+
+  @override
+  String get markTaughtTodayButton => 'Mark Taught Today';
+
+  @override
+  String get lessonTaughtStatus => 'Taught';
+
+  @override
+  String get lessonPlannedStatus => 'Planned';
+
+  @override
+  String get lessonShiftedStatus => 'Shifted';
+
+  @override
+  String get lessonInProgressStatus => 'In Progress';
+
+  @override
+  String shiftPendingBadge(int days) {
+    return '+$days days pending approval';
+  }
+
+  @override
+  String shiftApprovedBadge(int days) {
+    return 'Shifted +$days days';
+  }
+
+  @override
+  String get noSyllabusYet =>
+      'No syllabus chapters added for this section yet.';
+
+  @override
+  String get openLessonPageButton => 'Lesson Page';
+
+  @override
+  String get allSubjectsOption => 'All Subjects';
+
+  @override
+  String get lessonPageTitle => 'Lesson Page';
+
+  @override
+  String get lessonNotesTitle => 'Lesson Summary Notes';
+
+  @override
+  String get lessonNotesHint =>
+      'Write simple notes that help students revise this lesson...';
+
+  @override
+  String get shareNotesWithStudentsLabel =>
+      'Share summary notes with students and parents';
+
+  @override
+  String get saveNotesButton => 'Save Notes';
+
+  @override
+  String get notesSavedSuccess => 'Lesson notes saved.';
+
+  @override
+  String get topicMarkedTaughtSuccess => 'Lesson marked taught today.';
+
+  @override
+  String get draftAiSummaryButton => 'Draft Summary with Assistant';
+
+  @override
+  String get draftingSummaryLabel => 'Drafting summary...';
+
+  @override
+  String get aiSummaryDraftTitle => 'Suggested Lesson Summary Draft';
+
+  @override
+  String get aiSummaryDraftDisclaimer =>
+      'Review and edit before sharing with students.';
+
+  @override
+  String get applySummaryToNotesButton => 'Use Draft in Notes';
+
+  @override
+  String get learningResourcesSectionTitle => 'Curated Learning Resources';
+
+  @override
+  String get approveResourceButton => 'Approve';
+
+  @override
+  String get skipResourceButton => 'Skip';
+
+  @override
+  String get resourceApprovedStatus => 'Approved';
+
+  @override
+  String get resourceSuggestedStatus => 'Suggested';
+
+  @override
+  String get resourceSkippedStatus => 'Skipped';
+
+  @override
+  String get noResourcesForChapter =>
+      'No resources attached to this chapter yet.';
+
+  @override
+  String get studentPulseTitle => 'Student Comprehension Pulse';
+
+  @override
+  String get learningResourcesTitle => 'Learning Resources';
+
+  @override
+  String get learningResourcesSubtitle =>
+      'Teacher-approved videos, notes, and guides';
+
+  @override
+  String get teacherApprovedBadge => 'Teacher Approved';
+
+  @override
+  String get noApprovedResourcesYet =>
+      'No approved resources shared for your section yet.';
+
+  @override
+  String get sharedLessonSummariesTitle => 'Shared Lesson Summaries';
+
+  @override
+  String get lessonCheckTitle => 'Lesson Check';
+
+  @override
+  String get lessonCheckPrompt => 'How clear was this topic for you?';
+
+  @override
+  String get understandingUnderstood => 'Yes, I understood clearly';
+
+  @override
+  String get understandingPartly => 'Partly, need 1 example';
+
+  @override
+  String get understandingNeedsHelp => 'Need help with this topic';
+
+  @override
+  String get trickyNoteLabel => 'Optional note for your teacher';
+
+  @override
+  String get trickyNoteHint => 'Share one part that felt tricky...';
+
+  @override
+  String get submitLessonCheckButton => 'Save Lesson Check';
+
+  @override
+  String get lessonCheckSavedSuccess =>
+      'Your response was saved for your teacher.';
+
+  @override
+  String get checkUnderstandingButton => 'Check Understanding';
+
+  @override
+  String get openLearningResourcesButton => 'Open Learning Resources';
+
+  @override
+  String get parentalConsentGateResourcesBody =>
+      'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing learning resources.';
 }

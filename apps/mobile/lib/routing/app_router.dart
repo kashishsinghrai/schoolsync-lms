@@ -19,9 +19,13 @@ import '../features/parent/presentation/parent_attendance_screen.dart';
 import '../features/parent/presentation/parent_consents_screen.dart';
 import '../features/parent/presentation/parent_home_screen.dart';
 import '../features/student/presentation/student_attendance_screen.dart';
+import '../features/student/presentation/student_lesson_check_screen.dart';
+import '../features/student/presentation/student_resources_screen.dart';
 import '../features/student/presentation/student_today_screen.dart';
 import '../features/teacher/presentation/mark_attendance_screen.dart';
 import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
+import '../features/teacher/presentation/teacher_lesson_screen.dart';
+import '../features/teacher/presentation/teacher_syllabus_plan_screen.dart';
 import '../features/teacher/presentation/teacher_today_screen.dart';
 import '../l10n/app_localizations.dart';
 
@@ -201,6 +205,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/teacher/sections/:sectionId/attendance',
         builder: (context, state) => MarkAttendanceScreen(
           sectionId: state.pathParameters['sectionId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher/sections/:sectionId/syllabus',
+        builder: (context, state) => TeacherSyllabusPlanScreen(
+          sectionId: state.pathParameters['sectionId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher/lessons/:topicId',
+        builder: (context, state) => TeacherLessonScreen(
+          topicId: state.pathParameters['topicId']!,
+          sectionId: state.uri.queryParameters['sectionId'] ?? '',
+          chapterId: state.uri.queryParameters['chapterId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/student/resources',
+        builder: (context, state) => const StudentResourcesScreen(),
+      ),
+      GoRoute(
+        path: '/student/lesson-check/:topicId',
+        builder: (context, state) => StudentLessonCheckScreen(
+          topicId: state.pathParameters['topicId']!,
+          topicTitle: state.uri.queryParameters['title'],
         ),
       ),
     ],

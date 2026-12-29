@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/teacher_today_controller.dart';
@@ -192,6 +193,12 @@ class _TeacherSectionCard extends StatelessWidget {
             onPressed: () => context.push('/teacher/sections/${section.sectionId}/attendance'),
             icon: const Icon(Icons.qr_code_scanner, size: 20),
             label: Text('Mark ${section.displayName} Attendance'),
+          ),
+          const SizedBox(height: VidyaSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/sections/${section.sectionId}/syllabus'),
+            icon: const Icon(Icons.menu_book_outlined, size: 20),
+            label: Text(AppLocalizations.of(context).syllabusPlanTitle),
           ),
         ],
       ),

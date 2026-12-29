@@ -1,0 +1,256 @@
+// Role-gated GoRouter setup enforcing unauthenticated/role route boundaries and clean mobile shells.
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/theme/vidya_tokens.dart';
+import '../features/account/presentation/account_screen.dart';
+import '../features/auth/application/auth_controller.dart';
+import '../features/auth/domain/auth_models.dart';
+import '../features/auth/presentation/accept_invite_screen.dart';
+import '../features/auth/presentation/activate_student_screen.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
+import '../features/auth/presentation/gate_screens.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/redeem_assisted_reset_screen.dart';
+import '../features/auth/presentation/reset_password_screen.dart';
+import '../features/home/presentation/role_home_screen.dart';
+import '../l10n/app_localizations.dart';
+
+const Set<String> _publicAuthRoutes = {
+  '/login',
+  '/accept-invite',
+  '/activate-student',
+  '/forgot-password',
+  '/reset-password',
+  '/redeem-assisted-reset',
+};
+
+/// Returns the home destination route belonging strictly to [role].
+String homeRouteForRole(UserRole role) => switch (role) {
+      UserRole.teacher => '/teacher/today',
+      UserRole.parent => '/parent/home',
+      UserRole.student => '/student/today',
+      _ => '/web-portal-required',
+    };
+
+/// Evaluates pure route redirect logic cleanly for both GoRouter and unit tests.
+String? evaluateRouteRedirect({
+  required AuthState authState,
+  required String locationPath,
+}) {
+  switch (authState.status) {
+    case AuthStatus.initializing:
+      return locationPath == '/splash' ? null : '/splash';
+    case AuthStatus.wrongPortal:
+      return locationPath == '/web-portal-required' ? null : '/web-portal-required';
+    case AuthStatus.consentBlocked:
+      return locationPath == '/consent-locked' ? null : '/consent-locked';
+    case AuthStatus.unauthenticated:
+      if (_publicAuthRoutes.contains(locationPath)) {
+        return null;
+      }
+      return '/login';
+    case AuthStatus.authenticated:
+      final user = authState.user;
+      if (user == null || !user.role.isMobileSupported) {
+        return '/web-portal-required';
+      }
+      final fallback = homeRouteForRole(user.role);
+      if (locationPath == '/splash' ||
+          locationPath == '/web-portal-required' ||
+          locationPath == '/consent-locked' ||
+          _publicAuthRoutes.contains(locationPath)) {
+        return fallback;
+      }
+      if (locationPath.startsWith('/teacher') && user.role != UserRole.teacher) {
+        return fallback;
+      }
+      if (locationPath.startsWith('/parent') && user.role != UserRole.parent) {
+        return fallback;
+      }
+      if (locationPath.startsWith('/student') && user.role != UserRole.student) {
+        return fallback;
+      }
+      return null;
+  }
+}
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  _RouterRefreshNotifier(Ref ref) {
+    _sub = ref.listen<AuthState>(
+      authControllerProvider,
+      (prev, next) => notifyListeners(),
+    );
+  }
+
+  late final ProviderSubscription<AuthState> _sub;
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final authState = ref.read(authControllerProvider);
+      return evaluateRouteRedirect(
+        authState: authState,
+        locationPath: state.uri.path,
+      );
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/web-portal-required',
+        builder: (context, state) => const WrongPortalScreen(),
+      ),
+      GoRoute(
+        path: '/consent-locked',
+        builder: (context, state) => const ConsentBlockedScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/accept-invite',
+        builder: (context, state) => AcceptInviteScreen(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/activate-student',
+        builder: (context, state) => const ActivateStudentScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) => ResetPasswordScreen(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/redeem-assisted-reset',
+        builder: (context, state) => const RedeemAssistedResetScreen(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => _RolePortalShell(
+          currentPath: state.uri.path,
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: '/teacher/today',
+            builder: (context, state) => const RoleHomeScreen(),
+          ),
+          GoRoute(
+            path: '/parent/home',
+            builder: (context, state) => const RoleHomeScreen(),
+          ),
+          GoRoute(
+            path: '/student/today',
+            builder: (context, state) => const RoleHomeScreen(),
+          ),
+          GoRoute(
+            path: '/account',
+            builder: (context, state) => const AccountScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+class _RolePortalShell extends ConsumerWidget {
+  const _RolePortalShell({
+    required this.currentPath,
+    required this.child,
+  });
+
+  final String currentPath;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final authState = ref.watch(authControllerProvider);
+    final user = authState.user;
+    if (user == null || !user.role.isMobileSupported) {
+      return const SizedBox.shrink();
+    }
+
+    final homeRoute = homeRouteForRole(user.role);
+    final homeLabel = user.role == UserRole.parent ? l10n.homeTabLabel : l10n.todayTabLabel;
+    final homeIcon = user.role == UserRole.parent ? Icons.home_outlined : Icons.today_outlined;
+    final selectedIndex = currentPath == '/account' ? 1 : 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: VidyaSpacing.md,
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: VidyaColors.primarySoft,
+                borderRadius: BorderRadius.circular(VidyaRadii.sm),
+              ),
+              child: const Icon(
+                Icons.verified_user_outlined,
+                color: VidyaColors.primary,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: VidyaSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.appTitle,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: SafeArea(child: child),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: VidyaColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: (index) {
+            if (index == 0) {
+              context.go(homeRoute);
+            } else {
+              context.go('/account');
+            }
+          },
+          destinations: [
+            NavigationDestination(icon: Icon(homeIcon), label: homeLabel),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              label: l10n.accountTabLabel,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -396,8 +396,8 @@ def seed_e2e_auth_records(
     )
     db.flush()
 
-    # Real onboarding rules require every activated student to have an active parent link
-    # and granted DATA_PROCESSING consent prior to activation.
+    # Flush ParentStudent links before inserting ParentConsent rows so PostgreSQL
+    # foreign key fk_parent_consents_link sees committed link rows first.
     for linked_stu in (student_user_1, student_user_2, student_user_att):
         db.add(
             ParentStudent(
@@ -409,6 +409,9 @@ def seed_e2e_auth_records(
                 verified_by_id=school_admin.id,
             )
         )
+    db.flush()
+
+    for linked_stu in (student_user_1, student_user_2, student_user_att):
         db.add(
             ParentConsent(
                 school_id=school.id,

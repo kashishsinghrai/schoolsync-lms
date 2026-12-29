@@ -234,10 +234,15 @@ test('School Admin manages students, one-time codes, invites, parent links, non-
   await page.getByRole('tab', { name: /Invitations/i }).click()
   await expect(page.getByText(seedData.pending_parent_invite_email)).toBeVisible()
   await expect(page.getByText(seedData.expired_teacher_invite_email)).toBeVisible()
-  const contactlessInviteRow = page.locator('tr', { hasText: seedData.pending_student_name })
+  const contactlessInviteRow = page
+    .locator('tr', { hasText: seedData.pending_student_name })
+    .first()
   await expect(contactlessInviteRow).toBeVisible()
   await expect(
     contactlessInviteRow.getByText(new RegExp(seedData.pending_student_admission_number)),
+  ).toBeVisible()
+  await expect(
+    contactlessInviteRow.getByRole('button', { name: 'Reissue Code' }),
   ).toBeVisible()
   const inviteSearchBox = await page.getByLabel('Search directory').boundingBox()
   expect(inviteSearchBox?.width ?? 0).toBeGreaterThanOrEqual(360)

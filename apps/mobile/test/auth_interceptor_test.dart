@@ -339,6 +339,56 @@ void main() {
     expect(await tokenStore.readRefreshToken(), isNull);
   });
 
+  test('preserves Teacher session when /card-scan rejects target student with 403 CONSENT_REQUIRED',
+      () async {
+    final storage = InMemorySecureStorage();
+    final tokenStore = TokenStore(storage);
+    await tokenStore.saveSession(
+      accessToken: 'teacher_access',
+      expiresInSeconds: 900,
+      refreshToken: 'teacher_refresh_token',
+    );
+
+    var invalidated = false;
+    final adapter = _MockHttpClientAdapter((options, _) async {
+      return _jsonResponse(403, {
+        'success': false,
+        'error': {
+          'code': 'CONSENT_REQUIRED',
+          'message': 'Card scan requires parental DATA_PROCESSING and ATTENDANCE_CARD consents.',
+          'details': null,
+        },
+      });
+    });
+
+    final bundle = ApiClientBundle.create(
+      config: testConfig,
+      tokenStore: tokenStore,
+      httpClientAdapter: adapter,
+    );
+    bundle.coordinator.setLifecycleHooks(
+      onSessionInvalidated: (_, _, _) => invalidated = true,
+    );
+
+    await expectLater(
+      bundle.dio.post<Map<String, dynamic>>(
+        '/api/v1/teacher/sections/sec-1/attendance/card-scan',
+        data: const {'student_card_code': 'SUN_CARD_1'},
+        options: Options(
+          extra: const {
+            'requiresAuth': true,
+            'targetStudentScoped403': true,
+          },
+        ),
+      ),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(invalidated, isFalse);
+    expect(tokenStore.accessToken, 'teacher_access');
+    expect(await tokenStore.readRefreshToken(), 'teacher_refresh_token');
+  });
+
   test('preserves refresh token across transient network outages', () async {
     final storage = InMemorySecureStorage();
     final tokenStore = TokenStore(storage);

@@ -1,0 +1,295 @@
+{
+  "@@locale": "hi",
+  "appTitle": "विद्यासेतु",
+  "brandTagline": "विश्वसनीय विद्यालय पोर्टल",
+  "loginTitle": "विद्यासेतु में साइन इन करें",
+  "loginSubtitle": "अपनी भूमिका चुनें और विद्यालय का विवरण दर्ज करें।",
+  "roleLabel": "भूमिका",
+  "roleTeacher": "शिक्षक",
+  "roleParent": "अभिभावक",
+  "roleStudent": "विद्यार्थी",
+  "adminWebRedirectNote": "विद्यालय या प्लेटफ़ॉर्म प्रशासक हैं? कृपया वेब पोर्टल पर साइन इन करें।",
+  "schoolCodeLabel": "विद्यालय कोड",
+  "schoolCodeHint": "उदा. SUNRISE",
+  "identifierTypeEmail": "ईमेल",
+  "identifierTypePhone": "फ़ोन",
+  "emailAddressLabel": "ईमेल पता",
+  "phoneNumberLabel": "फ़ोन नंबर",
+  "phoneNumberHint": "उदा. +919876543210",
+  "admissionNumberLabel": "प्रवेश संख्या",
+  "studentCardCodeLabel": "विद्यार्थी कार्ड कोड",
+  "studentCardPasswordHint": "कार्ड कोड आपकी पहचान दिखाता है और साइन इन के लिए हमेशा पासवर्ड आवश्यक है।",
+  "passwordLabel": "पासवर्ड",
+  "confirmPasswordLabel": "पासवर्ड की पुष्टि करें",
+  "signInButton": "साइन इन करें",
+  "signingInButton": "साइन इन हो रहा है...",
+  "sessionNoticeTitle": "सत्र सूचना",
+  "signInFailedTitle": "साइन इन विफल रहा",
+  "signInConnectionError": "साइन-इन सेवा से संपर्क नहीं हो सका। इंटरनेट जांचें और फिर प्रयास करें।",
+  "activateStudentLink": "विद्यार्थी खाता सक्रिय करें",
+  "acceptInviteLink": "क्या आपके पास निमंत्रण टोकन है?",
+  "forgotPasswordLink": "पासवर्ड भूल गए?",
+  "redeemAssistedResetLink": "अभिभावक या विद्यालय रीसेट कोड है?",
+  "acceptInviteTitle": "निमंत्रण स्वीकार करें",
+  "acceptInviteSubtitle": "अपना खाता सक्रिय करने के लिए ईमेल पर प्राप्त टोकन दर्ज करें।",
+  "inviteTokenLabel": "निमंत्रण टोकन",
+  "fullNameLabel": "पूरा नाम",
+  "fullNameTeacherParentHelper": "शिक्षक और अभिभावक खातों के लिए आवश्यक।",
+  "acceptInviteButton": "निमंत्रण स्वीकार करें",
+  "inviteSuccessTitle": "खाता सक्रिय हो गया",
+  "inviteSuccessBody": "आपका खाता सक्रिय है। अब आप अपने पासवर्ड से साइन इन कर सकते हैं।",
+  "activateStudentTitle": "विद्यार्थी खाता सक्रिय करें",
+  "activateStudentSubtitle": "अपना विद्यालय या कार्ड कोड और विद्यालय से मिला 8-अक्षर सक्रियण कोड दर्ज करें।",
+  "activationCodeLabel": "सक्रियण कोड",
+  "activateStudentButton": "खाता सक्रिय करें",
+  "activationSuccessTitle": "विद्यार्थी खाता सक्रिय है",
+  "activationSuccessBody": "अब आप अपनी प्रवेश संख्या या कार्ड कोड और पासवर्ड से साइन इन कर सकते हैं।",
+  "forgotPasswordTitle": "पासवर्ड भूल गए",
+  "forgotPasswordSubtitle": "अपने सत्यापित विद्यालय ईमेल पर पासवर्ड रीसेट लिंक भेजने का अनुरोध करें।",
+  "sendResetLinkButton": "रीसेट निर्देश भेजें",
+  "alreadyHaveResetTokenLink": "क्या ईमेल रीसेट टोकन पहले से है?",
+  "studentNoEmailResetHint": "जिन विद्यार्थियों का ईमेल सत्यापित नहीं है वे अभिभावक या विद्यालय कार्यालय से छोटा रीसेट कोड ले सकते हैं।",
+  "resetPasswordTitle": "नया पासवर्ड सेट करें",
+  "resetPasswordSubtitle": "अपने ईमेल से प्राप्त रीसेट टोकन डालें और एक मजबूत पासवर्ड चुनें।",
+  "resetTokenLabel": "रीसेट टोकन",
+  "updatePasswordButton": "पासवर्ड अपडेट करें",
+  "redeemResetTitle": "विद्यार्थी रीसेट कोड उपयोग करें",
+  "redeemResetSubtitle": "अपने अभिभावक या विद्यालय कार्यालय द्वारा दिया गया 8-अक्षर कोड दर्ज करें (2 घंटे तक मान्य)।",
+  "resetCodeLabel": "8-अक्षर रीसेट कोड",
+  "backToSignIn": "साइन इन पर वापस जाएं",
+  "accountTabLabel": "खाता",
+  "homeTabLabel": "होम",
+  "todayTabLabel": "आज",
+  "attendanceTabLabel": "उपस्थिति",
+  "consentsTabLabel": "सहमति",
+  "wrongPortalTitle": "वेब पोर्टल का उपयोग करें",
+  "wrongPortalMessage": "यह मोबाइल ऐप शिक्षकों, अभिभावकों और विद्यार्थियों के लिए है। विद्यालय या प्लेटफ़ॉर्म प्रशासन के लिए कृपया विद्यासेतु वेब पोर्टल पर साइन इन करें।",
+  "consentLockedTitle": "अभिभावक सहमति आवश्यक है",
+  "consentLockedMessage": "विद्यार्थी पोर्टल उपयोग करने के लिए अभिभावक की सक्रिय डेटा-प्रसंस्करण सहमति आवश्यक है। फिर से साइन इन करने से पहले अपने अभिभावक या विद्यालय कार्यालय से सहमति चालू करने को कहें।",
+  "signOutButton": "साइन आउट करें",
+  "signOutEverywhereButton": "सभी डिवाइस से साइन आउट करें",
+  "signOutEverywhereConfirmTitle": "सभी जगह से साइन आउट करें?",
+  "signOutEverywhereConfirmBody": "सभी डिवाइस पर सक्रिय सभी सत्र तुरंत बंद हो जाएंगे और दोबारा साइन इन करना होगा।",
+  "cancelButton": "रद्द करें",
+  "retryButton": "फिर प्रयास करें",
+  "languageLabel": "भाषा",
+  "languageHint": "अपनी पसंदीदा भाषा चुनें।",
+  "schoolDetailLabel": "विद्यालय",
+  "emailDetailLabel": "ईमेल",
+  "phoneDetailLabel": "फ़ोन",
+  "admissionNumberDetailLabel": "प्रवेश संख्या",
+  "cardCodeDetailLabel": "कार्ड कोड",
+  "userRoleFallback": "उपयोगकर्ता",
+  "helloGreeting": "नमस्ते, {name}",
+  "@helloGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeStudentGreeting": "स्वागत है, {name}",
+  "@welcomeStudentGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPortalForSchool": "{school} · अभिभावक पोर्टल",
+  "@familyPortalForSchool": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPortalFallback": "अभिभावक उपस्थिति और सहमति पोर्टल",
+  "studentPortalForSchool": "{school} · विद्यार्थी पोर्टल",
+  "@studentPortalForSchool": {
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "studentPortalFallback": "विद्यार्थी उपस्थिति पोर्टल",
+  "switchChildLabel": "बच्चा बदलें ({count})",
+  "@switchChildLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gradeWithLevel": "कक्षा {level}",
+  "@gradeWithLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "relationshipMother": "माता",
+  "relationshipFather": "पिता",
+  "relationshipGuardian": "अभिभावक",
+  "relationshipLegalGuardian": "कानूनी अभिभावक",
+  "relationshipGrandparent": "दादा-दादी / नाना-नानी",
+  "relationshipDefault": "अभिभावक",
+  "loadChildrenErrorTitle": "जुड़े बच्चों का विवरण लोड नहीं हो सका",
+  "noLinkedChildrenTitle": "अभी कोई बच्चा जुड़ा नहीं है",
+  "noLinkedChildrenBody": "अपने बच्चे को इस अभिभावक खाते से जोड़ने के लिए विद्यालय कार्यालय से संपर्क करें।",
+  "studentPortalPausedTitle": "विद्यार्थी पोर्टल उपयोग रुका हुआ है",
+  "studentPortalPausedBody": "डेटा प्रसंस्करण सहमति नहीं मिली है या वापस ली गई है। उपस्थिति इतिहास यहां दिखाई देता रहेगा, लेकिन विद्यार्थी सक्रियण और आईडी कार्ड स्कैन रुके रहेंगे।",
+  "cardScanPausedTitle": "आईडी कार्ड स्कैन सहमति रुकी हुई है",
+  "cardScanPausedBody": "आईडी कार्ड उपस्थिति स्कैन सहमति अभी बंद है। कक्षा रजिस्टर द्वारा उपस्थिति दर्ज की जा सकती है।",
+  "reviewConsentsButton": "सहमति जांचें",
+  "attendanceOverviewTitle": "उपस्थिति सारांश",
+  "fullHistoryButton": "पूरा इतिहास",
+  "attendanceUnavailableTitle": "उपस्थिति उपलब्ध नहीं है",
+  "latestAttendanceLabel": "नवीनतम: {date}",
+  "@latestAttendanceLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noDailyRecordsInWindow": "चुनी गई अवधि में कोई दैनिक रिकॉर्ड नहीं मिला।",
+  "studentRecordSafetyTitle": "विद्यार्थी रिकॉर्ड और सुरक्षा",
+  "studentAccountLabel": "विद्यार्थी खाता",
+  "studentActivatedLabel": "सक्रिय",
+  "studentWaitingActivationLabel": "विद्यार्थी सक्रियण बाकी है",
+  "manageConsentsResetButton": "सहमति और पासवर्ड रीसेट प्रबंधन",
+  "childAttendanceTitle": "बच्चे की उपस्थिति",
+  "childAttendanceSubtitle": "दैनिक उपस्थिति इतिहास (एक बार में अधिकतम 93 दिन)",
+  "dpWithdrawnBannerTitle": "डेटा प्रसंस्करण सहमति वापस ली गई है",
+  "dpWithdrawnBannerBody": "पारदर्शिता के लिए जुड़े अभिभावकों को पुराने उपस्थिति रिकॉर्ड दिखाई देते रहेंगे, जबकि विद्यार्थी सक्रियण और आईडी कार्ड स्कैन रुके रहेंगे।",
+  "unableToUpdateAttendanceTitle": "उपस्थिति विवरण अपडेट नहीं हो सका",
+  "noLinkedChildAttendanceHint": "उपस्थिति देखने के लिए कोई सक्रिय जुड़ा बच्चा उपलब्ध नहीं है।",
+  "noAttendanceDaysTitle": "इस अवधि में कोई उपस्थिति दिन नहीं हैं",
+  "noAttendanceDaysParentHint": "जिन कार्यदिवसों में उपस्थिति दर्ज नहीं हुई है वे दर्ज नहीं के रूप में दिखेंगे।",
+  "loadOlderDaysButton": "पिछले दिन लोड करें",
+  "attendanceSummaryTitle": "उपस्थिति सारांश",
+  "daysCountLabel": "{count} दिन",
+  "@daysCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPresent": "उपस्थित",
+  "statusAbsent": "अनुपस्थित",
+  "statusLate": "देरी से",
+  "statusHalfDay": "आधा दिन",
+  "statusExcused": "स्वीकृत अवकाश",
+  "statusNotMarked": "दर्ज नहीं",
+  "consentPendingBadge": "सहमति लंबित",
+  "thisMonthFilter": "यह महीना",
+  "last7DaysFilter": "पिछले 7 दिन",
+  "last30DaysFilter": "पिछले 30 दिन",
+  "last90DaysFilter": "पिछले 90 दिन",
+  "customFilterButton": "कस्टम",
+  "dateRangeHelpText": "अधिकतम {days} दिन चुनें",
+  "@dateRangeHelpText": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "classSectionAcademicSubtitle": "{className} · अनुभाग {sectionName} ({yearName})",
+  "@classSectionAcademicSubtitle": {
+    "placeholders": {
+      "className": {
+        "type": "String"
+      },
+      "sectionName": {
+        "type": "String"
+      },
+      "yearName": {
+        "type": "String"
+      }
+    }
+  },
+  "captureModeRoster": "रजिस्टर",
+  "captureModeCardScan": "कार्ड स्कैन",
+  "editedAtLabel": "संशोधित {time}",
+  "@editedAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "editedPlainLabel": "संशोधित",
+  "consentsAccessTitle": "सहमति और पहुंच",
+  "consentsAccessSubtitle": "अनुमतियां और विद्यार्थी का एक-बारगी पासवर्ड रीसेट प्रबंधित करें",
+  "consentUpdatedTitle": "सहमति अपडेट की गई",
+  "consentUpdateFailedTitle": "सहमति अपडेट विफल रहा",
+  "noLinkedChildConsentsHint": "सहमति प्रबंधन के लिए कोई सक्रिय जुड़ा बच्चा उपलब्ध नहीं है।",
+  "parentalRevocationBannerTitle": "अभिभावक द्वारा सहमति वापसी सुरक्षित है",
+  "parentalRevocationBannerBody": "यदि कोई सक्रिय अभिभावक स्वयं सहमति वापस लेता है, तो उस अभिभावक द्वारा फिर से सहमति देने तक पहुंच रुकी रहेगी। विद्यालय कार्यालय का कागज़ी फ़ॉर्म इसे बदल नहीं सकता।",
+  "consentTypeDataProcessing": "पोर्टल और रिकॉर्ड प्रसंस्करण",
+  "consentTypeDataProcessingDesc": "विद्यार्थी खाता सक्रिय करने और निरंतर पोर्टल साइन-इन के लिए आवश्यक।",
+  "consentTypeAttendanceCard": "आईडी कार्ड उपस्थिति स्कैन",
+  "consentTypeAttendanceCardDesc": "शिक्षकों को स्कूल प्रवेश पर विद्यार्थी कार्ड कोड स्कैन करने की अनुमति देता है। इसके लिए पोर्टल प्रसंस्करण सहमति भी आवश्यक है।",
+  "consentTypeCommunications": "विद्यालय सूचनाएं",
+  "consentTypeCommunicationsDesc": "विद्यालय की ओर से वैकल्पिक सूचनाएं और उपस्थिति संदेश।",
+  "consentStatusGranted": "अनुमत",
+  "consentStatusWithdrawn": "वापस ली गई",
+  "consentStatusPending": "लंबित",
+  "withdrawButton": "वापस लें",
+  "grantConsentButton": "सहमति दें",
+  "withdrawDpDialogTitle": "डेटा प्रसंस्करण सहमति वापस लें?",
+  "withdrawDpDialogBody": "इससे आपका बच्चा तुरंत विद्यार्थी ऐप से साइन आउट हो जाएगा और आईडी कार्ड उपस्थिति स्कैन रुक जाएंगे। केवल जुड़ा अभिभावक ही इसे फिर चालू कर सकता है।",
+  "keepConsentButton": "सहमति रखें",
+  "resetStudentPasswordTitle": "विद्यार्थी पासवर्ड रीसेट करें",
+  "resetStudentPasswordReadyDesc": "2 घंटे के लिए मान्य 8-अक्षर का एक-बारगी कोड बनाएं। कोड बनाते ही विद्यार्थी के सभी मौजूदा सत्र साइन आउट हो जाते हैं।",
+  "resetStudentPasswordPendingDesc": "पासवर्ड रीसेट कोड जारी करने से पहले विद्यार्थी खाता सक्रिय होना आवश्यक है।",
+  "resetCodeErrorTitle": "रीसेट कोड नहीं बन सका",
+  "creatingCodeLabel": "कोड बन रहा है...",
+  "generateResetCodeButton": "एक-बारगी रीसेट कोड बनाएं",
+  "yourConsentLogTitle": "आपका सहमति लॉग",
+  "yourConsentLogSubtitle": "आपके अभिभावक खाते से दर्ज सहमति बदलावों का स्थायी रिकॉर्ड।",
+  "noConsentLogYet": "आपके खाते से अभी तक कोई सहमति परिवर्तन दर्ज नहीं हुआ है।",
+  "captureChannelOffline": "विद्यालय कार्यालय फ़ॉर्म",
+  "captureChannelMobile": "मोबाइल ऐप",
+  "captureChannelWeb": "वेब पोर्टल",
+  "oneTimeResetCodeTitle": "एक-बारगी विद्यार्थी रीसेट कोड",
+  "oneTimeResetCodeBody": "यह कोड सीधे {name} के साथ साझा करें ताकि वे रीसेट कोड विकल्प से नया पासवर्ड सेट कर सकें। यह बॉक्स बंद करते ही कोड हट जाएगा।",
+  "@oneTimeResetCodeBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSlipExpiryInfo": "समाप्ति {expires} · सक्रिय विद्यार्थी सत्र बंद किए गए ({count})।",
+  "@resetSlipExpiryInfo": {
+    "placeholders": {
+      "expires": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doneClearCodeButton": "हो गया, कोड हटाएं",
+  "studentIdentityTitle": "विद्यार्थी पहचान",
+  "studentNameLabel": "विद्यार्थी का नाम",
+  "myAttendanceCardTitle": "मेरी उपस्थिति",
+  "couldNotLoadAttendanceTitle": "उपस्थिति लोड नहीं हो सकी",
+  "noMarksThisMonth": "इस महीने अभी तक कोई उपस्थिति दर्ज नहीं हुई है।",
+  "viewAttendanceButton": "उपस्थिति देखें",
+  "myAttendanceScreenTitle": "मेरी उपस्थिति",
+  "myAttendanceScreenSubtitle": "दैनिक उपस्थिति रिकॉर्ड (एक बार में अधिकतम 93 दिन)",
+  "unmarkedDaysNote": "बिना दर्ज कार्यदिवस अनुपस्थित के बजाय दर्ज नहीं के रूप में दिखाए जाते हैं।",
+  "parentalConsentGateTitle": "अभिभावक सहमति आवश्यक है",
+  "parentalConsentGateTodayBody": "अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण विद्यार्थी पोर्टल अभी रुका हुआ है। इसे चालू करने के लिए अभिभावक या विद्यालय कार्यालय से कहें।",
+  "parentalConsentGateAttendanceBody": "अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण उपस्थिति दिखाई नहीं जा सकती। पहले सहमति चालू करवाएं।",
+  "returnToSignInButton": "साइन इन पर लौटें",
+  "unavailableValue": "उपलब्ध नहीं"
+}

@@ -1,9 +1,10 @@
 // Parent Attendance History screen with 93-day bounded range, pagination, and zero staff PII.
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/personal_attendance_view.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../application/parent_portal_controller.dart';
@@ -15,6 +16,7 @@ class ParentAttendanceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(parentPortalControllerProvider);
     final controller = ref.read(parentPortalControllerProvider.notifier);
     final theme = Theme.of(context);
@@ -34,10 +36,10 @@ class ParentAttendanceScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Child Attendance', style: theme.textTheme.displaySmall),
+                  Text(l10n.childAttendanceTitle, style: theme.textTheme.displaySmall),
                   const SizedBox(height: VidyaSpacing.xs),
                   Text(
-                    'Daily attendance history (up to 93 days per range)',
+                    l10n.childAttendanceSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: VidyaColors.textSecondary,
                     ),
@@ -52,11 +54,10 @@ class ParentAttendanceScreen extends ConsumerWidget {
                     const SizedBox(height: VidyaSpacing.md),
                   ],
                   if (consentSummary != null && !consentSummary.dataProcessingGranted) ...[
-                    const VidyaAlertBanner(
+                    VidyaAlertBanner(
                       variant: VidyaAlertVariant.warning,
-                      title: 'Data processing consent withdrawn',
-                      message:
-                          'Existing attendance records remain visible to linked parents for accountability, while student activation and ID card scans stay paused.',
+                      title: l10n.dpWithdrawnBannerTitle,
+                      message: l10n.dpWithdrawnBannerBody,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                   ],
@@ -76,7 +77,7 @@ class ParentAttendanceScreen extends ConsumerWidget {
                   if (state.attendanceError != null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.error,
-                      title: 'Unable to update attendance view',
+                      title: l10n.unableToUpdateAttendanceTitle,
                       message: state.attendanceError!,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
@@ -89,10 +90,8 @@ class ParentAttendanceScreen extends ConsumerWidget {
                       ),
                     )
                   else if (child == null)
-                    const VidyaCard(
-                      child: Text(
-                        'No actively linked children are available for attendance lookup.',
-                      ),
+                    VidyaCard(
+                      child: Text(l10n.noLinkedChildAttendanceHint),
                     )
                   else if (report != null) ...[
                     PersonalAttendanceSummaryCard(
@@ -103,15 +102,13 @@ class ParentAttendanceScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                     if (state.attendanceItems.isEmpty)
-                      const VidyaCard(
+                      VidyaCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('No attendance days in this range'),
-                            SizedBox(height: VidyaSpacing.xs),
-                            Text(
-                              'Days without recorded marks appear as Not marked once classes take attendance.',
-                            ),
+                            Text(l10n.noAttendanceDaysTitle),
+                            const SizedBox(height: VidyaSpacing.xs),
+                            Text(l10n.noAttendanceDaysParentHint),
                           ],
                         ),
                       )
@@ -131,7 +128,7 @@ class ParentAttendanceScreen extends ConsumerWidget {
                                 height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Text('Load older days'),
+                            : Text(l10n.loadOlderDaysButton),
                       ),
                     ],
                   ],

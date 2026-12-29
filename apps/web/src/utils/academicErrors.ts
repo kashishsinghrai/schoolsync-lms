@@ -1,7 +1,7 @@
 // Plain-language error formatter translating academic setup and enrolment API conflicts for admins.
 
 import { ApiError } from '../api/client'
-import { formatCalendarDate } from './labels'
+import { formatCalendarDate, formatIsoDatesInText } from './labels'
 
 function getDetailDate(details: unknown, key: string): string | null {
   if (typeof details !== 'object' || details === null || Array.isArray(details)) {
@@ -12,16 +12,18 @@ function getDetailDate(details: unknown, key: string): string | null {
 }
 
 function humanizeFieldNames(message: string): string {
-  return message
-    .replace(/\bstart_date\b/g, 'start date')
-    .replace(/\bend_date\b/g, 'end date')
-    .replace(/\beffective_date\b/g, 'effective date')
-    .replace(/\bgrade_level\b/g, 'grade level')
-    .replace(/\broll_number\b/g, 'roll number')
-    .replace(/\broom_label\b/g, 'room label')
-    .replace(/\bacademic_year_id\b/g, 'academic year')
-    .replace(/\btarget_section_id\b/g, 'destination section')
-    .replace(/\bclass_id\b/g, 'class')
+  return formatIsoDatesInText(
+    message
+      .replace(/\bstart_date\b/g, 'start date')
+      .replace(/\bend_date\b/g, 'end date')
+      .replace(/\beffective_date\b/g, 'effective date')
+      .replace(/\bgrade_level\b/g, 'grade level')
+      .replace(/\broll_number\b/g, 'roll number')
+      .replace(/\broom_label\b/g, 'room label')
+      .replace(/\bacademic_year_id\b/g, 'academic year')
+      .replace(/\btarget_section_id\b/g, 'destination section')
+      .replace(/\bclass_id\b/g, 'class'),
+  )
 }
 
 export function formatAcademicErrorMessage(

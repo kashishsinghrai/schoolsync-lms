@@ -2,7 +2,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/localized_labels.dart';
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../domain/parent_models.dart';
 
@@ -26,7 +28,13 @@ class ParentChildSwitcher extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final gradePrefix = active.gradeLevel != null
+        ? '${l10n.gradeWithLevel(active.gradeLevel!)} · '
+        : '';
+    final relation = localizedRelationship(l10n, active.relationshipType);
+
     return VidyaCard(
       padding: const EdgeInsets.all(VidyaSpacing.md),
       child: Column(
@@ -55,7 +63,7 @@ class ParentChildSwitcher extends StatelessWidget {
                     Text(active.fullName, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     Text(
-                      '${active.subtitleLabel} · ${active.relationshipLabel}',
+                      '$gradePrefix${active.admissionNumber} · $relation',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: VidyaColors.textSecondary,
                       ),
@@ -68,7 +76,7 @@ class ParentChildSwitcher extends StatelessWidget {
           if (children.length > 1) ...[
             const SizedBox(height: VidyaSpacing.md),
             Text(
-              'Switch child (${children.length})',
+              l10n.switchChildLabel(children.length),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: VidyaColors.textSecondary,
               ),

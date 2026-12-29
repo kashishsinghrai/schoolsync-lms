@@ -78,7 +78,7 @@ export function RequireRole({ allowedRoles, children }: RequireRoleProps) {
             <div className="vs-stack">
               <Alert
                 variant="warning"
-                title="Use the SchoolSync Mobile App"
+                title="Use the VidyaSetu Mobile App"
                 message={`Your account is registered as ${formatRoleLabel(user.role)}. Teachers, parents, and students sign in through the mobile app.`}
               />
               <div>

@@ -132,7 +132,7 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
           </span>
           <div>
             <p className="vs-auth-brand__title">VidyaSetu</p>
-            <p className="vs-auth-brand__sub">SchoolSync LMS Admin Console</p>
+            <p className="vs-auth-brand__sub">Admin Console</p>
           </div>
         </div>
 
@@ -231,7 +231,7 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
             <div className="vs-mobile-note" role="note">
               <Icon name="smartphone" size={18} className="vs-mobile-note__icon" />
               <span>
-                Teachers, parents, and students sign in through the SchoolSync mobile app.
+                Teachers, parents, and students sign in through the VidyaSetu mobile app.
               </span>
             </div>
           </section>
@@ -384,7 +384,7 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
       </main>
 
       <footer className="vs-auth-footer">
-        <p>SchoolSync LMS · VidyaSetu Trust Ledger</p>
+        <p>VidyaSetu · Trust Ledger</p>
         <p>All approvals, consents, and attendance actions are audit-logged.</p>
       </footer>
     </div>

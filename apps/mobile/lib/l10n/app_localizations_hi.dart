@@ -1,0 +1,659 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Hindi (`hi`).
+class AppLocalizationsHi extends AppLocalizations {
+  AppLocalizationsHi([String locale = 'hi']) : super(locale);
+
+  @override
+  String get appTitle => 'विद्यासेतु';
+
+  @override
+  String get brandTagline => 'विश्वसनीय विद्यालय पोर्टल';
+
+  @override
+  String get loginTitle => 'विद्यासेतु में साइन इन करें';
+
+  @override
+  String get loginSubtitle =>
+      'अपनी भूमिका चुनें और विद्यालय का विवरण दर्ज करें।';
+
+  @override
+  String get roleLabel => 'भूमिका';
+
+  @override
+  String get roleTeacher => 'शिक्षक';
+
+  @override
+  String get roleParent => 'अभिभावक';
+
+  @override
+  String get roleStudent => 'विद्यार्थी';
+
+  @override
+  String get adminWebRedirectNote =>
+      'विद्यालय या प्लेटफ़ॉर्म प्रशासक हैं? कृपया वेब पोर्टल पर साइन इन करें।';
+
+  @override
+  String get schoolCodeLabel => 'विद्यालय कोड';
+
+  @override
+  String get schoolCodeHint => 'उदा. SUNRISE';
+
+  @override
+  String get identifierTypeEmail => 'ईमेल';
+
+  @override
+  String get identifierTypePhone => 'फ़ोन';
+
+  @override
+  String get emailAddressLabel => 'ईमेल पता';
+
+  @override
+  String get phoneNumberLabel => 'फ़ोन नंबर';
+
+  @override
+  String get phoneNumberHint => 'उदा. +919876543210';
+
+  @override
+  String get admissionNumberLabel => 'प्रवेश संख्या';
+
+  @override
+  String get studentCardCodeLabel => 'विद्यार्थी कार्ड कोड';
+
+  @override
+  String get studentCardPasswordHint =>
+      'कार्ड कोड आपकी पहचान दिखाता है और साइन इन के लिए हमेशा पासवर्ड आवश्यक है।';
+
+  @override
+  String get passwordLabel => 'पासवर्ड';
+
+  @override
+  String get confirmPasswordLabel => 'पासवर्ड की पुष्टि करें';
+
+  @override
+  String get signInButton => 'साइन इन करें';
+
+  @override
+  String get signingInButton => 'साइन इन हो रहा है...';
+
+  @override
+  String get sessionNoticeTitle => 'सत्र सूचना';
+
+  @override
+  String get signInFailedTitle => 'साइन इन विफल रहा';
+
+  @override
+  String get signInConnectionError =>
+      'साइन-इन सेवा से संपर्क नहीं हो सका। इंटरनेट जांचें और फिर प्रयास करें।';
+
+  @override
+  String get activateStudentLink => 'विद्यार्थी खाता सक्रिय करें';
+
+  @override
+  String get acceptInviteLink => 'क्या आपके पास निमंत्रण टोकन है?';
+
+  @override
+  String get forgotPasswordLink => 'पासवर्ड भूल गए?';
+
+  @override
+  String get redeemAssistedResetLink => 'अभिभावक या विद्यालय रीसेट कोड है?';
+
+  @override
+  String get acceptInviteTitle => 'निमंत्रण स्वीकार करें';
+
+  @override
+  String get acceptInviteSubtitle =>
+      'अपना खाता सक्रिय करने के लिए ईमेल पर प्राप्त टोकन दर्ज करें।';
+
+  @override
+  String get inviteTokenLabel => 'निमंत्रण टोकन';
+
+  @override
+  String get fullNameLabel => 'पूरा नाम';
+
+  @override
+  String get fullNameTeacherParentHelper =>
+      'शिक्षक और अभिभावक खातों के लिए आवश्यक।';
+
+  @override
+  String get acceptInviteButton => 'निमंत्रण स्वीकार करें';
+
+  @override
+  String get inviteSuccessTitle => 'खाता सक्रिय हो गया';
+
+  @override
+  String get inviteSuccessBody =>
+      'आपका खाता सक्रिय है। अब आप अपने पासवर्ड से साइन इन कर सकते हैं।';
+
+  @override
+  String get activateStudentTitle => 'विद्यार्थी खाता सक्रिय करें';
+
+  @override
+  String get activateStudentSubtitle =>
+      'अपना विद्यालय या कार्ड कोड और विद्यालय से मिला 8-अक्षर सक्रियण कोड दर्ज करें।';
+
+  @override
+  String get activationCodeLabel => 'सक्रियण कोड';
+
+  @override
+  String get activateStudentButton => 'खाता सक्रिय करें';
+
+  @override
+  String get activationSuccessTitle => 'विद्यार्थी खाता सक्रिय है';
+
+  @override
+  String get activationSuccessBody =>
+      'अब आप अपनी प्रवेश संख्या या कार्ड कोड और पासवर्ड से साइन इन कर सकते हैं।';
+
+  @override
+  String get forgotPasswordTitle => 'पासवर्ड भूल गए';
+
+  @override
+  String get forgotPasswordSubtitle =>
+      'अपने सत्यापित विद्यालय ईमेल पर पासवर्ड रीसेट लिंक भेजने का अनुरोध करें।';
+
+  @override
+  String get sendResetLinkButton => 'रीसेट निर्देश भेजें';
+
+  @override
+  String get alreadyHaveResetTokenLink => 'क्या ईमेल रीसेट टोकन पहले से है?';
+
+  @override
+  String get studentNoEmailResetHint =>
+      'जिन विद्यार्थियों का ईमेल सत्यापित नहीं है वे अभिभावक या विद्यालय कार्यालय से छोटा रीसेट कोड ले सकते हैं।';
+
+  @override
+  String get resetPasswordTitle => 'नया पासवर्ड सेट करें';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'अपने ईमेल से प्राप्त रीसेट टोकन डालें और एक मजबूत पासवर्ड चुनें।';
+
+  @override
+  String get resetTokenLabel => 'रीसेट टोकन';
+
+  @override
+  String get updatePasswordButton => 'पासवर्ड अपडेट करें';
+
+  @override
+  String get redeemResetTitle => 'विद्यार्थी रीसेट कोड उपयोग करें';
+
+  @override
+  String get redeemResetSubtitle =>
+      'अपने अभिभावक या विद्यालय कार्यालय द्वारा दिया गया 8-अक्षर कोड दर्ज करें (2 घंटे तक मान्य)।';
+
+  @override
+  String get resetCodeLabel => '8-अक्षर रीसेट कोड';
+
+  @override
+  String get backToSignIn => 'साइन इन पर वापस जाएं';
+
+  @override
+  String get accountTabLabel => 'खाता';
+
+  @override
+  String get homeTabLabel => 'होम';
+
+  @override
+  String get todayTabLabel => 'आज';
+
+  @override
+  String get attendanceTabLabel => 'उपस्थिति';
+
+  @override
+  String get consentsTabLabel => 'सहमति';
+
+  @override
+  String get wrongPortalTitle => 'वेब पोर्टल का उपयोग करें';
+
+  @override
+  String get wrongPortalMessage =>
+      'यह मोबाइल ऐप शिक्षकों, अभिभावकों और विद्यार्थियों के लिए है। विद्यालय या प्लेटफ़ॉर्म प्रशासन के लिए कृपया विद्यासेतु वेब पोर्टल पर साइन इन करें।';
+
+  @override
+  String get consentLockedTitle => 'अभिभावक सहमति आवश्यक है';
+
+  @override
+  String get consentLockedMessage =>
+      'विद्यार्थी पोर्टल उपयोग करने के लिए अभिभावक की सक्रिय डेटा-प्रसंस्करण सहमति आवश्यक है। फिर से साइन इन करने से पहले अपने अभिभावक या विद्यालय कार्यालय से सहमति चालू करने को कहें।';
+
+  @override
+  String get signOutButton => 'साइन आउट करें';
+
+  @override
+  String get signOutEverywhereButton => 'सभी डिवाइस से साइन आउट करें';
+
+  @override
+  String get signOutEverywhereConfirmTitle => 'सभी जगह से साइन आउट करें?';
+
+  @override
+  String get signOutEverywhereConfirmBody =>
+      'सभी डिवाइस पर सक्रिय सभी सत्र तुरंत बंद हो जाएंगे और दोबारा साइन इन करना होगा।';
+
+  @override
+  String get cancelButton => 'रद्द करें';
+
+  @override
+  String get retryButton => 'फिर प्रयास करें';
+
+  @override
+  String get languageLabel => 'भाषा';
+
+  @override
+  String get languageHint => 'अपनी पसंदीदा भाषा चुनें।';
+
+  @override
+  String get schoolDetailLabel => 'विद्यालय';
+
+  @override
+  String get emailDetailLabel => 'ईमेल';
+
+  @override
+  String get phoneDetailLabel => 'फ़ोन';
+
+  @override
+  String get admissionNumberDetailLabel => 'प्रवेश संख्या';
+
+  @override
+  String get cardCodeDetailLabel => 'कार्ड कोड';
+
+  @override
+  String get userRoleFallback => 'उपयोगकर्ता';
+
+  @override
+  String helloGreeting(String name) {
+    return 'नमस्ते, $name';
+  }
+
+  @override
+  String welcomeStudentGreeting(String name) {
+    return 'स्वागत है, $name';
+  }
+
+  @override
+  String familyPortalForSchool(String school) {
+    return '$school · अभिभावक पोर्टल';
+  }
+
+  @override
+  String get familyPortalFallback => 'अभिभावक उपस्थिति और सहमति पोर्टल';
+
+  @override
+  String studentPortalForSchool(String school) {
+    return '$school · विद्यार्थी पोर्टल';
+  }
+
+  @override
+  String get studentPortalFallback => 'विद्यार्थी उपस्थिति पोर्टल';
+
+  @override
+  String switchChildLabel(int count) {
+    return 'बच्चा बदलें ($count)';
+  }
+
+  @override
+  String gradeWithLevel(int level) {
+    return 'कक्षा $level';
+  }
+
+  @override
+  String get relationshipMother => 'माता';
+
+  @override
+  String get relationshipFather => 'पिता';
+
+  @override
+  String get relationshipGuardian => 'अभिभावक';
+
+  @override
+  String get relationshipLegalGuardian => 'कानूनी अभिभावक';
+
+  @override
+  String get relationshipGrandparent => 'दादा-दादी / नाना-नानी';
+
+  @override
+  String get relationshipDefault => 'अभिभावक';
+
+  @override
+  String get loadChildrenErrorTitle => 'जुड़े बच्चों का विवरण लोड नहीं हो सका';
+
+  @override
+  String get noLinkedChildrenTitle => 'अभी कोई बच्चा जुड़ा नहीं है';
+
+  @override
+  String get noLinkedChildrenBody =>
+      'अपने बच्चे को इस अभिभावक खाते से जोड़ने के लिए विद्यालय कार्यालय से संपर्क करें।';
+
+  @override
+  String get studentPortalPausedTitle => 'विद्यार्थी पोर्टल उपयोग रुका हुआ है';
+
+  @override
+  String get studentPortalPausedBody =>
+      'डेटा प्रसंस्करण सहमति नहीं मिली है या वापस ली गई है। उपस्थिति इतिहास यहां दिखाई देता रहेगा, लेकिन विद्यार्थी सक्रियण और आईडी कार्ड स्कैन रुके रहेंगे।';
+
+  @override
+  String get cardScanPausedTitle => 'आईडी कार्ड स्कैन सहमति रुकी हुई है';
+
+  @override
+  String get cardScanPausedBody =>
+      'आईडी कार्ड उपस्थिति स्कैन सहमति अभी बंद है। कक्षा रजिस्टर द्वारा उपस्थिति दर्ज की जा सकती है।';
+
+  @override
+  String get reviewConsentsButton => 'सहमति जांचें';
+
+  @override
+  String get attendanceOverviewTitle => 'उपस्थिति सारांश';
+
+  @override
+  String get fullHistoryButton => 'पूरा इतिहास';
+
+  @override
+  String get attendanceUnavailableTitle => 'उपस्थिति उपलब्ध नहीं है';
+
+  @override
+  String latestAttendanceLabel(String date) {
+    return 'नवीनतम: $date';
+  }
+
+  @override
+  String get noDailyRecordsInWindow =>
+      'चुनी गई अवधि में कोई दैनिक रिकॉर्ड नहीं मिला।';
+
+  @override
+  String get studentRecordSafetyTitle => 'विद्यार्थी रिकॉर्ड और सुरक्षा';
+
+  @override
+  String get studentAccountLabel => 'विद्यार्थी खाता';
+
+  @override
+  String get studentActivatedLabel => 'सक्रिय';
+
+  @override
+  String get studentWaitingActivationLabel => 'विद्यार्थी सक्रियण बाकी है';
+
+  @override
+  String get manageConsentsResetButton => 'सहमति और पासवर्ड रीसेट प्रबंधन';
+
+  @override
+  String get childAttendanceTitle => 'बच्चे की उपस्थिति';
+
+  @override
+  String get childAttendanceSubtitle =>
+      'दैनिक उपस्थिति इतिहास (एक बार में अधिकतम 93 दिन)';
+
+  @override
+  String get dpWithdrawnBannerTitle => 'डेटा प्रसंस्करण सहमति वापस ली गई है';
+
+  @override
+  String get dpWithdrawnBannerBody =>
+      'पारदर्शिता के लिए जुड़े अभिभावकों को पुराने उपस्थिति रिकॉर्ड दिखाई देते रहेंगे, जबकि विद्यार्थी सक्रियण और आईडी कार्ड स्कैन रुके रहेंगे।';
+
+  @override
+  String get unableToUpdateAttendanceTitle =>
+      'उपस्थिति विवरण अपडेट नहीं हो सका';
+
+  @override
+  String get noLinkedChildAttendanceHint =>
+      'उपस्थिति देखने के लिए कोई सक्रिय जुड़ा बच्चा उपलब्ध नहीं है।';
+
+  @override
+  String get noAttendanceDaysTitle => 'इस अवधि में कोई उपस्थिति दिन नहीं हैं';
+
+  @override
+  String get noAttendanceDaysParentHint =>
+      'जिन कार्यदिवसों में उपस्थिति दर्ज नहीं हुई है वे दर्ज नहीं के रूप में दिखेंगे।';
+
+  @override
+  String get loadOlderDaysButton => 'पिछले दिन लोड करें';
+
+  @override
+  String get attendanceSummaryTitle => 'उपस्थिति सारांश';
+
+  @override
+  String daysCountLabel(int count) {
+    return '$count दिन';
+  }
+
+  @override
+  String get statusPresent => 'उपस्थित';
+
+  @override
+  String get statusAbsent => 'अनुपस्थित';
+
+  @override
+  String get statusLate => 'देरी से';
+
+  @override
+  String get statusHalfDay => 'आधा दिन';
+
+  @override
+  String get statusExcused => 'स्वीकृत अवकाश';
+
+  @override
+  String get statusNotMarked => 'दर्ज नहीं';
+
+  @override
+  String get consentPendingBadge => 'सहमति लंबित';
+
+  @override
+  String get thisMonthFilter => 'यह महीना';
+
+  @override
+  String get last7DaysFilter => 'पिछले 7 दिन';
+
+  @override
+  String get last30DaysFilter => 'पिछले 30 दिन';
+
+  @override
+  String get last90DaysFilter => 'पिछले 90 दिन';
+
+  @override
+  String get customFilterButton => 'कस्टम';
+
+  @override
+  String dateRangeHelpText(int days) {
+    return 'अधिकतम $days दिन चुनें';
+  }
+
+  @override
+  String classSectionAcademicSubtitle(
+    String className,
+    String sectionName,
+    String yearName,
+  ) {
+    return '$className · अनुभाग $sectionName ($yearName)';
+  }
+
+  @override
+  String get captureModeRoster => 'रजिस्टर';
+
+  @override
+  String get captureModeCardScan => 'कार्ड स्कैन';
+
+  @override
+  String editedAtLabel(String time) {
+    return 'संशोधित $time';
+  }
+
+  @override
+  String get editedPlainLabel => 'संशोधित';
+
+  @override
+  String get consentsAccessTitle => 'सहमति और पहुंच';
+
+  @override
+  String get consentsAccessSubtitle =>
+      'अनुमतियां और विद्यार्थी का एक-बारगी पासवर्ड रीसेट प्रबंधित करें';
+
+  @override
+  String get consentUpdatedTitle => 'सहमति अपडेट की गई';
+
+  @override
+  String get consentUpdateFailedTitle => 'सहमति अपडेट विफल रहा';
+
+  @override
+  String get noLinkedChildConsentsHint =>
+      'सहमति प्रबंधन के लिए कोई सक्रिय जुड़ा बच्चा उपलब्ध नहीं है।';
+
+  @override
+  String get parentalRevocationBannerTitle =>
+      'अभिभावक द्वारा सहमति वापसी सुरक्षित है';
+
+  @override
+  String get parentalRevocationBannerBody =>
+      'यदि कोई सक्रिय अभिभावक स्वयं सहमति वापस लेता है, तो उस अभिभावक द्वारा फिर से सहमति देने तक पहुंच रुकी रहेगी। विद्यालय कार्यालय का कागज़ी फ़ॉर्म इसे बदल नहीं सकता।';
+
+  @override
+  String get consentTypeDataProcessing => 'पोर्टल और रिकॉर्ड प्रसंस्करण';
+
+  @override
+  String get consentTypeDataProcessingDesc =>
+      'विद्यार्थी खाता सक्रिय करने और निरंतर पोर्टल साइन-इन के लिए आवश्यक।';
+
+  @override
+  String get consentTypeAttendanceCard => 'आईडी कार्ड उपस्थिति स्कैन';
+
+  @override
+  String get consentTypeAttendanceCardDesc =>
+      'शिक्षकों को स्कूल प्रवेश पर विद्यार्थी कार्ड कोड स्कैन करने की अनुमति देता है। इसके लिए पोर्टल प्रसंस्करण सहमति भी आवश्यक है।';
+
+  @override
+  String get consentTypeCommunications => 'विद्यालय सूचनाएं';
+
+  @override
+  String get consentTypeCommunicationsDesc =>
+      'विद्यालय की ओर से वैकल्पिक सूचनाएं और उपस्थिति संदेश।';
+
+  @override
+  String get consentStatusGranted => 'अनुमत';
+
+  @override
+  String get consentStatusWithdrawn => 'वापस ली गई';
+
+  @override
+  String get consentStatusPending => 'लंबित';
+
+  @override
+  String get withdrawButton => 'वापस लें';
+
+  @override
+  String get grantConsentButton => 'सहमति दें';
+
+  @override
+  String get withdrawDpDialogTitle => 'डेटा प्रसंस्करण सहमति वापस लें?';
+
+  @override
+  String get withdrawDpDialogBody =>
+      'इससे आपका बच्चा तुरंत विद्यार्थी ऐप से साइन आउट हो जाएगा और आईडी कार्ड उपस्थिति स्कैन रुक जाएंगे। केवल जुड़ा अभिभावक ही इसे फिर चालू कर सकता है।';
+
+  @override
+  String get keepConsentButton => 'सहमति रखें';
+
+  @override
+  String get resetStudentPasswordTitle => 'विद्यार्थी पासवर्ड रीसेट करें';
+
+  @override
+  String get resetStudentPasswordReadyDesc =>
+      '2 घंटे के लिए मान्य 8-अक्षर का एक-बारगी कोड बनाएं। कोड बनाते ही विद्यार्थी के सभी मौजूदा सत्र साइन आउट हो जाते हैं।';
+
+  @override
+  String get resetStudentPasswordPendingDesc =>
+      'पासवर्ड रीसेट कोड जारी करने से पहले विद्यार्थी खाता सक्रिय होना आवश्यक है।';
+
+  @override
+  String get resetCodeErrorTitle => 'रीसेट कोड नहीं बन सका';
+
+  @override
+  String get creatingCodeLabel => 'कोड बन रहा है...';
+
+  @override
+  String get generateResetCodeButton => 'एक-बारगी रीसेट कोड बनाएं';
+
+  @override
+  String get yourConsentLogTitle => 'आपका सहमति लॉग';
+
+  @override
+  String get yourConsentLogSubtitle =>
+      'आपके अभिभावक खाते से दर्ज सहमति बदलावों का स्थायी रिकॉर्ड।';
+
+  @override
+  String get noConsentLogYet =>
+      'आपके खाते से अभी तक कोई सहमति परिवर्तन दर्ज नहीं हुआ है।';
+
+  @override
+  String get captureChannelOffline => 'विद्यालय कार्यालय फ़ॉर्म';
+
+  @override
+  String get captureChannelMobile => 'मोबाइल ऐप';
+
+  @override
+  String get captureChannelWeb => 'वेब पोर्टल';
+
+  @override
+  String get oneTimeResetCodeTitle => 'एक-बारगी विद्यार्थी रीसेट कोड';
+
+  @override
+  String oneTimeResetCodeBody(String name) {
+    return 'यह कोड सीधे $name के साथ साझा करें ताकि वे रीसेट कोड विकल्प से नया पासवर्ड सेट कर सकें। यह बॉक्स बंद करते ही कोड हट जाएगा।';
+  }
+
+  @override
+  String resetSlipExpiryInfo(String expires, int count) {
+    return 'समाप्ति $expires · सक्रिय विद्यार्थी सत्र बंद किए गए ($count)।';
+  }
+
+  @override
+  String get doneClearCodeButton => 'हो गया, कोड हटाएं';
+
+  @override
+  String get studentIdentityTitle => 'विद्यार्थी पहचान';
+
+  @override
+  String get studentNameLabel => 'विद्यार्थी का नाम';
+
+  @override
+  String get myAttendanceCardTitle => 'मेरी उपस्थिति';
+
+  @override
+  String get couldNotLoadAttendanceTitle => 'उपस्थिति लोड नहीं हो सकी';
+
+  @override
+  String get noMarksThisMonth =>
+      'इस महीने अभी तक कोई उपस्थिति दर्ज नहीं हुई है।';
+
+  @override
+  String get viewAttendanceButton => 'उपस्थिति देखें';
+
+  @override
+  String get myAttendanceScreenTitle => 'मेरी उपस्थिति';
+
+  @override
+  String get myAttendanceScreenSubtitle =>
+      'दैनिक उपस्थिति रिकॉर्ड (एक बार में अधिकतम 93 दिन)';
+
+  @override
+  String get unmarkedDaysNote =>
+      'बिना दर्ज कार्यदिवस अनुपस्थित के बजाय दर्ज नहीं के रूप में दिखाए जाते हैं।';
+
+  @override
+  String get parentalConsentGateTitle => 'अभिभावक सहमति आवश्यक है';
+
+  @override
+  String get parentalConsentGateTodayBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण विद्यार्थी पोर्टल अभी रुका हुआ है। इसे चालू करने के लिए अभिभावक या विद्यालय कार्यालय से कहें।';
+
+  @override
+  String get parentalConsentGateAttendanceBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण उपस्थिति दिखाई नहीं जा सकती। पहले सहमति चालू करवाएं।';
+
+  @override
+  String get returnToSignInButton => 'साइन इन पर लौटें';
+
+  @override
+  String get unavailableValue => 'उपलब्ध नहीं';
+}

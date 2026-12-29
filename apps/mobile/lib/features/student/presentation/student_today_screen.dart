@@ -1,10 +1,12 @@
 // Stitch-aligned Student Today screen featuring text-only Student Identity card and attendance snapshot.
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/localized_labels.dart';
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/models/personal_attendance.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../../auth/application/auth_controller.dart';
@@ -16,6 +18,8 @@ class StudentTodayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final authState = ref.watch(authControllerProvider);
     final portalState = ref.watch(studentPortalControllerProvider);
     final controller = ref.read(studentPortalControllerProvider.notifier);
@@ -25,13 +29,18 @@ class StudentTodayScreen extends ConsumerWidget {
     final profile = authState.studentProfile;
     final report = portalState.report;
 
-    final admissionNumber = report?.admissionNumber ?? profile?.admissionNumber ?? 'Unavailable';
-    final cardCode = report?.studentCardCode ?? profile?.studentCardCode ?? 'Unavailable';
+    final admissionNumber =
+        report?.admissionNumber ?? profile?.admissionNumber ?? l10n.unavailableValue;
+    final cardCode =
+        report?.studentCardCode ?? profile?.studentCardCode ?? l10n.unavailableValue;
     final gradeLevel = report?.gradeLevel ?? profile?.gradeLevel;
     final latestEntry = portalState.items.isNotEmpty ? portalState.items.first : null;
+    final studentDisplayName = report?.fullName ?? user?.fullName ?? l10n.roleStudent;
 
     if (portalState.isConsentBlocked) {
-      return _ConsentGateNotice(onSignOut: () => ref.read(authControllerProvider.notifier).signOut());
+      return _ConsentGateNotice(
+        onSignOut: () => ref.read(authControllerProvider.notifier).signOut(),
+      );
     }
 
     return RefreshIndicator(
@@ -47,14 +56,14 @@ class StudentTodayScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Welcome, ${report?.fullName ?? user?.fullName ?? 'Student'}',
+                    l10n.welcomeStudentGreeting(studentDisplayName),
                     style: theme.textTheme.displaySmall,
                   ),
                   const SizedBox(height: VidyaSpacing.xs),
                   Text(
                     school != null
-                        ? '${school.name} · Student portal'
-                        : 'Student attendance portal',
+                        ? l10n.studentPortalForSchool(school.name)
+                        : l10n.studentPortalFallback,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: VidyaColors.textSecondary,
                     ),
@@ -68,7 +77,7 @@ class StudentTodayScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Student Identity',
+                                l10n.studentIdentityTitle,
                                 style: theme.textTheme.titleLarge,
                               ),
                             ),
@@ -83,7 +92,7 @@ class StudentTodayScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(VidyaRadii.sm),
                                 ),
                                 child: Text(
-                                  'Grade $gradeLevel',
+                                  l10n.gradeWithLevel(gradeLevel),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: VidyaColors.primary,
                                   ),
@@ -93,19 +102,19 @@ class StudentTodayScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: VidyaSpacing.md),
                         _StudentIdField(
-                          label: 'Student name',
-                          value: report?.fullName ?? user?.fullName ?? 'Student',
+                          label: l10n.studentNameLabel,
+                          value: studentDisplayName,
                         ),
                         const SizedBox(height: VidyaSpacing.sm),
                         _StudentIdField(
-                          label: 'Admission number',
+                          label: l10n.admissionNumberLabel,
                           value: admissionNumber,
                           monospace: true,
                         ),
                         const SizedBox(height: VidyaSpacing.sm),
                         _StudentIdField(
                           key: const ValueKey('student-card-code-text'),
-                          label: 'Attendance card code',
+                          label: l10n.studentCardCodeLabel,
                           value: cardCode,
                           monospace: true,
                         ),
@@ -121,13 +130,13 @@ class StudentTodayScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'My attendance',
+                                l10n.myAttendanceCardTitle,
                                 style: theme.textTheme.titleLarge,
                               ),
                             ),
                             TextButton(
                               onPressed: () => context.go('/student/attendance'),
-                              child: const Text('Full history'),
+                              child: Text(l10n.fullHistoryButton),
                             ),
                           ],
                         ),
@@ -143,13 +152,13 @@ class StudentTodayScreen extends ConsumerWidget {
                             children: [
                               VidyaAlertBanner(
                                 variant: VidyaAlertVariant.error,
-                                title: 'Could not load attendance',
+                                title: l10n.couldNotLoadAttendanceTitle,
                                 message: portalState.errorMessage!,
                               ),
                               const SizedBox(height: VidyaSpacing.sm),
                               FilledButton(
                                 onPressed: () => controller.loadAttendance(),
-                                child: const Text('Retry'),
+                                child: Text(l10n.retryButton),
                               ),
                             ],
                           )
@@ -167,13 +176,18 @@ class StudentTodayScreen extends ConsumerWidget {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    'Latest: ${formatHumanDate(latestEntry.attendanceDate)}',
+                                    l10n.latestAttendanceLabel(
+                                      formatHumanDate(
+                                        latestEntry.attendanceDate,
+                                        localeTag: localeTag,
+                                      ),
+                                    ),
                                     style: theme.textTheme.bodyMedium,
                                   ),
                                   Text(
                                     latestEntry.isNotMarked
-                                        ? 'Not marked'
-                                        : latestEntry.status!.label,
+                                        ? l10n.statusNotMarked
+                                        : localizedAttendanceStatus(l10n, latestEntry.status!),
                                     style: theme.textTheme.labelLarge?.copyWith(
                                       color: latestEntry.isNotMarked
                                           ? VidyaColors.textSecondary
@@ -187,7 +201,7 @@ class StudentTodayScreen extends ConsumerWidget {
                             )
                           else
                             Text(
-                              'No attendance marks recorded yet this month.',
+                              l10n.noMarksThisMonth,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: VidyaColors.textSecondary,
                               ),
@@ -198,19 +212,19 @@ class StudentTodayScreen extends ConsumerWidget {
                             runSpacing: VidyaSpacing.sm,
                             children: [
                               _MetricTile(
-                                label: 'Present',
+                                label: l10n.statusPresent,
                                 count: report.summary.presentCount,
                               ),
                               _MetricTile(
-                                label: 'Absent',
+                                label: l10n.statusAbsent,
                                 count: report.summary.absentCount,
                               ),
                               _MetricTile(
-                                label: 'Late',
+                                label: l10n.statusLate,
                                 count: report.summary.lateCount,
                               ),
                               _MetricTile(
-                                label: 'Not marked',
+                                label: l10n.statusNotMarked,
                                 count: report.summary.notMarkedCount,
                               ),
                             ],
@@ -221,7 +235,7 @@ class StudentTodayScreen extends ConsumerWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => context.go('/student/attendance'),
                               icon: const Icon(Icons.fact_check_outlined, size: 18),
-                              label: const Text('View Attendance'),
+                              label: Text(l10n.viewAttendanceButton),
                             ),
                           ),
                         ],
@@ -323,6 +337,7 @@ class _ConsentGateNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(VidyaSpacing.lg),
@@ -332,16 +347,15 @@ class _ConsentGateNotice extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const VidyaAlertBanner(
+                VidyaAlertBanner(
                   variant: VidyaAlertVariant.warning,
-                  title: 'Parental consent required',
-                  message:
-                      'Student portal access is currently paused because parental data processing consent is missing or withdrawn. Ask your parent or school office to enable it.',
+                  title: l10n.parentalConsentGateTitle,
+                  message: l10n.parentalConsentGateTodayBody,
                 ),
                 const SizedBox(height: VidyaSpacing.md),
                 FilledButton(
                   onPressed: onSignOut,
-                  child: const Text('Return to sign in'),
+                  child: Text(l10n.returnToSignInButton),
                 ),
               ],
             ),

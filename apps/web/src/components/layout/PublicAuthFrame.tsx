@@ -22,7 +22,7 @@ export function PublicAuthFrame({ children }: PublicAuthFrameProps) {
           </span>
           <span>
             <span className="vs-auth-brand__title">VidyaSetu</span>
-            <span className="vs-auth-brand__sub">SchoolSync LMS Admin Portal</span>
+            <span className="vs-auth-brand__sub">Admin Portal</span>
           </span>
         </Link>
 
@@ -37,7 +37,7 @@ export function PublicAuthFrame({ children }: PublicAuthFrameProps) {
       </main>
 
       <footer className="vs-auth-footer">
-        <p>SchoolSync LMS · VidyaSetu Trust Ledger</p>
+        <p>VidyaSetu · Trust Ledger</p>
         <p>All approvals, consents, and attendance actions are audit-logged.</p>
       </footer>
     </div>

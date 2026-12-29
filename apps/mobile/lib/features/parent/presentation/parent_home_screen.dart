@@ -1,10 +1,12 @@
 // Stitch-aligned Parent Home screen with child switcher, daily status summary, and consent alerts.
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/localized_labels.dart';
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/models/personal_attendance.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../../auth/application/auth_controller.dart';
@@ -15,16 +17,18 @@ import 'parent_child_switcher.dart';
 class ParentHomeScreen extends ConsumerWidget {
   const ParentHomeScreen({super.key});
 
-  String _firstName(String fullName) {
+  String _firstName(String fullName, AppLocalizations l10n) {
     final trimmed = fullName.trim();
     if (trimmed.isEmpty) {
-      return 'Parent';
+      return l10n.roleParent;
     }
     return trimmed.split(RegExp(r'\s+')).first;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final localeTag = intlLocaleTagForLanguage(l10n.localeName);
     final authState = ref.watch(authControllerProvider);
     final portalState = ref.watch(parentPortalControllerProvider);
     final theme = Theme.of(context);
@@ -49,14 +53,14 @@ class ParentHomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Hello, ${_firstName(user?.fullName ?? '')}',
+                    l10n.helloGreeting(_firstName(user?.fullName ?? '', l10n)),
                     style: theme.textTheme.displaySmall,
                   ),
                   const SizedBox(height: VidyaSpacing.xs),
                   Text(
                     school != null
-                        ? '${school.name} · Family portal'
-                        : 'Family attendance and consent portal',
+                        ? l10n.familyPortalForSchool(school.name)
+                        : l10n.familyPortalFallback,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: VidyaColors.textSecondary,
                     ),
@@ -75,7 +79,7 @@ class ParentHomeScreen extends ConsumerWidget {
                       children: [
                         VidyaAlertBanner(
                           variant: VidyaAlertVariant.error,
-                          title: 'Could not load linked children',
+                          title: l10n.loadChildrenErrorTitle,
                           message: portalState.childrenError!,
                         ),
                         const SizedBox(height: VidyaSpacing.md),
@@ -83,20 +87,18 @@ class ParentHomeScreen extends ConsumerWidget {
                           onPressed: () => ref
                               .read(parentPortalControllerProvider.notifier)
                               .loadInitial(),
-                          child: const Text('Retry'),
+                          child: Text(l10n.retryButton),
                         ),
                       ],
                     )
                   else if (activeChild == null)
-                    const VidyaCard(
+                    VidyaCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('No linked children yet'),
-                          SizedBox(height: VidyaSpacing.xs),
-                          Text(
-                            'Ask your school office to link your child to this parent account.',
-                          ),
+                          Text(l10n.noLinkedChildrenTitle),
+                          const SizedBox(height: VidyaSpacing.xs),
+                          Text(l10n.noLinkedChildrenBody),
                         ],
                       ),
                     )
@@ -114,11 +116,11 @@ class ParentHomeScreen extends ConsumerWidget {
                       VidyaAlertBanner(
                         variant: VidyaAlertVariant.warning,
                         title: !consentSummary.dataProcessingGranted
-                            ? 'Student portal access is paused'
-                            : 'ID card scan consent is paused',
+                            ? l10n.studentPortalPausedTitle
+                            : l10n.cardScanPausedTitle,
                         message: !consentSummary.dataProcessingGranted
-                            ? 'Data processing consent is missing or withdrawn. Attendance history stays visible here, while student activation and ID card scans are paused.'
-                            : 'ID card attendance scan consent is paused. Classroom roster marking remains available.',
+                            ? l10n.studentPortalPausedBody
+                            : l10n.cardScanPausedBody,
                       ),
                       const SizedBox(height: VidyaSpacing.sm),
                       Align(
@@ -126,7 +128,7 @@ class ParentHomeScreen extends ConsumerWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => context.go('/parent/consents'),
                           icon: const Icon(Icons.verified_user_outlined, size: 18),
-                          label: const Text('Review consents'),
+                          label: Text(l10n.reviewConsentsButton),
                         ),
                       ),
                       const SizedBox(height: VidyaSpacing.md),
@@ -139,13 +141,13 @@ class ParentHomeScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Attendance overview',
+                                  l10n.attendanceOverviewTitle,
                                   style: theme.textTheme.titleLarge,
                                 ),
                               ),
                               TextButton(
                                 onPressed: () => context.go('/parent/attendance'),
-                                child: const Text('Full history'),
+                                child: Text(l10n.fullHistoryButton),
                               ),
                             ],
                           ),
@@ -158,7 +160,7 @@ class ParentHomeScreen extends ConsumerWidget {
                           else if (portalState.attendanceError != null && report == null)
                             VidyaAlertBanner(
                               variant: VidyaAlertVariant.error,
-                              title: 'Attendance unavailable',
+                              title: l10n.attendanceUnavailableTitle,
                               message: portalState.attendanceError!,
                             )
                           else if (report != null) ...[
@@ -175,13 +177,18 @@ class ParentHomeScreen extends ConsumerWidget {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Latest: ${formatHumanDate(latestEntry.attendanceDate)}',
+                                      l10n.latestAttendanceLabel(
+                                        formatHumanDate(
+                                          latestEntry.attendanceDate,
+                                          localeTag: localeTag,
+                                        ),
+                                      ),
                                       style: theme.textTheme.bodyMedium,
                                     ),
                                     Text(
                                       latestEntry.isNotMarked
-                                          ? 'Not marked'
-                                          : latestEntry.status!.label,
+                                          ? l10n.statusNotMarked
+                                          : localizedAttendanceStatus(l10n, latestEntry.status!),
                                       style: theme.textTheme.labelLarge?.copyWith(
                                         color: latestEntry.isNotMarked
                                             ? VidyaColors.textSecondary
@@ -195,7 +202,7 @@ class ParentHomeScreen extends ConsumerWidget {
                               )
                             else
                               Text(
-                                'No daily records found in the current window.',
+                                l10n.noDailyRecordsInWindow,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: VidyaColors.textSecondary,
                                 ),
@@ -206,19 +213,19 @@ class ParentHomeScreen extends ConsumerWidget {
                               runSpacing: VidyaSpacing.sm,
                               children: [
                                 _MiniMetric(
-                                  label: 'Present',
+                                  label: l10n.statusPresent,
                                   value: report.summary.presentCount,
                                 ),
                                 _MiniMetric(
-                                  label: 'Absent',
+                                  label: l10n.statusAbsent,
                                   value: report.summary.absentCount,
                                 ),
                                 _MiniMetric(
-                                  label: 'Late',
+                                  label: l10n.statusLate,
                                   value: report.summary.lateCount,
                                 ),
                                 _MiniMetric(
-                                  label: 'Not marked',
+                                  label: l10n.statusNotMarked,
                                   value: report.summary.notMarkedCount,
                                 ),
                               ],
@@ -232,23 +239,26 @@ class ParentHomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Student record & safety', style: theme.textTheme.titleMedium),
+                          Text(
+                            l10n.studentRecordSafetyTitle,
+                            style: theme.textTheme.titleMedium,
+                          ),
                           const SizedBox(height: VidyaSpacing.sm),
                           _RecordDetailRow(
-                            label: 'Admission number',
+                            label: l10n.admissionNumberLabel,
                             value: activeChild.admissionNumber,
                           ),
                           const SizedBox(height: VidyaSpacing.xs),
                           _RecordDetailRow(
-                            label: 'Attendance card code',
+                            label: l10n.studentCardCodeLabel,
                             value: activeChild.studentCardCode,
                           ),
                           const SizedBox(height: VidyaSpacing.xs),
                           _RecordDetailRow(
-                            label: 'Student account',
+                            label: l10n.studentAccountLabel,
                             value: activeChild.activated
-                                ? 'Activated'
-                                : 'Waiting for student activation',
+                                ? l10n.studentActivatedLabel
+                                : l10n.studentWaitingActivationLabel,
                           ),
                           const SizedBox(height: VidyaSpacing.md),
                           SizedBox(
@@ -256,7 +266,7 @@ class ParentHomeScreen extends ConsumerWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => context.go('/parent/consents'),
                               icon: const Icon(Icons.lock_reset_outlined, size: 18),
-                              label: const Text('Manage consents & password reset'),
+                              label: Text(l10n.manageConsentsResetButton),
                             ),
                           ),
                         ],

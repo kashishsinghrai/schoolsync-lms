@@ -197,7 +197,7 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
 
           <div className="vs-sidebar__footer">
             <p className="vs-sidebar__footer-label">{roleLabel}</p>
-            <p className="vs-sidebar__footer-meta">SchoolSync Portal</p>
+            <p className="vs-sidebar__footer-meta">VidyaSetu Portal</p>
           </div>
         </div>
       </aside>

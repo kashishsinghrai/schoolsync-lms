@@ -1,9 +1,10 @@
 // Student Self Attendance History screen keeping NOT_MARKED separate from ABSENT and honoring consent gates.
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/vidya_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/personal_attendance_view.dart';
 import '../../../shared/widgets/vidya_components.dart';
 import '../../auth/application/auth_controller.dart';
@@ -15,6 +16,7 @@ class StudentAttendanceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(studentPortalControllerProvider);
     final controller = ref.read(studentPortalControllerProvider.notifier);
     final theme = Theme.of(context);
@@ -30,16 +32,15 @@ class StudentAttendanceScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const VidyaAlertBanner(
+                  VidyaAlertBanner(
                     variant: VidyaAlertVariant.warning,
-                    title: 'Parental consent required',
-                    message:
-                        'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing attendance.',
+                    title: l10n.parentalConsentGateTitle,
+                    message: l10n.parentalConsentGateAttendanceBody,
                   ),
                   const SizedBox(height: VidyaSpacing.md),
                   FilledButton(
                     onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-                    child: const Text('Return to sign in'),
+                    child: Text(l10n.returnToSignInButton),
                   ),
                 ],
               ),
@@ -61,10 +62,10 @@ class StudentAttendanceScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('My Attendance', style: theme.textTheme.displaySmall),
+                  Text(l10n.myAttendanceScreenTitle, style: theme.textTheme.displaySmall),
                   const SizedBox(height: VidyaSpacing.xs),
                   Text(
-                    'Daily attendance record (up to 93 days per range)',
+                    l10n.myAttendanceScreenSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: VidyaColors.textSecondary,
                     ),
@@ -84,7 +85,7 @@ class StudentAttendanceScreen extends ConsumerWidget {
                   if (state.errorMessage != null) ...[
                     VidyaAlertBanner(
                       variant: VidyaAlertVariant.error,
-                      title: 'Could not update attendance',
+                      title: l10n.couldNotLoadAttendanceTitle,
                       message: state.errorMessage!,
                     ),
                     const SizedBox(height: VidyaSpacing.md),
@@ -105,15 +106,13 @@ class StudentAttendanceScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: VidyaSpacing.md),
                     if (state.items.isEmpty)
-                      const VidyaCard(
+                      VidyaCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('No attendance days in this range'),
-                            SizedBox(height: VidyaSpacing.xs),
-                            Text(
-                              'Unmarked school days are listed as Not marked rather than Absent.',
-                            ),
+                            Text(l10n.noAttendanceDaysTitle),
+                            const SizedBox(height: VidyaSpacing.xs),
+                            Text(l10n.unmarkedDaysNote),
                           ],
                         ),
                       )
@@ -132,7 +131,7 @@ class StudentAttendanceScreen extends ConsumerWidget {
                                 height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Text('Load older days'),
+                            : Text(l10n.loadOlderDaysButton),
                       ),
                     ],
                   ],

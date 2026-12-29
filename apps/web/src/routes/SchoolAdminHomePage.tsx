@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { fetchDailyAttendanceReport } from '../api/attendanceApi'
 import { ApiError } from '../api/client'
 import {
   fetchSchoolDirectoryCounts,
@@ -9,7 +10,15 @@ import {
 } from '../api/schoolDirectoryApi'
 import { useAuth } from '../auth/useAuth'
 import { Alert, Badge, Card, CardBody, CardHeader, Icon, Skeleton } from '../components/ui'
-import { formatCount, formatRoleLabel, formatSchoolStatusLabel } from '../utils/labels'
+import type { DailyAttendanceReportResponse } from '../types/attendance'
+import { formatAttendanceErrorMessage } from '../utils/attendanceErrors'
+import {
+  formatCalendarDate,
+  formatCount,
+  formatRoleLabel,
+  formatSchoolStatusLabel,
+  formatSessionStatusLabel,
+} from '../utils/labels'
 
 export default function SchoolAdminHomePage() {
   const { user, school } = useAuth()
@@ -21,6 +30,12 @@ export default function SchoolAdminHomePage() {
   const [countsError, setCountsError] = useState<string | null>(null)
   const [requestId, setRequestId] = useState<string | null>(null)
   const [reloadTick, setReloadTick] = useState(0)
+
+  const [dailyReport, setDailyReport] = useState<DailyAttendanceReportResponse | null>(null)
+  const [loadingAttendance, setLoadingAttendance] = useState(canLoadDirectoryCounts)
+  const [attendanceError, setAttendanceError] = useState<string | null>(null)
+  const [attendanceRequestId, setAttendanceRequestId] = useState<string | null>(null)
+  const [attendanceReloadTick, setAttendanceReloadTick] = useState(0)
 
   useEffect(() => {
     if (!canLoadDirectoryCounts) {
@@ -61,12 +76,67 @@ export default function SchoolAdminHomePage() {
     }
   }, [canLoadDirectoryCounts, reloadTick])
 
+  useEffect(() => {
+    if (!canLoadDirectoryCounts) {
+      return
+    }
+    let active = true
+    const controller = new AbortController()
+
+    fetchDailyAttendanceReport({ limit: 50, offset: 0, signal: controller.signal })
+      .then((res) => {
+        if (!active) {
+          return
+        }
+        setDailyReport(res)
+        setAttendanceError(null)
+        setAttendanceRequestId(null)
+      })
+      .catch((err: unknown) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) {
+          return
+        }
+        setAttendanceError(
+          formatAttendanceErrorMessage(err, 'Could not load daily attendance summary right now.'),
+        )
+        if (err instanceof ApiError) {
+          setAttendanceRequestId(err.requestId)
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingAttendance(false)
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [canLoadDirectoryCounts, attendanceReloadTick])
+
   function handleRetryCounts() {
     setLoadingCounts(true)
     setCountsError(null)
     setRequestId(null)
     setReloadTick((prev) => prev + 1)
   }
+
+  function handleRetryAttendance() {
+    setLoadingAttendance(true)
+    setAttendanceError(null)
+    setAttendanceRequestId(null)
+    setAttendanceReloadTick((prev) => prev + 1)
+  }
+
+  const attentionSections = (dailyReport?.items ?? [])
+    .filter(
+      (item) =>
+        item.summary.not_marked_count > 0 ||
+        item.session_status === 'OPEN' ||
+        item.session_status === null,
+    )
+    .slice(0, 5)
 
   return (
     <div className="vs-stack">
@@ -149,6 +219,162 @@ export default function SchoolAdminHomePage() {
         ) : null
       ) : null}
 
+      {canLoadDirectoryCounts && attendanceError ? (
+        <Alert
+          variant="error"
+          title="Could not load today’s attendance pulse"
+          message={attendanceError}
+          requestId={attendanceRequestId}
+          retryLabel="Retry attendance"
+          onRetry={handleRetryAttendance}
+        />
+      ) : null}
+
+      {canLoadDirectoryCounts ? (
+        loadingAttendance && dailyReport === null ? (
+          <div className="vs-kpi-grid--4" aria-label="Loading daily attendance summary">
+            {[0, 1, 2, 3].map((idx) => (
+              <Card key={idx}>
+                <CardBody>
+                  <Skeleton lines={2} label="Loading attendance card" />
+                </CardBody>
+              </Card>
+            ))}
+          </div>
+        ) : dailyReport ? (
+          <div className="vs-stack">
+            <div className="vs-kpi-grid--4" aria-label="Today's attendance pulse">
+              <div className="vs-kpi-card">
+                <div className="vs-kpi-card__top">
+                  <p className="vs-kpi-card__label">Enrolled Today</p>
+                  <span className="vs-kpi-card__icon vs-kpi-icon--accent">
+                    <Icon name="attendance" size={18} />
+                  </span>
+                </div>
+                <p className="vs-kpi-card__value tabular-nums">
+                  {dailyReport.totals.total_students}
+                </p>
+                <p className="vs-kpi-card__hint tabular-nums">
+                  {formatCalendarDate(dailyReport.attendance_date)} ·{' '}
+                  {formatCount(dailyReport.total, 'active section')}
+                </p>
+              </div>
+
+              <div className="vs-kpi-card">
+                <div className="vs-kpi-card__top">
+                  <p className="vs-kpi-card__label">Present Today</p>
+                  <span className="vs-kpi-card__icon vs-kpi-icon--success">
+                    <Icon name="check" size={18} />
+                  </span>
+                </div>
+                <p className="vs-kpi-card__value tabular-nums">
+                  {dailyReport.totals.present_count}
+                </p>
+                <p className="vs-kpi-card__hint tabular-nums">
+                  {dailyReport.totals.marked_count} total marked ({dailyReport.totals.late_count}{' '}
+                  late)
+                </p>
+              </div>
+
+              <div className="vs-kpi-card">
+                <div className="vs-kpi-card__top">
+                  <p className="vs-kpi-card__label">Absent Today</p>
+                  <span className="vs-kpi-card__icon vs-kpi-icon--error">
+                    <Icon name="error" size={18} />
+                  </span>
+                </div>
+                <p className="vs-kpi-card__value tabular-nums">
+                  {dailyReport.totals.absent_count}
+                </p>
+                <p className="vs-kpi-card__hint">Explicitly marked absent</p>
+              </div>
+
+              <div className="vs-kpi-card">
+                <div className="vs-kpi-card__top">
+                  <p className="vs-kpi-card__label">Not Marked Today</p>
+                  <span
+                    className={`vs-kpi-card__icon ${
+                      dailyReport.totals.not_marked_count > 0
+                        ? 'vs-kpi-icon--warning'
+                        : 'vs-kpi-icon--neutral'
+                    }`}
+                  >
+                    <Icon name="warning" size={18} />
+                  </span>
+                </div>
+                <p className="vs-kpi-card__value tabular-nums">
+                  {dailyReport.totals.not_marked_count}
+                </p>
+                <p className="vs-kpi-card__hint">Separate from absent</p>
+              </div>
+            </div>
+
+            <Card>
+              <CardHeader
+                title="Sections Needing Attention"
+                subtitle="Sections with unmarked students or open attendance sessions for today."
+                actions={
+                  <div className="vs-row-actions">
+                    <Badge
+                      variant={attentionSections.length > 0 ? 'warning' : 'success'}
+                      numeric
+                    >
+                      {attentionSections.length > 0
+                        ? `${attentionSections.length} Pending`
+                        : 'All Clear'}
+                    </Badge>
+                    <Link to="/attendance" className="vs-btn vs-btn--secondary">
+                      View Daily Report
+                    </Link>
+                  </div>
+                }
+              />
+              <CardBody>
+                {dailyReport.total === 0 ? (
+                  <p className="vs-muted">
+                    No classes or sections are active for today’s date yet.{' '}
+                    <Link to="/classes">Set up classes and sections</Link>.
+                  </p>
+                ) : attentionSections.length === 0 ? (
+                  <p className="vs-muted">
+                    Every active section has completed today’s attendance marking.
+                  </p>
+                ) : (
+                  <div className="vs-attention-list">
+                    {attentionSections.map((item) => {
+                      const sessionMeta = formatSessionStatusLabel(item.session_status)
+                      return (
+                        <div key={item.section_id} className="vs-attention-item">
+                          <div className="vs-attention-item__main">
+                            <div className="vs-tag-list">
+                              <p className="vs-attention-item__title">
+                                {item.class_name} — {item.section_name}
+                              </p>
+                              <Badge variant={sessionMeta.variant}>{sessionMeta.label}</Badge>
+                            </div>
+                            <p className="vs-cell-sub tabular-nums">
+                              {item.summary.not_marked_count} not marked ·{' '}
+                              {item.summary.present_count} present · {item.summary.absent_count}{' '}
+                              absent of {item.summary.total_students} enrolled
+                            </p>
+                          </div>
+                          <Link
+                            to={`/attendance?sectionId=${encodeURIComponent(item.section_id)}&date=${encodeURIComponent(dailyReport.attendance_date)}`}
+                            className="vs-btn vs-btn--outline-primary"
+                          >
+                            Open Attendance
+                          </Link>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          </div>
+        ) : null
+      ) : null}
+
       <div className="vs-grid-2">
         <Card>
           <CardHeader
@@ -195,7 +421,10 @@ export default function SchoolAdminHomePage() {
 
               {canLoadDirectoryCounts ? (
                 <div className="vs-row-actions">
-                  <Link to="/people" className="vs-btn vs-btn--primary">
+                  <Link to="/attendance" className="vs-btn vs-btn--primary">
+                    Daily Attendance
+                  </Link>
+                  <Link to="/people" className="vs-btn vs-btn--secondary">
                     Students &amp; Teachers
                   </Link>
                   <Link to="/classes" className="vs-btn vs-btn--secondary">

@@ -540,11 +540,13 @@ Each PR delivers backend schema + API + UI + unit/widget/PostgreSQL security tes
 
 ---
 
-## 8. Open Questions Requiring Approval Before PR 6A
+## 8. Approved Decisions (Confirmed Before PR 6A)
 
-1. **Homework & Concern Attachment Storage (`PR 6B` / `6D`):** Should v1 store validated student homework photos and concern attachments on the API host/Docker volume served via authenticated FastAPI endpoints (`max 5 MB`, JPEG/PNG/PDF), or require S3/MinIO object storage from the start? *(Recommended: local volume storage behind an `AttachmentStorageAdapter` interface so S3/MinIO can swap in later.)*
-2. **Syllabus Shift Publish Behavior (`PR 6A`):** When School Admin adds a holiday or teacher leave, should syllabus target dates enter a **pending shift preview** waiting for `"Approve & Notify Parents"`, or immediately update what parents see? *(Recommended: pending shift preview + explicit approval to prevent noisy updates while admins edit the calendar.)*
-3. **Report Card Publication Timing (`PR 6C`):** Should parents and students see subject scores as soon as a Teacher publishes each individual `assessment`, or only after School Admin / Class Teacher marks an entire Term Report Card published? *(Recommended: per-assessment `PUBLISHED` status with optional Term lock by Class Teacher/Admin.)*
-4. **Online Fee Payments (`PR 6D`):** Should v1 `Parent — Fees & Receipts` show `"Pay at school / UPI instructions"` and display digital receipts for payments recorded by School Admin in `Fees Management`, deferring live Razorpay/Cashfree webhook settlement to a follow-up integration PR? *(Recommended: yes, manual Cash/UPI/Card receipt ledger first so there are zero unverified payment states.)*
-5. **Voice Concerns & Audio Listen (`PR 6D`):** Stitch includes `"Record Voice Message"` on Concerns and `"Listen"` audio playback on Parent screens. Should Phase 6 ship text + photo attachments cleanly in `6B`/`6D` alongside full screen-reader accessibility labels and defer binary audio recording/TTS until storage quotas and STT/TTS adapters are decided? *(Recommended: yes, text + image first.)*
-6. **Student Study Mode AI Hint Gating (`PR 6C`):** Should Student `generate_study_hint` require an explicit per-school `ai_study_hints_enabled` setting (`school_trust_slas` / school settings) in addition to parental `DATA_PROCESSING` consent? *(Recommended: yes, per-school opt-in plus parental consent.)*
+All six design questions were approved with the defaults below:
+
+1. **Homework & Concern Attachment Storage (`PR 6B` / `PR 6D`):** Store validated student photos and concern attachments on a local Docker/host volume behind an `AttachmentStorageAdapter` interface (`max 5 MB`, JPEG/PNG/PDF) served via authenticated FastAPI endpoints, allowing S3/MinIO swap later.
+2. **Syllabus Shift Publish Behavior (`PR 6A`):** Holidays and teacher leaves calculate a **pending shift preview** first, requiring explicit `"Approve & Notify Parents"` (`POST /api/v1/school/syllabus/shifts/approve`) before updating parent-visible shifted dates.
+3. **Report Card Publication Timing (`PR 6C`):** Expose subject marks to parents and students per `PUBLISHED` `assessment`, with optional term-level locking by School Admin / Class Teacher.
+4. **Online Fee Payments (`PR 6D`):** Ship a manual Cash/UPI/Card receipt ledger managed by School Admin in `Fees Management` (`REC-YYYY-NNNN`) first, showing payment instructions to Parents and deferring live Razorpay/Cashfree payment gateway webhooks to a follow-up PR.
+5. **Voice Concerns & Audio Playback (`PR 6D`):** Ship text + optional image attachments with full screen-reader accessibility labels first, deferring binary voice recording and TTS audio pipelines.
+6. **Study Mode AI Hint Gating (`PR 6C`):** Gate `generate_study_hint` on an explicit per-school `ai_study_hints_enabled` flag in addition to active parental `DATA_PROCESSING` consent.

@@ -82,6 +82,56 @@ describe('Authenticated Admin AppShell', () => {
           headers: { 'Content-Type': 'application/json' },
         })
       }
+      if (url.includes('/api/v1/school/attendance/reports/daily')) {
+        return new Response(
+          JSON.stringify({
+            school_id: school.id,
+            attendance_date: '2026-12-29',
+            totals: {
+              total_students: 25,
+              marked_count: 20,
+              not_marked_count: 5,
+              present_count: 18,
+              absent_count: 2,
+              late_count: 0,
+              half_day_count: 0,
+              excused_count: 0,
+              consent_pending_count: 1,
+            },
+            items: [
+              {
+                section_id: 'sec-1',
+                section_name: 'Section A',
+                class_id: 'cls-1',
+                class_name: 'Class 8',
+                grade_level: 8,
+                academic_year_id: 'yr-1',
+                academic_year_name: '2026-2027',
+                session_id: null,
+                session_status: null,
+                summary: {
+                  total_students: 25,
+                  marked_count: 20,
+                  not_marked_count: 5,
+                  present_count: 18,
+                  absent_count: 2,
+                  late_count: 0,
+                  half_day_count: 0,
+                  excused_count: 0,
+                  consent_pending_count: 1,
+                },
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        )
+      }
       throw new Error(`Unexpected fetch URL: ${url}`)
     })
   })
@@ -107,6 +157,10 @@ describe('Authenticated Admin AppShell', () => {
     expect(await screen.findByText('1 teacher in directory')).toBeInTheDocument()
     expect(screen.getByText('25 students in directory')).toBeInTheDocument()
     expect(screen.getByText('18 parents in directory')).toBeInTheDocument()
+    expect(await screen.findByText('Not Marked Today')).toBeInTheDocument()
+    expect(screen.getByText('Sections Needing Attention')).toBeInTheDocument()
+    expect(screen.getByText('Class 8 — Section A')).toBeInTheDocument()
+    expect(screen.getByText(/5 not marked · 18 present · 2 absent/)).toBeInTheDocument()
 
     // Ensure duplicate Status key-value row is removed from School Details card.
     const schoolDetailsCard = screen.getByText('School Details').closest('section')
@@ -139,6 +193,10 @@ describe('Authenticated Admin AppShell', () => {
     expect(screen.queryByRole('link', { name: /Academic Calendar/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Subjects/i })).not.toBeInTheDocument()
     const sidebarNav = within(screen.getByLabelText('Primary administration navigation'))
+    expect(sidebarNav.getByRole('link', { name: 'Attendance' })).toHaveAttribute(
+      'href',
+      '/attendance',
+    )
     expect(sidebarNav.getByRole('link', { name: 'Students & Teachers' })).toHaveAttribute(
       'href',
       '/people',

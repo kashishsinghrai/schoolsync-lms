@@ -501,6 +501,27 @@ describe('Platform Admin Screens', () => {
       if (url.includes('/api/v1/school/parents')) {
         return jsonResponse({ items: [], total: 2, limit: 1, offset: 0 })
       }
+      if (url.includes('/api/v1/school/attendance/reports/daily')) {
+        return jsonResponse({
+          school_id: approvedSchool.id,
+          attendance_date: '2026-12-29',
+          totals: {
+            total_students: 0,
+            marked_count: 0,
+            not_marked_count: 0,
+            present_count: 0,
+            absent_count: 0,
+            late_count: 0,
+            half_day_count: 0,
+            excused_count: 0,
+            consent_pending_count: 0,
+          },
+          items: [],
+          total: 0,
+          limit: 50,
+          offset: 0,
+        })
+      }
       throw new Error(`Unexpected fetch URL: ${url}`)
     })
 

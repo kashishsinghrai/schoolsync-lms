@@ -17,6 +17,7 @@ import sys
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, make_url
@@ -108,6 +109,7 @@ def seed_e2e_auth_records(
     *,
     settings: Settings,
     include_onboarding_fixtures: bool = False,
+    include_attendance_fixtures: bool = False,
 ) -> dict[str, str]:
     """Insert clean isolated test principals, pending school token, and reset token."""
     tag = uuid.uuid4().hex[:8].upper()
@@ -649,6 +651,155 @@ def seed_e2e_auth_records(
             ]
         )
 
+    if include_attendance_fixtures:
+        local_today = now.astimezone(ZoneInfo(school.timezone)).date()
+        past_cutoff_date = local_today - timedelta(days=3)
+
+        # Grant card scan consent for Student One only so E2E covers both valid scans and
+        # blocked CONSENT_REQUIRED scans on Student Two.
+        db.add(
+            ParentConsent(
+                school_id=school.id,
+                parent_id=parent_user.id,
+                student_id=student_user_1.id,
+                consent_type=ConsentType.ATTENDANCE_CARD,
+                consent_version="v1.0",
+                status=ConsentStatus.GRANTED,
+                captured_via=ConsentCaptureChannel.WEB_PORTAL,
+                recorded_by_id=parent_user.id,
+                notes="Card scan enabled by parent portal",
+                created_at=now - timedelta(days=4),
+            )
+        )
+
+        current_year = AcademicYear(
+            school_id=school.id,
+            name="2026-2027",
+            start_date=local_today - timedelta(days=60),
+            end_date=local_today + timedelta(days=240),
+            is_current=True,
+        )
+        att_class = SchoolClass(
+            school_id=school.id,
+            name="Class 8",
+            grade_level=8,
+            is_active=True,
+        )
+        db.add_all([current_year, att_class])
+        db.flush()
+
+        section_a = Section(
+            school_id=school.id,
+            academic_year_id=current_year.id,
+            class_id=att_class.id,
+            name="Section A",
+            room_label="Room 201",
+            capacity=40,
+            is_active=True,
+        )
+        section_b = Section(
+            school_id=school.id,
+            academic_year_id=current_year.id,
+            class_id=att_class.id,
+            name="Section B",
+            room_label="Room 202",
+            capacity=40,
+            is_active=True,
+        )
+        db.add_all([section_a, section_b])
+        db.flush()
+
+        db.add_all(
+            [
+                StudentEnrolment(
+                    school_id=school.id,
+                    academic_year_id=current_year.id,
+                    section_id=section_a.id,
+                    student_id=student_user_1.id,
+                    roll_number=1,
+                    status=EnrolmentStatus.ACTIVE,
+                    start_date=local_today - timedelta(days=30),
+                    enrolled_by_id=school_admin.id,
+                ),
+                StudentEnrolment(
+                    school_id=school.id,
+                    academic_year_id=current_year.id,
+                    section_id=section_a.id,
+                    student_id=student_user_2.id,
+                    roll_number=2,
+                    status=EnrolmentStatus.ACTIVE,
+                    start_date=local_today - timedelta(days=30),
+                    enrolled_by_id=school_admin.id,
+                ),
+                StudentEnrolment(
+                    school_id=school.id,
+                    academic_year_id=current_year.id,
+                    section_id=section_b.id,
+                    student_id=student_user_att.id,
+                    roll_number=1,
+                    status=EnrolmentStatus.ACTIVE,
+                    start_date=local_today - timedelta(days=30),
+                    enrolled_by_id=school_admin.id,
+                ),
+            ]
+        )
+
+        # Seed Section B as SUBMITTED for today while keeping Section A completely unmarked.
+        sec_b_today_session = AttendanceSession(
+            school_id=school.id,
+            academic_year_id=current_year.id,
+            section_id=section_b.id,
+            attendance_date=local_today,
+            status=AttendanceSessionStatus.SUBMITTED,
+            version=1,
+            opened_by_id=teacher_user.id,
+            submitted_by_id=teacher_user.id,
+            submitted_at=now - timedelta(hours=1),
+        )
+        # Seed a closed teacher-window session 3 days ago on Section A with one marked row
+        # and one unmarked student so past-cutoff reason rules can be verified live.
+        sec_a_past_session = AttendanceSession(
+            school_id=school.id,
+            academic_year_id=current_year.id,
+            section_id=section_a.id,
+            attendance_date=past_cutoff_date,
+            status=AttendanceSessionStatus.OPEN,
+            version=1,
+            opened_by_id=teacher_user.id,
+        )
+        db.add_all([sec_b_today_session, sec_a_past_session])
+        db.flush()
+
+        db.add_all(
+            [
+                AttendanceRecord(
+                    school_id=school.id,
+                    session_id=sec_b_today_session.id,
+                    section_id=section_b.id,
+                    student_id=student_user_att.id,
+                    attendance_date=local_today,
+                    status=AttendanceStatus.PRESENT,
+                    capture_mode=AttendanceCaptureMode.ROSTER,
+                    consent_state=AttendanceConsentState.GRANTED,
+                    marked_by_id=teacher_user.id,
+                    version=1,
+                ),
+                AttendanceRecord(
+                    school_id=school.id,
+                    session_id=sec_a_past_session.id,
+                    section_id=section_a.id,
+                    student_id=student_user_1.id,
+                    attendance_date=past_cutoff_date,
+                    status=AttendanceStatus.PRESENT,
+                    capture_mode=AttendanceCaptureMode.ROSTER,
+                    consent_state=AttendanceConsentState.GRANTED,
+                    marked_by_id=teacher_user.id,
+                    version=1,
+                ),
+            ]
+        )
+        db.flush()
+
     db.commit()
     result = {
         "school_code": school_code,
@@ -680,6 +831,19 @@ def seed_e2e_auth_records(
                 "expired_teacher_invite_email": expired_teacher_invite_email,
             }
         )
+    if include_attendance_fixtures:
+        local_today = now.astimezone(ZoneInfo(school.timezone)).date()
+        past_cutoff_date = local_today - timedelta(days=3)
+        result.update(
+            {
+                "att_today": local_today.isoformat(),
+                "att_past_date": past_cutoff_date.isoformat(),
+                "att_student_one_name": "E2E Demo Student One",
+                "att_student_one_card": f"CARD-E2E-1-{tag}",
+                "att_student_two_name": "E2E Demo Student Two",
+                "att_student_two_card": f"CARD-E2E-2-{tag}",
+            }
+        )
     return result
 
 
@@ -695,6 +859,11 @@ def main() -> int:
         "--include-onboarding-fixtures",
         action="store_true",
         help="Also seed onboarding invites and personal parent revocation fixtures.",
+    )
+    parser.add_argument(
+        "--include-attendance-fixtures",
+        action="store_true",
+        help="Also seed current academic year, active sections, and attendance sessions.",
     )
     args = parser.parse_args()
 
@@ -713,6 +882,7 @@ def main() -> int:
                 db,
                 settings=settings,
                 include_onboarding_fixtures=args.include_onboarding_fixtures,
+                include_attendance_fixtures=args.include_attendance_fixtures,
             )
     finally:
         engine.dispose()

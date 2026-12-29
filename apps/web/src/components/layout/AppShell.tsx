@@ -21,6 +21,11 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     exact: true,
   },
   {
+    to: '/attendance',
+    label: 'Attendance',
+    icon: 'attendance',
+  },
+  {
     to: '/academic-years',
     label: 'Academic Years',
     icon: 'calendar',

@@ -13,6 +13,7 @@ const VerifyEmailPage = lazy(() => import('./routes/VerifyEmailPage'))
 const ForgotPasswordPage = lazy(() => import('./routes/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
 const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
+const AttendanceDashboardPage = lazy(() => import('./routes/AttendanceDashboardPage'))
 const AcademicYearsPage = lazy(() => import('./routes/AcademicYearsPage'))
 const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
 const PeopleProfilesPage = lazy(() => import('./routes/PeopleProfilesPage'))
@@ -77,6 +78,18 @@ export function AppRoutes() {
             element={
               <RequireAuth>
                 <SchoolWorkspaceEntry />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/attendance"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Daily Attendance">
+                    <AttendanceDashboardPage />
+                  </AppShell>
+                </RequireRole>
               </RequireAuth>
             }
           />

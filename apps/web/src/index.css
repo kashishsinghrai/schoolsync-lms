@@ -1357,8 +1357,21 @@ textarea {
   gap: var(--space-md);
 }
 
+.vs-kpi-grid--4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+@media (max-width: 1120px) {
+  .vs-kpi-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
-  .vs-kpi-grid {
+  .vs-kpi-grid,
+  .vs-kpi-grid--4 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1416,6 +1429,16 @@ textarea {
 .vs-kpi-icon--error {
   background-color: var(--color-error-soft);
   color: #991b1b;
+}
+
+.vs-kpi-icon--accent {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.vs-kpi-icon--neutral {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
 }
 
 .vs-kpi-card__value {
@@ -1850,4 +1873,77 @@ textarea {
   border: 0;
   padding: 0;
   margin: 0;
+}
+
+/* Attendance dashboard, attention queue, card-scan bar, and roster marking controls */
+.vs-attention-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-attention-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.vs-attention-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.vs-attention-item:last-child {
+  padding-bottom: 0;
+}
+
+.vs-attention-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vs-attention-item__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.vs-attendance-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-subtle);
+}
+
+.vs-inline-card-scan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-md);
+  align-items: end;
+}
+
+.vs-roster-mark-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.vs-roster-mark-cell .vs-select {
+  min-width: 140px;
+}
+
+.vs-roster-mark-cell .vs-input {
+  min-width: 170px;
 }

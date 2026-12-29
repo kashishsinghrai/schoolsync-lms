@@ -15,7 +15,11 @@ import '../features/auth/presentation/gate_screens.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/redeem_assisted_reset_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
-import '../features/home/presentation/role_home_screen.dart';
+import '../features/parent/presentation/parent_attendance_screen.dart';
+import '../features/parent/presentation/parent_consents_screen.dart';
+import '../features/parent/presentation/parent_home_screen.dart';
+import '../features/student/presentation/student_attendance_screen.dart';
+import '../features/student/presentation/student_today_screen.dart';
 import '../features/teacher/presentation/mark_attendance_screen.dart';
 import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
 import '../features/teacher/presentation/teacher_today_screen.dart';
@@ -168,11 +172,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/parent/home',
-            builder: (context, state) => const RoleHomeScreen(),
+            builder: (context, state) => const ParentHomeScreen(),
+          ),
+          GoRoute(
+            path: '/parent/attendance',
+            builder: (context, state) => const ParentAttendanceScreen(),
+          ),
+          GoRoute(
+            path: '/parent/consents',
+            builder: (context, state) => const ParentConsentsScreen(),
           ),
           GoRoute(
             path: '/student/today',
-            builder: (context, state) => const RoleHomeScreen(),
+            builder: (context, state) => const StudentTodayScreen(),
+          ),
+          GoRoute(
+            path: '/student/attendance',
+            builder: (context, state) => const StudentAttendanceScreen(),
           ),
           GoRoute(
             path: '/account',
@@ -217,6 +233,30 @@ class _RolePortalShell extends ConsumerWidget {
       if (user.role == UserRole.teacher)
         (
           '/teacher/attendance',
+          NavigationDestination(
+            icon: const Icon(Icons.fact_check_outlined),
+            label: l10n.attendanceTabLabel,
+          ),
+        ),
+      if (user.role == UserRole.parent) ...[
+        (
+          '/parent/attendance',
+          NavigationDestination(
+            icon: const Icon(Icons.fact_check_outlined),
+            label: l10n.attendanceTabLabel,
+          ),
+        ),
+        (
+          '/parent/consents',
+          NavigationDestination(
+            icon: const Icon(Icons.verified_user_outlined),
+            label: l10n.consentsTabLabel,
+          ),
+        ),
+      ],
+      if (user.role == UserRole.student)
+        (
+          '/student/attendance',
           NavigationDestination(
             icon: const Icon(Icons.fact_check_outlined),
             label: l10n.attendanceTabLabel,

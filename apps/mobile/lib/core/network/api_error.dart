@@ -149,6 +149,32 @@ String formatFriendlyApiError(ApiError error) {
     'INVALID_RESET_TOKEN' || 'RESET_TOKEN_EXPIRED' || 'RESET_TOKEN_ALREADY_USED' || 'RESET_TOKEN_REVOKED' =>
       error.message,
     'INVALID_RESET_CODE' || 'STUDENT_NOT_ACTIVATED' => error.message,
+    'TEACHER_NOT_ASSIGNED_TO_SECTION' =>
+      'You are not actively assigned to this section.',
+    'SECTION_NOT_FOUND' =>
+      'This section could not be found in your school.',
+    'INCOMPLETE_ROSTER_SUBMISSION' =>
+      'Every enrolled student must be marked before submitting. Use Save Progress to save partial attendance.',
+    'ATTENDANCE_CONFLICT' =>
+      'Some students already have a different mark recorded for this date. Review each conflict before saving.',
+    'ATTENDANCE_VERSION_CONFLICT' =>
+      'This attendance record was updated elsewhere. Reload the section before retrying.',
+    'IDEMPOTENCY_CONFLICT' =>
+      'This save request matched an earlier request ID with different entries. Reload and save again.',
+    'ATTENDANCE_LOCKED' =>
+      'This attendance session is locked by a school administrator and can no longer be edited here.',
+    'CORRECTION_WINDOW_CLOSED' =>
+      'The teacher edit window for this date has closed. Contact your school administrator for updates.',
+    'FUTURE_ATTENDANCE_FORBIDDEN' =>
+      'Future dates cannot be marked or inspected.',
+    'DATE_OUTSIDE_ACADEMIC_YEAR' =>
+      'The chosen date falls outside this section academic year.',
+    'NO_STUDENTS_ENROLLED_ON_DATE' =>
+      'No students are enrolled in this section on the selected date.',
+    'STUDENT_NOT_ENROLLED_ON_DATE' =>
+      'One or more students are not enrolled in this section on the selected date.',
+    'STUDENT_NOT_FOUND' =>
+      'No student in your school matched that card code.',
     'NETWORK_UNAVAILABLE' || 'REQUEST_TIMEOUT' => error.message,
     _ => error.message,
   };

@@ -2,6 +2,12 @@
 
 import type { BadgeVariant } from '../components/ui'
 import type { EnrolmentStatus, TeacherAssignmentRole } from '../types/academic'
+import type {
+  AttendanceCaptureMode,
+  AttendanceMarkingStatus,
+  AttendanceSessionStatus,
+  AttendanceStatus,
+} from '../types/attendance'
 import type { SchoolStatus, UserRole } from '../types/auth'
 import type {
   ConsentCaptureChannel,
@@ -83,9 +89,14 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   STUDENT_ENROLLED: 'Student enrolled in section',
   STUDENT_ENROLMENT_TRANSFERRED: 'Student transferred between sections',
   STUDENT_ENROLMENT_WITHDRAWN: 'Student withdrawn from section',
+  ATTENDANCE_MARKED: 'Attendance marked',
+  ATTENDANCE_ADMIN_LATE_MARK: 'Late attendance recorded by admin',
+  ATTENDANCE_CORRECTED: 'Attendance corrected',
+  ATTENDANCE_ADMIN_OVERRIDE: 'Attendance overridden by admin',
   ATTENDANCE_SESSION_SUBMITTED: 'Attendance saved for section',
   ATTENDANCE_SESSION_LOCKED: 'Attendance locked',
   ATTENDANCE_SESSION_UNLOCKED: 'Attendance unlocked',
+  CARD_SCAN_BLOCKED_CONSENT: 'Card scan blocked (missing consent)',
   USER_LOGGED_IN: 'Signed in',
   ADMIN_EMAIL_VERIFIED: 'Admin email verified',
   LOGOUT: 'Signed out',
@@ -140,6 +151,31 @@ const CAPTURE_CHANNEL_LABELS: Record<string, string> = {
   MOBILE_APP: 'Mobile app',
   WEB_PORTAL: 'Web portal',
   ADMIN_OFFLINE_FORM: 'Signed paper form',
+}
+
+const ATTENDANCE_STATUS_META: Record<
+  AttendanceStatus,
+  { label: string; variant: BadgeVariant }
+> = {
+  PRESENT: { label: 'Present', variant: 'success' },
+  ABSENT: { label: 'Absent', variant: 'error' },
+  LATE: { label: 'Late', variant: 'warning' },
+  HALF_DAY: { label: 'Half day', variant: 'warning' },
+  EXCUSED: { label: 'Excused', variant: 'accent' },
+}
+
+const SESSION_STATUS_META: Record<
+  AttendanceSessionStatus,
+  { label: string; variant: BadgeVariant }
+> = {
+  OPEN: { label: 'Open', variant: 'warning' },
+  SUBMITTED: { label: 'Submitted', variant: 'success' },
+  LOCKED: { label: 'Locked', variant: 'accent' },
+}
+
+const ATTENDANCE_CAPTURE_MODE_LABELS: Record<AttendanceCaptureMode, string> = {
+  ROSTER: 'Roster',
+  CARD_SCAN: 'Card scan',
 }
 
 function humanizeToken(raw: string): string {
@@ -245,6 +281,43 @@ export function formatCaptureChannelLabel(
   return CAPTURE_CHANNEL_LABELS[channel] ?? humanizeToken(channel)
 }
 
+export function formatAttendanceStatusLabel(
+  status: AttendanceStatus | string | null | undefined,
+  markingStatus?: AttendanceMarkingStatus,
+): { label: string; variant: BadgeVariant } {
+  if (markingStatus === 'NOT_MARKED' || !status) {
+    return { label: 'Not marked', variant: 'neutral' }
+  }
+  if (status in ATTENDANCE_STATUS_META) {
+    return ATTENDANCE_STATUS_META[status as AttendanceStatus]
+  }
+  return { label: humanizeToken(status), variant: 'neutral' }
+}
+
+export function formatSessionStatusLabel(
+  status: AttendanceSessionStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (!status) {
+    return { label: 'Not started', variant: 'neutral' }
+  }
+  if (status in SESSION_STATUS_META) {
+    return SESSION_STATUS_META[status as AttendanceSessionStatus]
+  }
+  return { label: humanizeToken(status), variant: 'neutral' }
+}
+
+export function formatAttendanceCaptureModeLabel(
+  mode: AttendanceCaptureMode | string | null | undefined,
+): string {
+  if (!mode) {
+    return 'Not marked'
+  }
+  if (mode in ATTENDANCE_CAPTURE_MODE_LABELS) {
+    return ATTENDANCE_CAPTURE_MODE_LABELS[mode as AttendanceCaptureMode]
+  }
+  return humanizeToken(mode)
+}
+
 function formatDetailScalar(key: string, value: unknown): string {
   const text = String(value)
   if (key === 'status') {
@@ -254,7 +327,19 @@ function formatDetailScalar(key: string, value: unknown): string {
     if (text in CONSENT_STATUS_LABELS) {
       return CONSENT_STATUS_LABELS[text] ?? text
     }
+    if (text in ATTENDANCE_STATUS_META) {
+      return ATTENDANCE_STATUS_META[text as AttendanceStatus].label
+    }
+    if (text in SESSION_STATUS_META) {
+      return SESSION_STATUS_META[text as AttendanceSessionStatus].label
+    }
     return humanizeToken(text)
+  }
+  if (key === 'capture_mode') {
+    return formatAttendanceCaptureModeLabel(text)
+  }
+  if (key === 'consent_state') {
+    return text === 'GRANTED' ? 'Granted' : text === 'CONSENT_PENDING' ? 'Consent pending' : humanizeToken(text)
   }
   if (key === 'role') {
     return formatRoleLabel(text)
@@ -321,6 +406,9 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
   start_date: 'Start date',
   end_date: 'End date',
   attendance_date: 'Date',
+  capture_mode: 'Marked via',
+  consent_state: 'Consent state',
+  late_mark_reason: 'Late entry note',
   revoked_sessions: 'Sessions signed out',
   revoked_previous_codes: 'Prior codes cancelled',
 }

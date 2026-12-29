@@ -52,6 +52,14 @@ const SCHOOL_ACTION_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'STUDENT_ENROLLED', label: 'Student enrolled in section' },
   { value: 'STUDENT_ENROLMENT_TRANSFERRED', label: 'Student transferred between sections' },
   { value: 'STUDENT_ENROLMENT_WITHDRAWN', label: 'Student withdrawn from section' },
+  { value: 'ATTENDANCE_MARKED', label: 'Attendance marked' },
+  { value: 'ATTENDANCE_ADMIN_LATE_MARK', label: 'Late attendance recorded by admin' },
+  { value: 'ATTENDANCE_CORRECTED', label: 'Attendance corrected' },
+  { value: 'ATTENDANCE_ADMIN_OVERRIDE', label: 'Attendance overridden by admin' },
+  { value: 'ATTENDANCE_SESSION_SUBMITTED', label: 'Attendance saved for section' },
+  { value: 'ATTENDANCE_SESSION_LOCKED', label: 'Attendance locked' },
+  { value: 'ATTENDANCE_SESSION_UNLOCKED', label: 'Attendance unlocked' },
+  { value: 'CARD_SCAN_BLOCKED_CONSENT', label: 'Card scan blocked (missing consent)' },
 ]
 
 const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
@@ -67,6 +75,8 @@ const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'section', label: 'Section' },
   { value: 'teacher_section_assignment', label: 'Teacher assignment' },
   { value: 'student_enrolment', label: 'Student enrolment' },
+  { value: 'attendance_session', label: 'Attendance session' },
+  { value: 'attendance_record', label: 'Attendance record' },
   { value: 'school', label: 'School' },
 ]
 

@@ -10,9 +10,21 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  className?: string
+  closeOnEscape?: boolean
+  closeOnBackdropClick?: boolean
 }
 
-export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) {
+export function Modal({
+  isOpen,
+  title,
+  onClose,
+  children,
+  footer,
+  className = '',
+  closeOnEscape = true,
+  closeOnBackdropClick = true,
+}: ModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
@@ -31,7 +43,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
     dialogRef.current?.focus()
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && closeOnEscape) {
         event.preventDefault()
         onCloseRef.current()
       }
@@ -42,7 +54,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
       document.removeEventListener('keydown', handleKeyDown)
       previousFocusRef.current?.focus()
     }
-  }, [isOpen])
+  }, [isOpen, closeOnEscape])
 
   if (!isOpen) {
     return null
@@ -52,7 +64,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
     <div
       className="vs-modal-backdrop"
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (closeOnBackdropClick && event.target === event.currentTarget) {
           onCloseRef.current()
         }
       }}
@@ -63,7 +75,7 @@ export function Modal({ isOpen, title, onClose, children, footer }: ModalProps) 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="vs-modal"
+        className={`vs-modal ${className}`.trim()}
       >
         <header className="vs-modal__header">
           <h2 id={titleId} className="vs-modal__title">

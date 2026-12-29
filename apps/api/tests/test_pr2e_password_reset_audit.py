@@ -1252,8 +1252,18 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
         ).status_code
         == 200
     )
+    assert (
+        client.post(
+            f"/api/v1/parent/children/{student_a.id}/consents",
+            json={"consent_type": "DATA_PROCESSING", "status": "GRANTED"},
+            headers={"Authorization": f"Bearer {parent_a_tok}"},
+        ).status_code
+        == 201
+    )
     student_b = data_b["student"]
+    parent_b = data_b["parent"]
     assert isinstance(student_b, User)
+    assert isinstance(parent_b, User)
     assert (
         client.post(
             f"/api/v1/school/students/{student_b.id}/reset-password",
@@ -1262,7 +1272,8 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
         == 200
     )
 
-    # Append synthetic audit rows via runtime INSERT to test secret redaction and non-PII allowlist.
+    # Append synthetic audit rows via runtime INSERT to test secret redaction, cross-school
+    # name scoping, and non-PII platform allowlist.
     with session_factory() as db:
         with db.begin():
             db.add_all(
@@ -1276,6 +1287,18 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
                         entity_id=student_a.id,
                         before_state={"password_hash": "raw_argon2", "safe_note": "alpha"},
                         after_state={"reset_token": "leak_me_not", "secret": "s3cr3t"},
+                    ),
+                    AuditLog(
+                        school_id=school_a.id,
+                        actor_user_id=admin_a.id,
+                        actor_role="SCHOOL_ADMIN",
+                        action="CROSS_SCHOOL_NAME_PROBE",
+                        entity_type="parent_consent",
+                        entity_id=None,
+                        after_state={
+                            "student_id": str(student_b.id),
+                            "parent_id": str(parent_b.id),
+                        },
                     ),
                     AuditLog(
                         school_id=None,
@@ -1336,6 +1359,17 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
     assert str(school_b.id) not in all_a.text
     assert "PLATFORM_SECRET_CHECK" not in all_a.text
 
+    # School A consent/link rows include scoped student_name & parent_name; foreign IDs stay null.
+    consent_logs = [item for item in items_a if item["action"] == "PARENT_CONSENT_RECORDED"]
+    assert len(consent_logs) == 1
+    assert consent_logs[0]["student_name"] == student_a.full_name
+    assert consent_logs[0]["parent_name"] == parent_a.full_name
+
+    cross_probe_logs = [item for item in items_a if item["action"] == "CROSS_SCHOOL_NAME_PROBE"]
+    assert len(cross_probe_logs) == 1
+    assert cross_probe_logs[0]["student_name"] is None
+    assert cross_probe_logs[0]["parent_name"] is None
+
     filtered_redacted = client.get(
         "/api/v1/school/audit-logs?action=TEST_REDACTION_CHECK",
         headers={"Authorization": f"Bearer {admin_a_tok}"},
@@ -1343,6 +1377,7 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
     assert filtered_redacted.status_code == 200
     red_items = filtered_redacted.json()["items"]
     assert len(red_items) == 1
+    assert red_items[0]["student_name"] == student_a.full_name
     # Assert the audit redactor replaced sensitive keys with its literal "[REDACTED]" placeholder.
     assert red_items[0]["before_state"]["password_hash"] == "[REDACTED]"  # noqa: S105
     assert red_items[0]["before_state"]["safe_note"] == "alpha"
@@ -1362,7 +1397,11 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
     # Personal student/parent/staff identifiers and raw secrets must NEVER appear.
     forbidden_strings = (
         student_a.email or "",
+        student_a.full_name,
         parent_a.email or "",
+        parent_a.full_name,
+        student_b.full_name,
+        parent_b.full_name,
         str(data_a["admission_number"]),
         str(data_a["card_code"]),
         "pii_student@school.test",
@@ -1378,5 +1417,12 @@ def test_audit_log_endpoints_isolation_pii_and_redaction(
             )
 
     serialized_items = json.dumps(plat_json["items"])
-    for forbidden_key in ('"actor_user_id"', '"ip_address"', '"user_agent"', '"before_state"'):
+    for forbidden_key in (
+        '"actor_user_id"',
+        '"ip_address"',
+        '"user_agent"',
+        '"before_state"',
+        '"student_name"',
+        '"parent_name"',
+    ):
         assert forbidden_key not in serialized_items

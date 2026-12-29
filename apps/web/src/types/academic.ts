@@ -245,7 +245,9 @@ export interface StudentDirectoryItem {
   activated_at: string | null
   active_parent_count: number
   data_processing_granted: boolean
+  data_processing_revoked: boolean
   attendance_card_granted: boolean
+  attendance_card_revoked: boolean
   current_enrolment: StudentCurrentEnrolmentBrief | null
   created_at: string
   updated_at: string

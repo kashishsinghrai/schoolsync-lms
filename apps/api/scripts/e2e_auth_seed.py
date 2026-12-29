@@ -27,7 +27,11 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 from app.core.config import Settings  # noqa: E402
-from app.core.security import generate_opaque_token, hash_password  # noqa: E402
+from app.core.security import (  # noqa: E402
+    generate_opaque_token,
+    generate_short_code_token,
+    hash_password,
+)
 from app.models import (  # noqa: E402
     AcademicYear,
     AttendanceCaptureMode,
@@ -36,10 +40,20 @@ from app.models import (  # noqa: E402
     AttendanceSession,
     AttendanceSessionStatus,
     AttendanceStatus,
+    AuditLog,
+    ConsentCaptureChannel,
+    ConsentStatus,
+    ConsentType,
     EmailVerificationToken,
     EnrolmentStatus,
+    Invite,
+    InviteRole,
+    LinkStatus,
+    ParentConsent,
+    ParentStudent,
     PasswordResetChannel,
     PasswordResetToken,
+    RelationshipType,
     School,
     SchoolClass,
     SchoolStatus,
@@ -89,7 +103,12 @@ def _build_runtime_password() -> str:
     return f"E2e!{secrets.token_urlsafe(15)}"
 
 
-def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
+def seed_e2e_auth_records(
+    db: Session,
+    *,
+    settings: Settings,
+    include_onboarding_fixtures: bool = False,
+) -> dict[str, str]:
     """Insert clean isolated test principals, pending school token, and reset token."""
     tag = uuid.uuid4().hex[:8].upper()
     now = datetime.now(UTC)
@@ -377,6 +396,38 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
     )
     db.flush()
 
+    # Flush ParentStudent links before inserting ParentConsent rows so PostgreSQL
+    # foreign key fk_parent_consents_link sees committed link rows first.
+    for linked_stu in (student_user_1, student_user_2, student_user_att):
+        db.add(
+            ParentStudent(
+                school_id=school.id,
+                parent_id=parent_user.id,
+                student_id=linked_stu.id,
+                relationship_type=RelationshipType.MOTHER,
+                status=LinkStatus.ACTIVE,
+                verified_by_id=school_admin.id,
+            )
+        )
+    db.flush()
+
+    for linked_stu in (student_user_1, student_user_2, student_user_att):
+        db.add(
+            ParentConsent(
+                school_id=school.id,
+                parent_id=parent_user.id,
+                student_id=linked_stu.id,
+                consent_type=ConsentType.DATA_PROCESSING,
+                consent_version="v1.0",
+                status=ConsentStatus.GRANTED,
+                captured_via=ConsentCaptureChannel.ADMIN_OFFLINE_FORM,
+                recorded_by_id=school_admin.id,
+                notes="Signed admission consent slip (pre-activation)",
+                created_at=now - timedelta(days=5),
+            )
+        )
+    db.flush()
+
     archive_year = AcademicYear(
         school_id=school.id,
         name="2024-2025",
@@ -470,8 +521,136 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         )
     )
 
+    pending_parent_invite_email = f"pending_parent_{tag.lower()}@e2e.test"
+    expired_teacher_invite_email = f"expired_teacher_{tag.lower()}@e2e.test"
+    pending_student_name = "Kabir Pending Activation E2E"
+    pending_student_admission_number = f"E2E-ADM-4-{tag}"
+
+    if include_onboarding_fixtures:
+        pending_student = User(
+            school_id=school.id,
+            role=UserRole.STUDENT,
+            full_name=pending_student_name,
+            username=f"e2e_pending_{tag.lower()}",
+            password_hash=None,
+            is_active=True,
+            activated_at=None,
+        )
+        db.add(pending_student)
+        db.flush()
+        db.add(
+            StudentProfile(
+                school_id=school.id,
+                user_id=pending_student.id,
+                admission_number=pending_student_admission_number,
+                student_card_code=f"CARD-E2E-4-{tag}",
+                grade_level=8,
+            )
+        )
+        _, student_code_digest = generate_short_code_token(
+            app_settings=settings,
+            user_id=pending_student.id,
+        )
+        _, parent_invite_digest = generate_opaque_token()
+        _, expired_invite_digest = generate_opaque_token()
+        db.add_all(
+            [
+                Invite(
+                    school_id=school.id,
+                    target_user_id=pending_student.id,
+                    role=InviteRole.STUDENT,
+                    email=None,
+                    phone=None,
+                    token_hash=student_code_digest,
+                    attempt_count=0,
+                    max_attempts=5,
+                    invited_by_id=school_admin.id,
+                    expires_at=now + timedelta(days=7),
+                ),
+                Invite(
+                    school_id=school.id,
+                    target_user_id=None,
+                    role=InviteRole.PARENT,
+                    email=pending_parent_invite_email,
+                    phone="+919876500112",
+                    token_hash=parent_invite_digest,
+                    attempt_count=0,
+                    max_attempts=5,
+                    invited_by_id=school_admin.id,
+                    expires_at=now + timedelta(hours=48),
+                ),
+                Invite(
+                    school_id=school.id,
+                    target_user_id=None,
+                    role=InviteRole.TEACHER,
+                    email=expired_teacher_invite_email,
+                    phone=None,
+                    token_hash=expired_invite_digest,
+                    attempt_count=0,
+                    max_attempts=5,
+                    invited_by_id=school_admin.id,
+                    expires_at=now - timedelta(hours=2),
+                ),
+            ]
+        )
+
+        # Record a subsequent personal mobile revocation on the already-linked and activated
+        # student Aarav Attendance Guard E2E, suspending portal access until re-granted.
+        consent_row = ParentConsent(
+            school_id=school.id,
+            parent_id=parent_user.id,
+            student_id=student_user_att.id,
+            consent_type=ConsentType.DATA_PROCESSING,
+            consent_version="v1.0",
+            status=ConsentStatus.REVOKED,
+            captured_via=ConsentCaptureChannel.MOBILE_APP,
+            recorded_by_id=parent_user.id,
+            notes="Withdrawn personally on parent mobile app",
+            created_at=now - timedelta(minutes=2),
+        )
+        db.add(consent_row)
+        student_user_att.token_version += 1
+        db.flush()
+
+        db.add_all(
+            [
+                AuditLog(
+                    school_id=school.id,
+                    actor_user_id=parent_user.id,
+                    actor_role=UserRole.PARENT,
+                    action="PARENT_CONSENT_RECORDED",
+                    entity_type="parent_consent",
+                    entity_id=consent_row.id,
+                    created_at=now - timedelta(minutes=2),
+                    after_state={
+                        "parent_id": str(parent_user.id),
+                        "student_id": str(student_user_att.id),
+                        "consent_type": ConsentType.DATA_PROCESSING.value,
+                        "consent_version": "v1.0",
+                        "status": ConsentStatus.REVOKED.value,
+                        "captured_via": ConsentCaptureChannel.MOBILE_APP.value,
+                    },
+                ),
+                AuditLog(
+                    school_id=school.id,
+                    actor_user_id=parent_user.id,
+                    actor_role=UserRole.PARENT,
+                    action="STUDENT_CONSENT_ACCESS_SUSPENDED",
+                    entity_type="user",
+                    entity_id=student_user_att.id,
+                    created_at=now - timedelta(minutes=2),
+                    after_state={
+                        "student_id": str(student_user_att.id),
+                        "reason": "DATA_PROCESSING_CONSENT_MISSING",
+                        "trigger": "PARENT_CONSENT_REVOKED",
+                        "new_token_version": student_user_att.token_version,
+                    },
+                ),
+            ]
+        )
+
     db.commit()
-    return {
+    result = {
         "school_code": school_code,
         "school_name": school.name,
         "school_admin_email": school_admin_email,
@@ -492,6 +671,16 @@ def seed_e2e_auth_records(db: Session, *, settings: Settings) -> dict[str, str]:
         "suspend_school_name": suspend_school.name,
         "app_env": settings.app_env,
     }
+    if include_onboarding_fixtures:
+        result.update(
+            {
+                "pending_student_name": pending_student_name,
+                "pending_student_admission_number": pending_student_admission_number,
+                "pending_parent_invite_email": pending_parent_invite_email,
+                "expired_teacher_invite_email": expired_teacher_invite_email,
+            }
+        )
+    return result
 
 
 def main() -> int:
@@ -501,6 +690,11 @@ def main() -> int:
         "--output-file",
         required=True,
         help="Path to write temporary JSON credentials for the Playwright runner.",
+    )
+    parser.add_argument(
+        "--include-onboarding-fixtures",
+        action="store_true",
+        help="Also seed onboarding invites and personal parent revocation fixtures.",
     )
     args = parser.parse_args()
 
@@ -515,7 +709,11 @@ def main() -> int:
     try:
         with session_local() as db:
             db.execute(text("SELECT 1"))
-            data = seed_e2e_auth_records(db, settings=settings)
+            data = seed_e2e_auth_records(
+                db,
+                settings=settings,
+                include_onboarding_fixtures=args.include_onboarding_fixtures,
+            )
     finally:
         engine.dispose()
 

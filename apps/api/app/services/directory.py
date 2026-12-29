@@ -39,7 +39,7 @@ from app.schemas.directory import (
     UpdateStudentProfileRequest,
 )
 from app.services.audit import record_audit_log
-from app.services.consent import get_consent_flags_for_students
+from app.services.consent import get_consent_status_flags_for_students
 from app.services.password_reset import revoke_user_sessions
 
 _USER_CONSTRAINT_ERRORS: dict[str, tuple[str, str]] = {
@@ -222,7 +222,7 @@ def _hydrate_student_items(
     ).all()
     parent_counts = {sid: int(cnt) for sid, cnt in parent_count_rows}
 
-    consent_flags = get_consent_flags_for_students(
+    consent_flags = get_consent_status_flags_for_students(
         db,
         school_id=school_id,
         student_ids=student_ids,
@@ -309,7 +309,9 @@ def _hydrate_student_items(
 
     items: list[StudentDirectoryItem] = []
     for student, profile in pairs:
-        dp_granted, card_granted = consent_flags.get(student.id, (False, False))
+        dp_granted, dp_revoked, card_granted, card_revoked = consent_flags.get(
+            student.id, (False, False, False, False)
+        )
         items.append(
             StudentDirectoryItem(
                 id=student.id,
@@ -325,7 +327,9 @@ def _hydrate_student_items(
                 activated_at=student.activated_at,
                 active_parent_count=parent_counts.get(student.id, 0),
                 data_processing_granted=dp_granted,
+                data_processing_revoked=dp_revoked,
                 attendance_card_granted=card_granted,
+                attendance_card_revoked=card_revoked,
                 current_enrolment=enrolment_by_student.get(student.id),
                 created_at=student.created_at,
                 updated_at=student.updated_at,
@@ -624,14 +628,30 @@ def list_invites_directory(
     school_id = _require_school_id(school_admin)
     now = datetime.now(UTC)
     inviter = aliased(User)
+    target_user = aliased(User)
+    target_profile = aliased(StudentProfile)
 
     stmt = (
-        select(Invite, inviter.full_name)
+        select(Invite, inviter.full_name, target_user.full_name, target_profile.admission_number)
         .outerjoin(
             inviter,
             and_(
                 inviter.school_id == Invite.school_id,
                 inviter.id == Invite.invited_by_id,
+            ),
+        )
+        .outerjoin(
+            target_user,
+            and_(
+                target_user.school_id == Invite.school_id,
+                target_user.id == Invite.target_user_id,
+            ),
+        )
+        .outerjoin(
+            target_profile,
+            and_(
+                target_profile.school_id == Invite.school_id,
+                target_profile.user_id == target_user.id,
             ),
         )
         .where(Invite.school_id == school_id)
@@ -643,6 +663,8 @@ def list_invites_directory(
             or_(
                 Invite.email.ilike(pattern, escape="\\"),
                 Invite.phone.ilike(pattern, escape="\\"),
+                target_user.full_name.ilike(pattern, escape="\\"),
+                target_profile.admission_number.ilike(pattern, escape="\\"),
             )
         )
     if role_filter is not None:
@@ -682,6 +704,8 @@ def list_invites_directory(
             school_id=school_id,
             role=row[0].role,
             target_user_id=row[0].target_user_id,
+            target_student_name=row[2] if row[0].role == InviteRole.STUDENT else None,
+            target_admission_number=row[3] if row[0].role == InviteRole.STUDENT else None,
             email=row[0].email,
             phone=row[0].phone,
             status=_derive_invite_status(row[0], now=now),

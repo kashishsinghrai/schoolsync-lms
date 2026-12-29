@@ -1041,3 +1041,83 @@ def test_profile_edits_validation_uniqueness_concurrency_and_session_revocation(
     assert f"Meera Updated {tag}" not in plat_text
     assert new_parent_phone not in plat_text
     assert shared_emergency_phone not in plat_text
+
+
+def test_invites_directory_lists_contactless_student_invites_cleanly(
+    pg_api_bundle: tuple[
+        TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]
+    ],
+) -> None:
+    """Contact-less student provisioning creates null-email invites that list without 500."""
+    client, _email_adapter, _settings, session_factory = pg_api_bundle
+    data = _seed_school_fixture(session_factory, prefix="CLINV")
+    admin_hdr = _login_headers(
+        client,
+        school_code=str(data["school_code"]),
+        role="SCHOOL_ADMIN",
+        email=str(data["admin_email"]),
+        password=str(data["password"]),
+    )
+    tag = _uid_tag().lower()
+    created = client.post(
+        "/api/v1/school/students",
+        json={
+            "full_name": f"Contactless Pupil {tag}",
+            "admission_number": f"CL-{tag}",
+            "grade_level": 6,
+        },
+        headers=admin_hdr,
+    )
+    assert created.status_code == 201, created.text
+    student_id = created.json()["student_id"]
+
+    res = client.get("/api/v1/school/invites?status=PENDING&role=STUDENT", headers=admin_hdr)
+    assert res.status_code == 200, res.text
+    items = res.json()["items"]
+    matching = [row for row in items if row["target_user_id"] == student_id]
+    assert len(matching) == 1
+    assert matching[0]["email"] is None
+    assert matching[0]["status"] == "PENDING"
+    assert matching[0]["target_student_name"] == f"Contactless Pupil {tag}"
+    assert matching[0]["target_admission_number"] == f"CL-{tag}"
+
+    search_res = client.get(
+        f"/api/v1/school/invites?role=STUDENT&q=CL-{tag}",
+        headers=admin_hdr,
+    )
+    assert search_res.status_code == 200
+    assert any(row["target_user_id"] == student_id for row in search_res.json()["items"])
+
+    # Linking a parent and revoking DATA_PROCESSING sets data_processing_revoked on student list.
+    parent_hdr = _login_headers(
+        client,
+        school_code=str(data["school_code"]),
+        role="PARENT",
+        email=str(data["parent_email"]),
+        password=str(data["password"]),
+    )
+    assert (
+        client.post(
+            f"/api/v1/school/students/{student_id}/parents",
+            json={"parent_id": str(data["parent_id"]), "relationship_type": "MOTHER"},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            f"/api/v1/parent/children/{student_id}/consents",
+            json={"consent_type": "DATA_PROCESSING", "status": "REVOKED"},
+            headers=parent_hdr,
+        ).status_code
+        == 201
+    )
+    stu_list = client.get(
+        f"/api/v1/school/students?q=CL-{tag}",
+        headers=admin_hdr,
+    )
+    assert stu_list.status_code == 200
+    stu_row = stu_list.json()["items"][0]
+    assert stu_row["data_processing_granted"] is False
+    assert stu_row["data_processing_revoked"] is True
+

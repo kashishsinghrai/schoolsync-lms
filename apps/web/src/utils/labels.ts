@@ -3,6 +3,13 @@
 import type { BadgeVariant } from '../components/ui'
 import type { EnrolmentStatus, TeacherAssignmentRole } from '../types/academic'
 import type { SchoolStatus, UserRole } from '../types/auth'
+import type {
+  ConsentCaptureChannel,
+  ConsentStatus,
+  ConsentType,
+  InviteStatus,
+  RelationshipType,
+} from '../types/people'
 
 const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: 'Platform Admin',
@@ -54,6 +61,36 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   STUDENT_CONSENT_ACCESS_SUSPENDED: 'Student access paused after consent change',
   TEACHER_PROFILE_UPDATED: 'Teacher profile updated',
   PARENT_PROFILE_UPDATED: 'Parent profile updated',
+  STUDENT_PROFILE_UPDATED: 'Student profile updated',
+  STUDENT_ACTIVATION_CODE_REISSUED: 'Activation code reissued',
+  STUDENT_ACTIVATION_CODE_LOCKED: 'Activation code locked after failed tries',
+  PARENT_STUDENT_LINKED: 'Parent linked to student',
+  PARENT_STUDENT_LINK_REACTIVATED: 'Parent link reactivated',
+  PARENT_STUDENT_LINK_REVOKED: 'Parent link revoked',
+  PARENT_CONSENT_RECORDED: 'Consent decision recorded',
+  ASSISTED_RESET_ISSUED: 'Assisted password reset code issued',
+  ASSISTED_RESET_REDEEMED: 'Assisted password reset used',
+  ASSISTED_RESET_CODE_LOCKED: 'Assisted reset code locked after failed tries',
+  SCHOOL_TIMEZONE_UPDATED: 'School timezone updated',
+  ACADEMIC_YEAR_CREATED: 'Academic year created',
+  ACADEMIC_YEAR_SET_CURRENT: 'Current academic year changed',
+  CLASS_CREATED: 'Class created',
+  CLASS_UPDATED: 'Class updated',
+  SECTION_CREATED: 'Section created',
+  SECTION_UPDATED: 'Section updated',
+  TEACHER_SECTION_ASSIGNED: 'Teacher assigned to section',
+  TEACHER_SECTION_UNASSIGNED: 'Teacher unassigned from section',
+  STUDENT_ENROLLED: 'Student enrolled in section',
+  STUDENT_ENROLMENT_TRANSFERRED: 'Student transferred between sections',
+  STUDENT_ENROLMENT_WITHDRAWN: 'Student withdrawn from section',
+  ATTENDANCE_SESSION_SUBMITTED: 'Attendance saved for section',
+  ATTENDANCE_SESSION_LOCKED: 'Attendance locked',
+  ATTENDANCE_SESSION_UNLOCKED: 'Attendance unlocked',
+  USER_LOGGED_IN: 'Signed in',
+  ADMIN_EMAIL_VERIFIED: 'Admin email verified',
+  LOGOUT: 'Signed out',
+  LOGOUT_ALL: 'Signed out on all devices',
+  PASSWORD_RESET: 'Password updated',
 }
 
 const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -63,6 +100,29 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   parent_consent: 'Guardian consent',
   password_reset_token: 'Password reset',
   email_verification_token: 'Email check',
+  student_profile: 'Student profile',
+  parent_student: 'Parent link',
+  academic_year: 'Academic year',
+  school_class: 'Class',
+  section: 'Section',
+  teacher_section_assignment: 'Teacher assignment',
+  student_enrolment: 'Student enrolment',
+  attendance_session: 'Attendance session',
+  attendance_record: 'Attendance record',
+}
+
+const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
+  MOTHER: 'Mother',
+  FATHER: 'Father',
+  GUARDIAN: 'Guardian',
+  OTHER: 'Other guardian',
+}
+
+const INVITE_STATUS_META: Record<InviteStatus, { label: string; variant: BadgeVariant }> = {
+  PENDING: { label: 'Pending', variant: 'warning' },
+  ACCEPTED: { label: 'Accepted', variant: 'success' },
+  EXPIRED: { label: 'Expired', variant: 'neutral' },
+  REVOKED: { label: 'Cancelled', variant: 'error' },
 }
 
 const CONSENT_TYPE_LABELS: Record<string, string> = {
@@ -137,6 +197,54 @@ export function formatAuditEntityLabel(entityType: string): string {
   return AUDIT_ENTITY_LABELS[normalized] ?? humanizeToken(normalized)
 }
 
+export function formatRelationshipLabel(
+  relationship: RelationshipType | string | null | undefined,
+): string {
+  if (relationship && relationship in RELATIONSHIP_LABELS) {
+    return RELATIONSHIP_LABELS[relationship as RelationshipType]
+  }
+  return relationship ? humanizeToken(relationship) : 'Guardian'
+}
+
+export function formatInviteStatusLabel(
+  status: InviteStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in INVITE_STATUS_META) {
+    return INVITE_STATUS_META[status as InviteStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Unknown', variant: 'neutral' }
+}
+
+export function formatConsentTypeLabel(
+  consentType: ConsentType | string | null | undefined,
+): string {
+  if (!consentType) {
+    return 'Consent'
+  }
+  return CONSENT_TYPE_LABELS[consentType] ?? humanizeToken(consentType)
+}
+
+export function formatConsentStatusLabel(
+  status: ConsentStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status === 'GRANTED') {
+    return { label: 'Granted', variant: 'success' }
+  }
+  if (status === 'REVOKED') {
+    return { label: 'Withdrawn', variant: 'error' }
+  }
+  return { label: status ? humanizeToken(status) : 'Unknown', variant: 'neutral' }
+}
+
+export function formatCaptureChannelLabel(
+  channel: ConsentCaptureChannel | string | null | undefined,
+): string {
+  if (!channel) {
+    return 'Unknown'
+  }
+  return CAPTURE_CHANNEL_LABELS[channel] ?? humanizeToken(channel)
+}
+
 function formatDetailScalar(key: string, value: unknown): string {
   const text = String(value)
   if (key === 'status') {
@@ -154,11 +262,29 @@ function formatDetailScalar(key: string, value: unknown): string {
   if (key === 'consent_type') {
     return CONSENT_TYPE_LABELS[text] ?? humanizeToken(text)
   }
+  if (key === 'relationship_type') {
+    return formatRelationshipLabel(text)
+  }
+  if (key === 'assignment_role') {
+    return formatAssignmentRoleLabel(text)
+  }
   if (key === 'captured_via') {
     return CAPTURE_CHANNEL_LABELS[text] ?? humanizeToken(text)
   }
+  if (key === 'delivery_channel') {
+    if (text === 'ADMIN_ASSISTED') {
+      return 'School office slip'
+    }
+    if (text === 'PARENT_ASSISTED') {
+      return 'Parent app/portal'
+    }
+    return humanizeToken(text)
+  }
   if (key === 'client_platform') {
     return text.toUpperCase() === 'MOBILE' ? 'Mobile app' : 'Web browser'
+  }
+  if (key === 'start_date' || key === 'end_date' || key === 'attendance_date') {
+    return formatCalendarDate(text)
   }
   if (typeof value === 'boolean') {
     return value ? 'Yes' : 'No'
@@ -171,14 +297,32 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
   identity_verified_note: 'Verification note',
   rejection_reason: 'Reason',
   reason: 'Reason',
+  correction_reason: 'Correction note',
   role: 'Role',
   client_platform: 'Signed in via',
   consent_type: 'Consent',
   consent_version: 'Policy',
   captured_via: 'Submitted via',
+  relationship_type: 'Relationship',
+  assignment_role: 'Assignment role',
+  delivery_channel: 'Delivery',
   status: 'Status',
   email_verified: 'Email verified',
   activated: 'Account ready',
+  is_active: 'Account active',
+  is_current: 'Current year',
+  full_name: 'Name',
+  admission_number: 'Admission no.',
+  student_card_code: 'Card code',
+  grade_level: 'Grade',
+  name: 'Name',
+  timezone: 'Timezone',
+  roll_number: 'Roll no.',
+  start_date: 'Start date',
+  end_date: 'End date',
+  attendance_date: 'Date',
+  revoked_sessions: 'Sessions signed out',
+  revoked_previous_codes: 'Prior codes cancelled',
 }
 
 export function formatAuditDetails(metadata: Record<string, unknown> | null): string[] {

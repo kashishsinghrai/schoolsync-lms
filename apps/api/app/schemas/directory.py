@@ -201,7 +201,9 @@ class StudentDirectoryItem(BaseModel):
     activated_at: datetime | None
     active_parent_count: int
     data_processing_granted: bool
+    data_processing_revoked: bool = False
     attendance_card_granted: bool
+    attendance_card_revoked: bool = False
     current_enrolment: StudentCurrentEnrolmentBrief | None
     created_at: datetime
     updated_at: datetime
@@ -261,7 +263,9 @@ class InviteDirectoryItem(BaseModel):
     school_id: uuid.UUID
     role: InviteRole
     target_user_id: uuid.UUID | None
-    email: str
+    target_student_name: str | None = None
+    target_admission_number: str | None = None
+    email: str | None
     phone: str | None
     status: InviteStatus
     attempt_count: int

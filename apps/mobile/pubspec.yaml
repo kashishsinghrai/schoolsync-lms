@@ -18,6 +18,9 @@ dependencies:
   dio: ^5.8.0+1
   flutter_secure_storage: ^9.2.4
   intl: any
+  mobile_scanner: ^7.5.1
+  permission_handler: ^13.1.1
+  uuid: ^4.7.0
 
 dev_dependencies:
   flutter_test:

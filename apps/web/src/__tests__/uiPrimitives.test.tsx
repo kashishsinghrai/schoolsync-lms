@@ -15,6 +15,7 @@ import {
   Skeleton,
   Table,
 } from '../components/ui'
+import { formatCalendarDate, formatIsoDatesInText } from '../utils/labels'
 
 describe('VidyaSetu UI primitives', () => {
   afterEach(() => {
@@ -192,5 +193,12 @@ describe('VidyaSetu UI primitives', () => {
     shouldThrow = false
     await user.click(screen.getByRole('button', { name: 'Reload view' }))
     expect(screen.getByText('Recovered widget')).toBeInTheDocument()
+  })
+
+  it('formats calendar and embedded error dates in consistent Indian medium format', () => {
+    expect(formatCalendarDate('2026-12-29')).toBe('29 Dec 2026')
+    expect(formatIsoDatesInText('Date 2026-12-29 is outside 2026-04-01 to 2027-03-31.')).toBe(
+      'Date 29 Dec 2026 is outside 1 Apr 2026 to 31 Mar 2027.',
+    )
   })
 })

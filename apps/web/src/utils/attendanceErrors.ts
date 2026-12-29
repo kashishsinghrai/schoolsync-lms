@@ -1,6 +1,7 @@
 // Plain-language error formatter translating Phase 3 attendance and override errors for admins.
 
 import { ApiError } from '../api/client'
+import { formatIsoDatesInText } from './labels'
 
 function readDetailList(details: unknown, key: string): unknown[] | null {
   if (typeof details !== 'object' || details === null || Array.isArray(details)) {
@@ -11,15 +12,17 @@ function readDetailList(details: unknown, key: string): unknown[] | null {
 }
 
 function humanizeAttendanceFields(message: string): string {
-  return message
-    .replace(/\battendance_date\b/g, 'attendance date')
-    .replace(/\bcorrection_reason\b/g, 'correction reason')
-    .replace(/\bstudent_card_code\b/g, 'attendance card code')
-    .replace(/\bclient_request_id\b/g, 'submission reference')
-    .replace(/\bexpected_version\b/g, 'record state')
-    .replace(/\bSCHOOL_ADMIN\b/g, 'School Admin')
-    .replace(/\bDATA_PROCESSING\b/g, 'data processing')
-    .replace(/\bATTENDANCE_CARD\b/g, 'attendance card')
+  return formatIsoDatesInText(
+    message
+      .replace(/\battendance_date\b/g, 'attendance date')
+      .replace(/\bcorrection_reason\b/g, 'correction reason')
+      .replace(/\bstudent_card_code\b/g, 'attendance card code')
+      .replace(/\bclient_request_id\b/g, 'submission reference')
+      .replace(/\bexpected_version\b/g, 'record state')
+      .replace(/\bSCHOOL_ADMIN\b/g, 'School Admin')
+      .replace(/\bDATA_PROCESSING\b/g, 'data processing')
+      .replace(/\bATTENDANCE_CARD\b/g, 'attendance card'),
+  )
 }
 
 export function formatAttendanceErrorMessage(

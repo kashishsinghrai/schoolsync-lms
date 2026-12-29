@@ -70,7 +70,7 @@ describe('Authentication Flows and Route Guards', () => {
     const firstRender = renderRoutes('/')
     expect(await screen.findByText('Choose admin portal to sign in')).toBeInTheDocument()
     expect(
-      screen.getByText(/Teachers, parents, and students sign in through the SchoolSync mobile app/i),
+      screen.getByText(/Teachers, parents, and students sign in through the VidyaSetu mobile app/i),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Keep me signed in/i)).not.toBeInTheDocument()
     expect(document.body.textContent ?? '').not.toContain('in-memory')
@@ -249,7 +249,7 @@ describe('Authentication Flows and Route Guards', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Use the SchoolSync Mobile App')).toBeInTheDocument()
+    expect(await screen.findByText('Use the VidyaSetu Mobile App')).toBeInTheDocument()
     expect(screen.getByText(/registered as Teacher/i)).toBeInTheDocument()
     expect(document.body.textContent ?? '').not.toContain('TEACHER')
     expect(screen.queryByText('Secret Admin Content')).not.toBeInTheDocument()

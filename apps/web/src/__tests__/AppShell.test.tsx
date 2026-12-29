@@ -169,9 +169,17 @@ describe('Authenticated Admin AppShell', () => {
 
     // Ensure zero developer jargon, PR numbers, API paths, or raw DB enum labels appear.
     const bodyText = document.body.textContent ?? ''
-    for (const forbidden of ['PR 4', '/api/v1/', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'Verify Session']) {
+    for (const forbidden of [
+      'PR 4',
+      '/api/v1/',
+      'SCHOOL_ADMIN',
+      'SUPER_ADMIN',
+      'Verify Session',
+      'SchoolSync Portal',
+    ]) {
       expect(bodyText).not.toContain(forbidden)
     }
+    expect(screen.getByText('VidyaSetu Portal')).toBeInTheDocument()
 
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skipLink).toHaveAttribute('href', '#main-content')

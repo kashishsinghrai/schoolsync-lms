@@ -511,6 +511,11 @@ export function formatCalendarDate(isoDate: string | null | undefined): string {
   }).format(utcDate)
 }
 
+// Rewrites embedded YYYY-MM-DD backend dates in alert/error text into Indian medium dates.
+export function formatIsoDatesInText(text: string): string {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (raw) => formatCalendarDate(raw))
+}
+
 export function shiftCalendarDate(
   isoDate: string | null | undefined,
   deltaDays: number,

@@ -77,7 +77,7 @@ test('School Admin login, CSRF-protected cookie restore on reload, role guard, a
   await expect(page).toHaveURL(/\/login\?next=%2F/)
   await expect(page.getByText('Choose admin portal to sign in')).toBeVisible()
   await expect(
-    page.getByText('Teachers, parents, and students sign in through the SchoolSync mobile app.'),
+    page.getByText('Teachers, parents, and students sign in through the VidyaSetu mobile app.'),
   ).toBeVisible()
   expect(refreshRequests).toHaveLength(0)
 

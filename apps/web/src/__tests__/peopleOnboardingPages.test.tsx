@@ -684,7 +684,7 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
             )
           }
           const nextRecord: ConsentRecordResponse = {
-            id: '99999999-9999-9999-9999-999999999992',
+            id: `99999999-9999-9999-9999-${String(consentRecords.length + 1).padStart(12, '0')}`,
             school_id: SCHOOL_ID,
             parent_id: payload.parent_id,
             student_id: STUDENT_1_ID,
@@ -730,6 +730,32 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
       ).toBeDisabled()
       expect(consentPostCalls).toBe(0)
 
+      // 1b. Recording an ADMIN_OFFLINE_FORM REVOKED entry must leave "Grant consent" disabled
+      // when that same parent personally revoked earlier for DATA_PROCESSING.
+      await user.click(within(modal).getByLabelText('Withdraw consent'))
+      const paperNoteInput = within(modal).getByLabelText(/Paper Form Reference/i)
+      await user.type(paperNoteInput, 'Signed paper withdrawal #399')
+      await user.click(within(modal).getByRole('button', { name: 'Save Paper Consent Record' }))
+      expect(
+        await within(modal).findByText(
+          'Recorded offline data processing decision for Sneha Sharma.',
+        ),
+      ).toBeInTheDocument()
+      expect(consentPostCalls).toBe(1)
+      expect(within(modal).getByText('Cannot override parent decision')).toBeInTheDocument()
+      expect(within(modal).getByLabelText('Grant consent')).toBeDisabled()
+
+      // Switch to Attendance card, select Grant consent, then switch back to Data processing:
+      // "Grant consent" and Save button must still stay locked/disabled.
+      await user.selectOptions(within(modal).getByLabelText(/Consent Category/i), 'ATTENDANCE_CARD')
+      expect(within(modal).getByLabelText('Grant consent')).toBeEnabled()
+      await user.click(within(modal).getByLabelText('Grant consent'))
+      await user.selectOptions(within(modal).getByLabelText(/Consent Category/i), 'DATA_PROCESSING')
+      expect(within(modal).getByLabelText('Grant consent')).toBeDisabled()
+      expect(
+        within(modal).getByRole('button', { name: 'Save Paper Consent Record' }),
+      ).toBeDisabled()
+
       // 2. Switching to Attendance card allows recording signed paper form for that category.
       await user.selectOptions(within(modal).getByLabelText(/Consent Category/i), 'ATTENDANCE_CARD')
       expect(within(modal).getByLabelText('Grant consent')).toBeEnabled()
@@ -743,7 +769,7 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
           'Recorded offline attendance card decision for Sneha Sharma.',
         ),
       ).toBeInTheDocument()
-      expect(consentPostCalls).toBe(1)
+      expect(consentPostCalls).toBe(2)
 
       // 3. Link second parent via searchable picker (no raw Parent UUID input) & confirm revoke.
       expect(within(modal).queryByLabelText(/Parent ID/i)).not.toBeInTheDocument()

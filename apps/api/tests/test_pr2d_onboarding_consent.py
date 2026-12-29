@@ -750,6 +750,115 @@ def test_offline_admin_form_never_overrides_parent_personal_revocation(
     assert [r["status"] for r in hist.json()["records"]] == ["GRANTED", "REVOKED", "GRANTED"]
 
 
+def test_admin_offline_revocation_does_not_clear_personal_revocation_lock(
+    pg_api_bundle: tuple[TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]],
+) -> None:
+    """Intervening offline admin REVOKED must not let a subsequent offline GRANTED override."""
+    client, email_adapter, _, session_factory = pg_api_bundle
+    school, admin, admin_pw = _seed_approved_school_with_admin(session_factory)
+    assert admin.email is not None
+    admin_hdr = _auth_headers(
+        client,
+        school_code=school.code,
+        role="SCHOOL_ADMIN",
+        email=admin.email,
+        password=admin_pw,
+    )
+
+    p_email = f"lock_p_{_uid_tag().lower()}@school.test"
+    p_pw = f"ParentTest!{secrets.token_hex(6)}"
+    assert (
+        client.post(
+            "/api/v1/school/invites",
+            json={"role": "PARENT", "full_name": "Neha Verma", "email": p_email},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+    p_id = client.post(
+        "/api/v1/auth/accept-invite",
+        json={
+            "token": _extract_token(email_adapter.sent_messages[-1]),
+            "full_name": "Neha Verma",
+            "new_password": p_pw,
+        },
+    ).json()["user_id"]
+    p_hdr = _auth_headers(
+        client,
+        school_code=school.code,
+        role="PARENT",
+        email=p_email,
+        password=p_pw,
+    )
+
+    stu = client.post(
+        "/api/v1/school/students",
+        json={"full_name": "Rohan Verma", "admission_number": f"RV-{_uid_tag()}"},
+        headers=admin_hdr,
+    ).json()
+    stu_id = stu["student_id"]
+
+    assert (
+        client.post(
+            f"/api/v1/school/students/{stu_id}/parents",
+            json={"parent_id": p_id, "relationship_type": "MOTHER"},
+            headers=admin_hdr,
+        ).status_code
+        == 201
+    )
+
+    # (a) Linked parent revokes DATA_PROCESSING personally.
+    personal_revoke = client.post(
+        f"/api/v1/parent/children/{stu_id}/consents",
+        json={
+            "consent_type": "DATA_PROCESSING",
+            "status": "REVOKED",
+            "captured_via": "MOBILE_APP",
+            "notes": "Revoked on parent app",
+        },
+        headers=p_hdr,
+    )
+    assert personal_revoke.status_code == 201
+
+    # (b) School admin records an ADMIN_OFFLINE_FORM REVOKED entry on top of it.
+    offline_revoke = client.post(
+        f"/api/v1/school/students/{stu_id}/consents",
+        json={
+            "parent_id": p_id,
+            "consent_type": "DATA_PROCESSING",
+            "status": "REVOKED",
+            "notes": "Signed paper withdrawal confirmation #101",
+        },
+        headers=admin_hdr,
+    )
+    assert offline_revoke.status_code == 201
+
+    # (c) School admin attempts an ADMIN_OFFLINE_FORM GRANTED entry -> must fail 403.
+    offline_grant = client.post(
+        f"/api/v1/school/students/{stu_id}/consents",
+        json={
+            "parent_id": p_id,
+            "consent_type": "DATA_PROCESSING",
+            "status": "GRANTED",
+            "notes": "Follow-up paper grant #102",
+        },
+        headers=admin_hdr,
+    )
+    assert offline_grant.status_code == 403
+    assert offline_grant.json()["error"]["code"] == "PARENT_REVOCATION_OVERRIDE_FORBIDDEN"
+
+    # Effective consent remains revoked (no override persisted in the append-only ledger).
+    hist = client.get(f"/api/v1/school/students/{stu_id}/consents", headers=admin_hdr)
+    assert hist.status_code == 200
+    body = hist.json()
+    assert body["summary"]["data_processing_granted"] is False
+    assert body["summary"]["any_parent_revoked_data_processing"] is True
+    assert [(r["status"], r["captured_via"]) for r in body["records"]] == [
+        ("REVOKED", "ADMIN_OFFLINE_FORM"),
+        ("REVOKED", "MOBILE_APP"),
+    ]
+
+
 def test_multi_parent_conflict_and_revoked_link_handling(
     pg_api_bundle: tuple[TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]],
 ) -> None:

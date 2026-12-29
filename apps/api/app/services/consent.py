@@ -661,20 +661,34 @@ def _append_consent_entry(
     ).scalar_one_or_none()
 
     # Offline school paper slips can record an initial grant, but must never overwrite a
-    # revocation submitted personally by the parent on web or mobile.
+    # personal parent revocation until that parent personally submits a newer GRANTED choice
+    # (even if intervening ADMIN_OFFLINE_FORM REVOKED rows were appended afterward).
     if (
         captured_via == ConsentCaptureChannel.ADMIN_OFFLINE_FORM
         and consent_status == ConsentStatus.GRANTED
-        and latest_entry is not None
-        and latest_entry.status == ConsentStatus.REVOKED
-        and latest_entry.captured_via in PERSONAL_CONSENT_CHANNELS
     ):
-        raise AppError(
-            403,
-            "PARENT_REVOCATION_OVERRIDE_FORBIDDEN",
-            "An admin offline form cannot override a revocation recorded "
-            "personally by a parent; only that parent can grant again.",
-        )
+        latest_personal_entry = db.execute(
+            select(ParentConsent)
+            .where(
+                ParentConsent.school_id == school_id,
+                ParentConsent.parent_id == link.parent_id,
+                ParentConsent.student_id == student.id,
+                ParentConsent.consent_type == consent_type,
+                ParentConsent.captured_via.in_(PERSONAL_CONSENT_CHANNELS),
+            )
+            .order_by(ParentConsent.created_at.desc(), ParentConsent.id.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if (
+            latest_personal_entry is not None
+            and latest_personal_entry.status == ConsentStatus.REVOKED
+        ):
+            raise AppError(
+                403,
+                "PARENT_REVOCATION_OVERRIDE_FORBIDDEN",
+                "An admin offline form cannot override a revocation recorded "
+                "personally by a parent; only that parent can grant again.",
+            )
 
     # Compute created_at AFTER holding the student and parent-link row locks so concurrent
     # writers never invert chronological order if PostgreSQL transaction_timestamp() ran earlier.

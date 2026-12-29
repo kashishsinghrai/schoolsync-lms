@@ -184,20 +184,20 @@ export function StudentParentsConsentModal({
     [linkedParentIds],
   )
 
-  // Match backend anti-override rule: inspect the latest ledger record for (parent, consent_type).
+  // Match backend anti-override rule: inspect the parent's latest personal decision so an
+  // intervening offline revocation never clears the UI lock on Grant consent.
   const personalRevocationLock = useMemo(() => {
     if (!consentHistory || !consentParentId) {
       return null
     }
-    const latestForPair = consentHistory.records.find(
-      (rec) => rec.parent_id === consentParentId && rec.consent_type === consentType,
+    const latestPersonalForPair = consentHistory.records.find(
+      (rec) =>
+        rec.parent_id === consentParentId &&
+        rec.consent_type === consentType &&
+        (rec.captured_via === 'MOBILE_APP' || rec.captured_via === 'WEB_PORTAL'),
     )
-    if (
-      latestForPair &&
-      latestForPair.status === 'REVOKED' &&
-      (latestForPair.captured_via === 'MOBILE_APP' || latestForPair.captured_via === 'WEB_PORTAL')
-    ) {
-      return latestForPair
+    if (latestPersonalForPair && latestPersonalForPair.status === 'REVOKED') {
+      return latestPersonalForPair
     }
     return null
   }, [consentHistory, consentParentId, consentType])

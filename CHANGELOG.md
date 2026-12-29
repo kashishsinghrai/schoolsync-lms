@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- VidyaSetu branding consistency, Indian date formatting, and mobile multi-language support (`feature/branding-and-i18n-prep`):
+  - Standardized user-facing web titles, sidebars, login copy, footers, and mobile-redirect guidance to `VidyaSetu` (`apps/web/index.html`, `AppShell.tsx`, `PublicAuthFrame.tsx`, `LoginPage.tsx`, `RouteGuards.tsx`) while keeping repository, package, cookie, and database identifiers unchanged.
+  - Added `formatIsoDatesInText` in `apps/web/src/utils/labels.ts` and wired it into `academicErrors.ts` and `attendanceErrors.ts` so displayed summary dates and embedded backend date errors render consistently in Indian medium format (`29 Dec 2026`) alongside native `<input type="date">` controls.
+  - Built extensible mobile i18n architecture in `apps/mobile` (`locale_registry.dart`, `locale_controller.dart`, `localized_labels.dart`) backed by `shared_preferences`, dynamic script font selection (`PlusJakartaSans` / `NotoSansDevanagari` in `vidya_theme.dart`), safe English fallback, and `material_ui` localization delegate wiring (`app.dart`).
+  - Added `LanguageSelector` (`language_selector.dart`) to `LoginScreen` and `AccountScreen` without hardcoding languages inside UI widgets, and completed draft Hindi (`app_hi.arb`) and Marathi (`app_mr.arb`) ARB translations across Sign In, Home/Today, Attendance, Consents, and Account flows.
+  - Added unit, widget, and localization persistence tests (`localization_controller_and_widget_test.dart`, `uiPrimitives.test.tsx`, `AppShell.test.tsx`, `authPages.test.tsx`, `e2e/auth.spec.ts`).
 - Flutter Parent and Student mobile portals (`feature/mobile-parent-student-views`):
   - Extracted shared privacy-filtered personal attendance models, bounded 93-day range validators, and canonical attendance enums (`personal_attendance.dart`, `personal_attendance_view.dart`) reused by Teacher, Parent, and Student modules without duplication or staff PII.
   - Built Parent portal navigation (`Home | Attendance | Consents | Account`, hiding unbuilt Stitch tabs/SLAs) with multi-child switcher and stale-fetch race protection (`parent_models.dart`, `parent_repository.dart`, `parent_portal_controller.dart`, `parent_child_switcher.dart`, `parent_home_screen.dart`).

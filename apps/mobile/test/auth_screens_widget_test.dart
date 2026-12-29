@@ -267,6 +267,8 @@ void main() {
     // Navigate to Account tab and test Sign out everywhere confirmation.
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign out from all devices'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out from all devices'));
     await tester.pumpAndSettle();
     expect(find.text('Sign out everywhere?'), findsOneWidget);

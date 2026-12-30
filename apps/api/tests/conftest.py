@@ -37,7 +37,7 @@ def _load_test_settings() -> Settings:
 
 
 @pytest.fixture
-def test_settings() -> Settings:
+def test_settings(tmp_path: Path) -> Settings:
     """Provide isolated unit-test settings with ephemeral JWT key and no DB ping."""
     return Settings(
         app_env="test",
@@ -51,6 +51,7 @@ def test_settings() -> Settings:
         email_backend="test",
         jwt_secret_key=secrets.token_urlsafe(48),
         code_hash_secret=secrets.token_urlsafe(48),
+        attachment_storage_dir=str(tmp_path / "attachments"),
     )
 
 

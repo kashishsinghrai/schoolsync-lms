@@ -6,6 +6,7 @@ import type {
   PlatformAuditLogListResponse,
   PlatformSchoolListResponse,
   PlatformSchoolSummary,
+  ReactivateSchoolPayload,
   RejectSchoolPayload,
   SuspendSchoolPayload,
 } from '../types/platform'
@@ -84,6 +85,20 @@ export function suspendPlatformSchool(
 ): Promise<PlatformSchoolSummary> {
   return apiRequest<PlatformSchoolSummary>(
     `/api/v1/platform/schools/${encodeURIComponent(schoolId)}/suspend`,
+    {
+      method: 'POST',
+      auth: true,
+      body: payload,
+    },
+  )
+}
+
+export function reactivatePlatformSchool(
+  schoolId: string,
+  payload: ReactivateSchoolPayload,
+): Promise<PlatformSchoolSummary> {
+  return apiRequest<PlatformSchoolSummary>(
+    `/api/v1/platform/schools/${encodeURIComponent(schoolId)}/reactivate`,
     {
       method: 'POST',
       auth: true,

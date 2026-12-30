@@ -1,4 +1,4 @@
-"""Platform SUPER_ADMIN school review, approval, rejection, and suspension services."""
+"""Platform SUPER_ADMIN school review, approval, rejection, suspension, and reactivation."""
 
 from __future__ import annotations
 
@@ -304,6 +304,29 @@ def reject_school(
     return _get_school_summary_single(db, school, now)
 
 
+def _lock_school_for_transition(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    expected_status: SchoolStatus,
+    action_label: str,
+) -> School:
+    """Acquire a FOR UPDATE row lock on School and verify its expected starting status."""
+    school = db.execute(
+        select(School).where(School.id == school_id).with_for_update()
+    ).scalar_one_or_none()
+    if school is None:
+        raise AppError(404, "SCHOOL_NOT_FOUND", "School was not found.")
+
+    if school.status != expected_status:
+        raise AppError(
+            409,
+            "INVALID_SCHOOL_STATUS",
+            f"Cannot {action_label} school with status {school.status.value}.",
+        )
+    return school
+
+
 def suspend_school(
     db: Session,
     *,
@@ -316,18 +339,12 @@ def suspend_school(
 ) -> PlatformSchoolSummary:
     """Suspend an approved school, bump users.token_version, and revoke refresh tokens."""
     now = datetime.now(UTC)
-    school = db.execute(
-        select(School).where(School.id == school_id).with_for_update()
-    ).scalar_one_or_none()
-    if school is None:
-        raise AppError(404, "SCHOOL_NOT_FOUND", "School was not found.")
-
-    if school.status != SchoolStatus.APPROVED:
-        raise AppError(
-            409,
-            "INVALID_SCHOOL_STATUS",
-            f"Cannot suspend school with status {school.status.value}.",
-        )
+    school = _lock_school_for_transition(
+        db,
+        school_id=school_id,
+        expected_status=SchoolStatus.APPROVED,
+        action_label="suspend",
+    )
 
     # Lock school users in deterministic User.id order to avoid deadlocks while bumping
     # token_version to cut off all active school JWTs immediately.
@@ -369,6 +386,52 @@ def suspend_school(
             "rejection_reason": school.rejection_reason,
             "invalidated_users": len(school_users),
             "revoked_refresh_tokens": revoked_result.rowcount or 0,
+        },
+    )
+    db.commit()
+    return _get_school_summary_single(db, school, now)
+
+
+def reactivate_school(
+    db: Session,
+    *,
+    school_id: uuid.UUID,
+    super_admin: User,
+    reason: str,
+    client_ip: str | None,
+    user_agent: str | None,
+    request_id: str | None,
+) -> PlatformSchoolSummary:
+    """Reactivate a suspended school with row lock while keeping prior sessions revoked."""
+    now = datetime.now(UTC)
+    school = _lock_school_for_transition(
+        db,
+        school_id=school_id,
+        expected_status=SchoolStatus.SUSPENDED,
+        action_label="reactivate",
+    )
+
+    before_status = school.status.value
+    school.status = SchoolStatus.APPROVED
+    # Clear suspension reason on the active school record while preserving history in AuditLog.
+    # Prior token_version bumps and revoked refresh tokens stay intact so users must sign in fresh.
+    school.rejection_reason = None
+
+    record_audit_log(
+        db,
+        action="SCHOOL_REACTIVATED",
+        entity_type="school",
+        entity_id=school.id,
+        school_id=school.id,
+        actor_user_id=super_admin.id,
+        actor_role=super_admin.role,
+        request_id=request_id,
+        ip_address=client_ip,
+        user_agent=user_agent,
+        before_state={"status": before_status},
+        after_state={
+            "status": school.status.value,
+            "reason": reason,
         },
     )
     db.commit()

@@ -62,6 +62,7 @@ function assertNoInternalStrings() {
     '/api/v1/',
     'Verify Session',
     'SCHOOL_APPROVED',
+    'SCHOOL_REACTIVATED',
     'parent_consent',
   ]) {
     expect(text).not.toContain(forbidden)
@@ -270,6 +271,17 @@ describe('Platform Admin Screens', () => {
         currentList = [updated]
         return jsonResponse(updated)
       }
+      if (url.endsWith(`/api/v1/platform/schools/${approvedSchool.id}/reactivate`)) {
+        const body = JSON.parse(String(init?.body)) as { reason: string }
+        expect(body.reason).toBe('Compliance audit resolved')
+        const updated = makeSchool({
+          ...approvedSchool,
+          status: 'APPROVED',
+          rejection_reason: null,
+        })
+        currentList = [updated]
+        return jsonResponse(updated)
+      }
       if (url.includes('/api/v1/platform/schools')) {
         if (url.includes('status=REJECTED')) {
           return jsonResponse({ items: [], total: 0, limit: 20, offset: 0 })
@@ -332,6 +344,39 @@ describe('Platform Admin Screens', () => {
       await screen.findByText('Kaveri Public Academy has been suspended.'),
     ).toBeInTheDocument()
 
+    // Reactivate flow keeps quiet outline primary action in row and validates required reason.
+    const rowReactivateBtn = await screen.findByRole('button', { name: 'Reactivate' })
+    expect(rowReactivateBtn).toHaveClass('vs-btn--outlinePrimary')
+    expect(rowReactivateBtn).not.toHaveClass('vs-btn--primary')
+    expect(rowReactivateBtn).not.toHaveClass('vs-btn--danger')
+    expect(screen.queryByRole('button', { name: 'Suspend' })).not.toBeInTheDocument()
+    assertNoInternalStrings()
+
+    await user.click(rowReactivateBtn)
+    const reactivateDialog = screen.getByRole('dialog', {
+      name: 'Reactivate Kaveri Public Academy',
+    })
+    expect(within(reactivateDialog).getByText(/must sign in fresh/i)).toBeInTheDocument()
+    const reactivateConfirmBtn = within(reactivateDialog).getByRole('button', {
+      name: 'Reactivate School',
+    })
+    await user.click(reactivateConfirmBtn)
+    expect(
+      within(reactivateDialog).getByText('Please enter a reason of at least 3 characters.'),
+    ).toBeInTheDocument()
+
+    await user.type(
+      within(reactivateDialog).getByLabelText(/Reactivation Reason/i),
+      'Compliance audit resolved',
+    )
+    await user.click(reactivateConfirmBtn)
+
+    expect(
+      await screen.findByText('Kaveri Public Academy has been reactivated.'),
+    ).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Suspend' })).toBeInTheDocument()
+    assertNoInternalStrings()
+
     // Empty filter state check.
     await user.click(screen.getByRole('button', { name: 'Rejected' }))
     expect(await screen.findByText('No matching schools')).toBeInTheDocument()
@@ -369,6 +414,24 @@ describe('Platform Admin Screens', () => {
         return jsonResponse({ user: PLATFORM_OPERATOR, school: null, student_profile: null })
       }
       if (url.includes('/api/v1/platform/audit-logs')) {
+        if (url.includes('action=SCHOOL_REACTIVATED')) {
+          return jsonResponse({
+            items: [
+              {
+                ...auditRow,
+                id: '31313131-3131-3131-3131-313131313131',
+                action: 'SCHOOL_REACTIVATED',
+                metadata: {
+                  before: { status: 'SUSPENDED' },
+                  after: { status: 'APPROVED', reason: 'Compliance resolved' },
+                },
+              },
+            ],
+            total: 1,
+            limit: 20,
+            offset: 0,
+          })
+        }
         if (url.includes('action=SCHOOL_SUSPENDED')) {
           return jsonResponse({ items: [], total: 0, limit: 20, offset: 0 })
         }
@@ -397,6 +460,12 @@ describe('Platform Admin Screens', () => {
         ),
       ).toBe(true)
     })
+
+    await user.selectOptions(screen.getByLabelText('Event'), 'SCHOOL_REACTIVATED')
+    await user.click(screen.getByRole('button', { name: 'Apply Filters' }))
+    expect(await screen.findByText('Status: Suspended to Approved')).toBeInTheDocument()
+    expect(screen.getByText('Reason: Compliance resolved')).toBeInTheDocument()
+    assertNoInternalStrings()
   })
 
   it('shows link to all pending when more than 5 exist and retries School Admin directory errors', async () => {

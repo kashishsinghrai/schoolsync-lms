@@ -35,6 +35,7 @@ const ACTION_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'SCHOOL_APPROVED', label: 'School approved' },
   { value: 'SCHOOL_REJECTED', label: 'School rejected' },
   { value: 'SCHOOL_SUSPENDED', label: 'School suspended' },
+  { value: 'SCHOOL_REACTIVATED', label: 'School reactivated' },
   { value: 'USER_LOGIN', label: 'Account signed in' },
   { value: 'PLATFORM_LOGIN', label: 'Platform admin signed in' },
   { value: 'USER_LOGOUT', label: 'Signed out' },

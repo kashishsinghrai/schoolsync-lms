@@ -46,6 +46,10 @@ export interface SuspendSchoolPayload {
   reason: string
 }
 
+export interface ReactivateSchoolPayload {
+  reason: string
+}
+
 export interface PlatformAuditLogItem {
   id: string
   school_id: string | null

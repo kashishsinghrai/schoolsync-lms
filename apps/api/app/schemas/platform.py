@@ -5,9 +5,17 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.enums import SchoolStatus
+
+
+def _require_non_blank_reason(value: str, *, field_name: str) -> str:
+    """Trim required governance reasons and reject whitespace-only strings."""
+    stripped = value.strip()
+    if len(stripped) < 3:
+        raise ValueError(f"{field_name} must be at least 3 non-whitespace characters.")
+    return stripped
 
 
 class SchoolRoleCounts(BaseModel):
@@ -72,10 +80,7 @@ class RejectSchoolRequest(BaseModel):
     @classmethod
     def require_non_blank_reason(cls, value: str) -> str:
         """Reject whitespace-only reasons."""
-        stripped = value.strip()
-        if len(stripped) < 3:
-            raise ValueError("rejection_reason must be at least 3 non-whitespace characters.")
-        return stripped
+        return _require_non_blank_reason(value, field_name="rejection_reason")
 
 
 class SuspendSchoolRequest(BaseModel):
@@ -87,7 +92,18 @@ class SuspendSchoolRequest(BaseModel):
     @classmethod
     def require_non_blank_reason(cls, value: str) -> str:
         """Reject whitespace-only suspension reasons."""
-        stripped = value.strip()
-        if len(stripped) < 3:
-            raise ValueError("reason must be at least 3 non-whitespace characters.")
-        return stripped
+        return _require_non_blank_reason(value, field_name="reason")
+
+
+class ReactivateSchoolRequest(BaseModel):
+    """Mandatory reactivation reason payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=3, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def require_non_blank_reason(cls, value: str) -> str:
+        """Reject whitespace-only reactivation reasons."""
+        return _require_non_blank_reason(value, field_name="reason")

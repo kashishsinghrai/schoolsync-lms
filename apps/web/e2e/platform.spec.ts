@@ -62,6 +62,7 @@ async function assertPlainLanguageScreen(page: Page): Promise<void> {
     'SCHOOL_APPROVED',
     'SCHOOL_REJECTED',
     'SCHOOL_SUSPENDED',
+    'SCHOOL_REACTIVATED',
   ]) {
     expect(visibleText).not.toContain(forbidden)
   }
@@ -204,9 +205,43 @@ test('Platform Admin reviews schools, views real counts, suspends access, and au
     page.getByText(`${seedData.suspend_school_name} has been suspended.`),
   ).toBeVisible()
 
-  // Navigate to Audit History and filter by School approved events.
+  // Filter Suspended schools, verify quiet outline Reactivate action, and reactivate cleanly.
+  await page.getByRole('button', { name: 'Suspended', exact: true }).click()
+  await searchInput.fill(seedData.suspend_school_code)
+  await page.getByRole('button', { name: 'Search' }).click()
+  const reactivateRow = page.locator('tr', { hasText: seedData.suspend_school_name })
+  await expect(reactivateRow).toBeVisible()
+  const rowReactivateBtn = reactivateRow.getByRole('button', { name: 'Reactivate' })
+  await expect(rowReactivateBtn).toHaveClass(/vs-btn--outlinePrimary/)
+  await expect(rowReactivateBtn).not.toHaveClass(/vs-btn--primary/)
+  await rowReactivateBtn.click()
+  const reactivateDialog = page.getByRole('dialog', {
+    name: `Reactivate ${seedData.suspend_school_name}`,
+  })
+  await expect(reactivateDialog).toBeVisible()
+  await expect(reactivateDialog.getByText(/must sign in fresh/i)).toBeVisible()
+  await saveScreenshot(page, testInfo, 'platform-reactivate-modal.png', false)
+  await reactivateDialog.getByLabel(/Reactivation Reason/i).fill('Compliance issue resolved')
+  await reactivateDialog.getByRole('button', { name: 'Reactivate School' }).click()
+  await expect(
+    page.getByText(`${seedData.suspend_school_name} has been reactivated.`),
+  ).toBeVisible()
+
+  // Reactivated school returns to Approved list with Suspend available again.
+  await page.getByRole('button', { name: 'Approved', exact: true }).click()
+  const restoredRow = page.locator('tr', { hasText: seedData.suspend_school_name })
+  await expect(restoredRow).toBeVisible()
+  await expect(restoredRow.getByRole('button', { name: 'Suspend' })).toBeVisible()
+
+  // Navigate to Audit History and verify both School approved and School reactivated entries.
   await page.getByRole('link', { name: 'Audit History' }).click()
   await expect(page).toHaveURL(/\/platform\/audit-logs/)
+  await page.getByLabel('Event').selectOption('SCHOOL_REACTIVATED')
+  await page.getByRole('button', { name: 'Apply Filters' }).click()
+  await expect(page.getByText('Status: Suspended to Approved').first()).toBeVisible()
+  await expect(page.getByText('Reason: Compliance issue resolved').first()).toBeVisible()
+  await assertPlainLanguageScreen(page)
+
   await page.getByLabel('Event').selectOption('SCHOOL_APPROVED')
   await page.getByRole('button', { name: 'Apply Filters' }).click()
   await expect(page.getByText('Status: Pending review to Approved').first()).toBeVisible()

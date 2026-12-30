@@ -206,5 +206,14 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "homework_submissions",
         "doubt_threads",
         "doubt_messages",
+        "question_bank_items",
+        "quizzes",
+        "quiz_questions",
+        "quiz_attempts",
+        "question_papers",
+        "question_paper_items",
+        "assessments",
+        "student_marks",
+        "report_card_notes",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

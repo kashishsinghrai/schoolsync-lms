@@ -1,4 +1,4 @@
-"""Platform SUPER_ADMIN school review, approval, rejection, and suspension routes."""
+"""Platform SUPER_ADMIN school review, approval, rejection, suspension, and reactivation routes."""
 
 from __future__ import annotations
 
@@ -14,12 +14,14 @@ from app.schemas.platform import (
     ApproveSchoolRequest,
     PlatformSchoolListResponse,
     PlatformSchoolSummary,
+    ReactivateSchoolRequest,
     RejectSchoolRequest,
     SuspendSchoolRequest,
 )
 from app.services.platform_schools import (
     approve_school,
     list_platform_schools,
+    reactivate_school,
     reject_school,
     suspend_school,
 )
@@ -120,6 +122,32 @@ def suspend_school_endpoint(
     """Suspend an approved school, bump school users' token_version, and revoke sessions."""
     client_ip = extract_client_ip(request, app_settings.trusted_proxies)
     return suspend_school(
+        db,
+        school_id=school_id,
+        super_admin=super_admin,
+        reason=payload.reason,
+        client_ip=client_ip,
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{school_id}/reactivate",
+    status_code=status.HTTP_200_OK,
+    response_model=PlatformSchoolSummary,
+)
+def reactivate_school_endpoint(
+    school_id: uuid.UUID,
+    payload: ReactivateSchoolRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    super_admin: SuperAdminUser,
+) -> PlatformSchoolSummary:
+    """Reactivate a suspended school with row lock while keeping prior sessions revoked."""
+    client_ip = extract_client_ip(request, app_settings.trusted_proxies)
+    return reactivate_school(
         db,
         school_id=school_id,
         super_admin=super_admin,

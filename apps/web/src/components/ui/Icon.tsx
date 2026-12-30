@@ -28,6 +28,7 @@ export type IconName =
   | 'plus'
   | 'calendar'
   | 'bookOpen'
+  | 'clipboardCheck'
 
 interface IconProps {
   name: IconName
@@ -264,6 +265,14 @@ export function Icon({ name, size = 18, className }: IconProps) {
         <svg {...commonProps}>
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+      )
+    case 'clipboardCheck':
+      return (
+        <svg {...commonProps}>
+          <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+          <path d="m9 14 2 2 4-4" />
         </svg>
       )
   }

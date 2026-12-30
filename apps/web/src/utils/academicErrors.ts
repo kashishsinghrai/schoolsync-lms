@@ -103,6 +103,26 @@ export function formatAcademicErrorMessage(
       return 'Another lesson already uses that sequence number in this chapter.'
     case 'INVALID_TEACHER':
       return 'Select an active teacher who has accepted their invitation.'
+    case 'UNVERIFIED_QUESTIONS_PRESENT':
+      return 'Review and verify every AI-drafted question before publishing.'
+    case 'QUIZ_EMPTY':
+      return 'Add at least one verified question before publishing this quiz.'
+    case 'INVALID_MCQ_OPTIONS':
+      return 'Multiple-choice questions require at least two options matching the answer key.'
+    case 'MARKS_MISMATCH':
+      return 'Total marks of selected questions must match the paper total marks.'
+    case 'INVALID_PAPER_STATUS':
+      return 'This question paper cannot be changed from its current review status.'
+    case 'DUPLICATE_ASSESSMENT':
+      return 'An assessment with this name already exists for this section and subject.'
+    case 'ASSESSMENT_VERSION_CONFLICT':
+      return 'Marks were updated by someone else. Refresh the roster and try saving again.'
+    case 'ASSESSMENT_LOCKED':
+      return 'Published assessments cannot be edited directly. Use the admin override control with a reason.'
+    case 'NO_MARKS_ENTERED':
+      return 'Enter at least one student mark or absence before publishing results.'
+    case 'MARKS_OUT_OF_RANGE':
+      return humanizeFieldNames(err.message)
     case 'RESOURCE_CONFLICT':
     case 'CONSTRAINT_VIOLATION':
       return 'Another change conflicted with this update. Refresh the page and try again.'

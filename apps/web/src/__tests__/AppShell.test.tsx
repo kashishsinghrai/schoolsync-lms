@@ -208,6 +208,10 @@ describe('Authenticated Admin AppShell', () => {
       'href',
       '/homework',
     )
+    expect(sidebarNav.getByRole('link', { name: 'Exams & Question Bank' })).toHaveAttribute(
+      'href',
+      '/exams',
+    )
     expect(sidebarNav.getByRole('link', { name: 'Attendance' })).toHaveAttribute(
       'href',
       '/attendance',

@@ -67,6 +67,11 @@ const SCHOOL_ACTION_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'DOUBT_CREATED', label: 'Student doubt asked' },
   { value: 'DOUBT_REPLIED', label: 'Teacher replied to doubt' },
   { value: 'DOUBT_RESOLVED', label: 'Student doubt marked resolved' },
+  { value: 'SCHOOL_STUDY_HINTS_UPDATED', label: 'Study Mode hints setting updated' },
+  { value: 'QUESTION_PAPER_REVIEWED', label: 'Question paper reviewed' },
+  { value: 'ASSESSMENT_PUBLISHED', label: 'Assessment results published' },
+  { value: 'MARKS_OVERRIDDEN', label: 'Published marks updated by admin' },
+  { value: 'TERM_REPORT_CARD_LOCKED', label: 'Term report cards locked' },
 ]
 
 const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
@@ -87,6 +92,12 @@ const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'homework_assignment', label: 'Homework task' },
   { value: 'homework_submission', label: 'Homework submission' },
   { value: 'doubt_thread', label: 'Student doubt' },
+  { value: 'question_bank_item', label: 'Question bank item' },
+  { value: 'quiz', label: 'Quiz' },
+  { value: 'question_paper', label: 'Question paper' },
+  { value: 'assessment', label: 'Assessment' },
+  { value: 'student_mark', label: 'Exam marks' },
+  { value: 'report_card_note', label: 'Report card note' },
   { value: 'school', label: 'School' },
 ]
 

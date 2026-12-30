@@ -17,6 +17,7 @@ const AttendanceDashboardPage = lazy(() => import('./routes/AttendanceDashboardP
 const AcademicYearsPage = lazy(() => import('./routes/AcademicYearsPage'))
 const AcademicCalendarPage = lazy(() => import('./routes/AcademicCalendarPage'))
 const HomeworkDoubtsPage = lazy(() => import('./routes/HomeworkDoubtsPage'))
+const ExamsAssessmentsPage = lazy(() => import('./routes/ExamsAssessmentsPage'))
 const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
 const PeopleProfilesPage = lazy(() => import('./routes/PeopleProfilesPage'))
 const SchoolAuditPage = lazy(() => import('./routes/SchoolAuditPage'))
@@ -126,6 +127,18 @@ export function AppRoutes() {
                 <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
                   <AppShell pageTitle="Homework & Student Doubts">
                     <HomeworkDoubtsPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/exams"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Exams & Question Bank">
+                    <ExamsAssessmentsPage />
                   </AppShell>
                 </RequireRole>
               </RequireAuth>

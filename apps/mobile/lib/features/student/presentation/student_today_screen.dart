@@ -264,6 +264,26 @@ class StudentTodayScreen extends ConsumerWidget {
                           icon: const Icon(Icons.library_books_outlined, size: 18),
                           label: Text(l10n.openLearningResourcesButton),
                         ),
+                        const SizedBox(height: VidyaSpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => context.push('/student/homework'),
+                                icon: const Icon(Icons.assignment_outlined, size: 18),
+                                label: Text(l10n.myHomeworkTitle),
+                              ),
+                            ),
+                            const SizedBox(width: VidyaSpacing.sm),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => context.push('/student/doubts'),
+                                icon: const Icon(Icons.help_outline, size: 18),
+                                label: Text(l10n.askDoubtTitle),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

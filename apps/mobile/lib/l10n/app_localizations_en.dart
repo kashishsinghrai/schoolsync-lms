@@ -819,4 +819,205 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get parentalConsentGateResourcesBody =>
       'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing learning resources.';
+
+  @override
+  String get homeworkTitle => 'Homework';
+
+  @override
+  String get homeworkAndSubmissionsTitle => 'Homework & Submissions';
+
+  @override
+  String get createHomeworkButton => 'New Homework';
+
+  @override
+  String get homeworkTitleLabel => 'Homework title';
+
+  @override
+  String get homeworkInstructionsLabel => 'Instructions for students';
+
+  @override
+  String get maxMarksLabel => 'Maximum marks (optional)';
+
+  @override
+  String get homeworkStatusPublished => 'Published';
+
+  @override
+  String get homeworkStatusDraft => 'Draft';
+
+  @override
+  String get homeworkStatusClosed => 'Closed';
+
+  @override
+  String get submissionsLabel => 'Submissions';
+
+  @override
+  String get pendingStatusLabel => 'Pending';
+
+  @override
+  String get submittedStatusLabel => 'Submitted';
+
+  @override
+  String get lateStatusLabel => 'Late';
+
+  @override
+  String get gradedStatusLabel => 'Graded';
+
+  @override
+  String get needsRedoStatusLabel => 'Needs Redo';
+
+  @override
+  String get sendReminderButton => 'Send Gentle Reminder';
+
+  @override
+  String get reminderSentSuccess => 'Reminder recorded for student.';
+
+  @override
+  String get gradeSubmissionButton => 'Grade';
+
+  @override
+  String get scoreLabel => 'Score';
+
+  @override
+  String get feedbackLabel => 'Feedback for student';
+
+  @override
+  String get saveGradeButton => 'Save Grade';
+
+  @override
+  String get noHomeworkForSection =>
+      'No homework tasks created for this section yet.';
+
+  @override
+  String get studentDoubtsTitle => 'Student Doubts';
+
+  @override
+  String get draftAiReplyButton => 'Draft Reply Suggestion';
+
+  @override
+  String get draftingReplyLabel => 'Drafting suggestion...';
+
+  @override
+  String get aiReplyDraftTitle => 'Teacher-Only Reply Suggestion';
+
+  @override
+  String get aiReplyDraftDisclaimer =>
+      'Students never see this draft until you review, edit, and send it.';
+
+  @override
+  String get useDraftReplyButton => 'Copy Draft into Reply';
+
+  @override
+  String get sendVerifiedReplyButton => 'Send Verified Reply';
+
+  @override
+  String get markResolvedButton => 'Mark Resolved';
+
+  @override
+  String get teacherReplyHint =>
+      'Write your clear explanation for the student...';
+
+  @override
+  String get doubtStatusOpen => 'Open';
+
+  @override
+  String get doubtStatusAnswered => 'Answered';
+
+  @override
+  String get doubtStatusResolved => 'Resolved';
+
+  @override
+  String get noDoubtsInQueue => 'No student doubts match your current filter.';
+
+  @override
+  String get submitHomeworkTitle => 'Submit Homework';
+
+  @override
+  String get myHomeworkTitle => 'My Homework';
+
+  @override
+  String get yourAnswerLabel => 'Your answer or summary';
+
+  @override
+  String get yourAnswerHint =>
+      'Write what you solved or add notes for your teacher...';
+
+  @override
+  String get submitWorkButton => 'Submit Homework';
+
+  @override
+  String get attachFileButton => 'Attach Photo or PDF';
+
+  @override
+  String get overdueBadge => 'Past due';
+
+  @override
+  String get askDoubtTitle => 'Ask a Doubt';
+
+  @override
+  String get myDoubtsTitle => 'My Doubts';
+
+  @override
+  String get newQuestionButton => 'Ask Question';
+
+  @override
+  String get selectSubjectLabel => 'Subject';
+
+  @override
+  String get questionTitleLabel => 'Short question title';
+
+  @override
+  String get questionDetailsLabel => 'Describe what felt confusing';
+
+  @override
+  String get sendQuestionButton => 'Send Question to Teacher';
+
+  @override
+  String get followUpHint => 'Write a follow-up question...';
+
+  @override
+  String get sendFollowUpButton => 'Send Follow-Up';
+
+  @override
+  String get doubtAnswerPendingHint =>
+      'Your question has been sent directly to your subject teacher.';
+
+  @override
+  String get noHomeworkAssignedYet =>
+      'No homework assigned to your section yet.';
+
+  @override
+  String get noDoubtsAskedYet => 'You have not asked any doubts yet.';
+
+  @override
+  String get parentalConsentGateHomeworkBody =>
+      'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing homework.';
+
+  @override
+  String get parentalConsentGateDoubtsBody =>
+      'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before asking doubts.';
+
+  @override
+  String get homeworkAndQuizTitle => 'Homework & Quiz';
+
+  @override
+  String get childHomeworkProgressTitle => 'Homework Progress';
+
+  @override
+  String get childDoubtsSummaryTitle => 'Academic Doubts Summary';
+
+  @override
+  String get quizzesComingSoonNotice =>
+      'Daily quizzes and marks entry will unlock in the upcoming assessment release.';
+
+  @override
+  String get noChildHomeworkYet => 'No homework published for your child yet.';
+
+  @override
+  String get openDoubtsCountLabel => 'Open';
+
+  @override
+  String get answeredDoubtsCountLabel => 'Answered';
+
+  @override
+  String get resolvedDoubtsCountLabel => 'Resolved';
 }

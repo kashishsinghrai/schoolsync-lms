@@ -269,6 +269,15 @@ class ParentHomeScreen extends ConsumerWidget {
                               label: Text(l10n.manageConsentsResetButton),
                             ),
                           ),
+                          const SizedBox(height: VidyaSpacing.sm),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => context.push('/parent/academics'),
+                              icon: const Icon(Icons.assignment_outlined, size: 18),
+                              label: Text(l10n.homeworkAndQuizTitle),
+                            ),
+                          ),
                         ],
                       ),
                     ),

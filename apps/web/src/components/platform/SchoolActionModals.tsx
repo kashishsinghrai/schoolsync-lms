@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import {
   approvePlatformSchool,
+  reactivatePlatformSchool,
   rejectPlatformSchool,
   suspendPlatformSchool,
 } from '../../api/platformApi'
@@ -17,7 +18,7 @@ import {
 } from '../../utils/labels'
 import { Alert, Badge, Button, Modal } from '../ui'
 
-export type SchoolActionMode = 'approve' | 'reject' | 'suspend' | 'details'
+export type SchoolActionMode = 'approve' | 'reject' | 'suspend' | 'reactivate' | 'details'
 
 interface SchoolActionModalProps {
   school: PlatformSchoolSummary | null
@@ -28,7 +29,7 @@ interface SchoolActionModalProps {
 
 interface SchoolDecisionFormProps {
   school: PlatformSchoolSummary
-  mode: 'approve' | 'reject' | 'suspend'
+  mode: 'approve' | 'reject' | 'suspend' | 'reactivate'
   onClose: () => void
   onCompleted: (updated: PlatformSchoolSummary, message: string) => void
 }
@@ -54,7 +55,9 @@ function SchoolDecisionModal({
         : `Approve ${school.name}`
       : mode === 'reject'
         ? `Reject ${school.name}`
-        : `Suspend ${school.name}`
+        : mode === 'reactivate'
+          ? `Reactivate ${school.name}`
+          : `Suspend ${school.name}`
 
   async function submitDecision() {
     if (submitting) {
@@ -90,6 +93,11 @@ function SchoolDecisionModal({
           rejection_reason: trimmed,
         })
         successMessage = `${updated.name} has been rejected.`
+      } else if (mode === 'reactivate') {
+        updated = await reactivatePlatformSchool(school.id, {
+          reason: trimmed,
+        })
+        successMessage = `${updated.name} has been reactivated.`
       } else {
         updated = await suspendPlatformSchool(school.id, {
           reason: trimmed,
@@ -132,7 +140,7 @@ function SchoolDecisionModal({
           </Button>
           <Button
             type="button"
-            variant={mode === 'approve' ? 'primary' : 'danger'}
+            variant={mode === 'approve' || mode === 'reactivate' ? 'primary' : 'danger'}
             isLoading={submitting}
             loadingLabel="Saving..."
             onClick={() => void submitDecision()}
@@ -141,7 +149,9 @@ function SchoolDecisionModal({
               ? 'Approve School'
               : mode === 'reject'
                 ? 'Reject School'
-                : 'Suspend School'}
+                : mode === 'reactivate'
+                  ? 'Reactivate School'
+                  : 'Suspend School'}
           </Button>
         </>
       }
@@ -183,6 +193,14 @@ function SchoolDecisionModal({
           />
         ) : null}
 
+        {mode === 'reactivate' ? (
+          <Alert
+            variant="info"
+            title="Restore school access"
+            message="Reactivating allows school members to sign in again. Previously ended sessions remain signed out, so everyone must sign in fresh."
+          />
+        ) : null}
+
         {errorMessage ? (
           <Alert
             variant="error"
@@ -201,7 +219,9 @@ function SchoolDecisionModal({
                   : 'Verification Note (Optional)'
                 : mode === 'reject'
                   ? 'Rejection Reason'
-                  : 'Suspension Reason'}
+                  : mode === 'reactivate'
+                    ? 'Reactivation Reason'
+                    : 'Suspension Reason'}
             </span>
             {mode !== 'approve' || requiresOfflineNote ? (
               <span className="vs-field__required" aria-hidden="true">
@@ -223,7 +243,9 @@ function SchoolDecisionModal({
                 ? 'Confirmed school leadership credentials by phone or document.'
                 : mode === 'reject'
                   ? 'Explain why this registration cannot be approved.'
-                  : 'Explain why this school is being suspended.'
+                  : mode === 'reactivate'
+                    ? 'Explain how the compliance or billing issue was resolved.'
+                    : 'Explain why this school is being suspended.'
             }
           />
           {fieldError ? (

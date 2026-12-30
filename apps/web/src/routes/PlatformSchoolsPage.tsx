@@ -273,6 +273,11 @@ export default function PlatformSchoolsPage() {
               Suspend
             </Button>
           ) : null}
+          {row.status === 'SUSPENDED' ? (
+            <Button variant="outlinePrimary" onClick={() => openModal(row, 'reactivate')}>
+              Reactivate
+            </Button>
+          ) : null}
           <Button variant="secondary" onClick={() => openModal(row, 'details')}>
             Details
           </Button>

@@ -54,6 +54,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   SCHOOL_APPROVED: 'School approved',
   SCHOOL_REJECTED: 'School rejected',
   SCHOOL_SUSPENDED: 'School suspended',
+  SCHOOL_REACTIVATED: 'School reactivated',
   USER_LOGIN: 'Account signed in',
   PLATFORM_LOGIN: 'Platform admin signed in',
   USER_LOGOUT: 'Signed out',

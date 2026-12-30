@@ -639,6 +639,7 @@ def test_super_admin_review_auth_least_privilege_and_lifecycle(
             {"rejection_reason": "Incomplete"},
         ),
         ("POST", f"/api/v1/platform/schools/{verified_id}/suspend", {"reason": "Policy"}),
+        ("POST", f"/api/v1/platform/schools/{verified_id}/reactivate", {"reason": "Resolved"}),
     ):
         denied = client.request(
             method,
@@ -1124,4 +1125,248 @@ def test_platform_schools_search_wildcards_and_sort_order(
         headers=sa_hdr,
     )
     assert bad_sort.status_code == 422
+
+
+def test_reactivate_school_lifecycle_rbac_sessions_and_concurrency(
+    pg_api_bundle: tuple[TestClient, InMemoryTestEmailAdapter, Settings, sessionmaker[Session]],
+) -> None:
+    """Verify SUSPENDED -> APPROVED reactivation, RBAC, session cutoff, audit, and races."""
+    client, email_adapter, runtime_settings, session_factory = pg_api_bundle
+    super_admin = _get_or_create_test_super_admin(session_factory)
+    sa_token, _ = create_access_token(user=super_admin, app_settings=runtime_settings)
+    sa_hdr = {"Authorization": f"Bearer {sa_token}"}
+
+    tag = _uid_tag()
+    admin_email = f"react_admin_{tag.lower()}@academy.test"
+    admin_password = f"Reactivate!{secrets.token_hex(6)}"
+    school_code = f"REAC_{tag[:6]}"
+
+    reg_res = client.post(
+        "/api/v1/auth/register-school",
+        json=_register_payload(
+            school_code=school_code,
+            email=admin_email,
+            password=admin_password,
+        ),
+    )
+    assert reg_res.status_code == 201
+    school_id = reg_res.json()["school_id"]
+    verify_tok = _extract_token_from_email(email_adapter.sent_messages[-1])
+    assert client.post("/api/v1/auth/verify-email", json={"token": verify_tok}).status_code == 200
+
+    # Non-SUSPENDED states (PENDING_APPROVAL, APPROVED, REJECTED) must return 409.
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/reactivate",
+            json={"reason": "Not suspended yet"},
+            headers=sa_hdr,
+        ).status_code
+        == 409
+    )
+
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/approve",
+            headers=sa_hdr,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/reactivate",
+            json={"reason": "Already approved"},
+            headers=sa_hdr,
+        ).status_code
+        == 409
+    )
+
+    # Create a rejected school and confirm reactivate also returns 409 INVALID_SCHOOL_STATUS.
+    rej_code = f"REJR_{tag[:6]}"
+    rej_sid, rej_tok = _register_and_extract_token(client, email_adapter, school_code=rej_code)
+    assert client.post("/api/v1/auth/verify-email", json={"token": rej_tok}).status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{rej_sid}/reject",
+            json={"rejection_reason": "Incomplete paperwork"},
+            headers=sa_hdr,
+        ).status_code
+        == 200
+    )
+    rej_reactivate = client.post(
+        f"/api/v1/platform/schools/{rej_sid}/reactivate",
+        json={"reason": "Rejected cannot reactivate"},
+        headers=sa_hdr,
+    )
+    assert rej_reactivate.status_code == 409
+    assert rej_reactivate.json()["error"]["code"] == "INVALID_SCHOOL_STATUS"
+
+    # Unauthenticated request -> 401; missing school -> 404; short/blank reason -> 422.
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/reactivate",
+            json={"reason": "Valid reason"},
+        ).status_code
+        == 401
+    )
+    missing_res = client.post(
+        f"/api/v1/platform/schools/{uuid.uuid4()}/reactivate",
+        json={"reason": "Missing school check"},
+        headers=sa_hdr,
+    )
+    assert missing_res.status_code == 404
+    assert missing_res.json()["error"]["code"] == "SCHOOL_NOT_FOUND"
+
+    # Log in as the approved SCHOOL_ADMIN via mobile client to obtain real access + refresh tokens.
+    pre_login = client.post(
+        "/api/v1/auth/login",
+        headers={"X-Client-Platform": "mobile"},
+        json={
+            "school_code": school_code,
+            "identifier_type": "email",
+            "identifier": admin_email,
+            "password": admin_password,
+            "role": "SCHOOL_ADMIN",
+        },
+    )
+    assert pre_login.status_code == 200, pre_login.text
+    old_access_token = pre_login.json()["access_token"]
+    old_refresh_token = pre_login.json()["refresh_token"]
+
+    # Suspend the school -> old access + refresh tokens are immediately revoked.
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/suspend",
+            json={"reason": "Compliance review"},
+            headers=sa_hdr,
+        ).status_code
+        == 200
+    )
+    # Whitespace-only or too-short reason on SUSPENDED school returns 422 without changing status.
+    for bad_reason in ("  ", "ab", "a b"[:2]):
+        assert (
+            client.post(
+                f"/api/v1/platform/schools/{school_id}/reactivate",
+                json={"reason": bad_reason},
+                headers=sa_hdr,
+            ).status_code
+            == 422
+        )
+
+    # Fresh login is blocked while SUSPENDED.
+    suspended_login = client.post(
+        "/api/v1/auth/login",
+        headers={"X-Client-Platform": "mobile"},
+        json={
+            "school_code": school_code,
+            "identifier_type": "email",
+            "identifier": admin_email,
+            "password": admin_password,
+            "role": "SCHOOL_ADMIN",
+        },
+    )
+    assert suspended_login.status_code == 403
+    assert suspended_login.json()["error"]["code"] == "SCHOOL_SUSPENDED"
+
+    # Non-SUPER_ADMIN token (even with bumped/old or invalid check) cannot bypass auth.
+    assert (
+        client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {old_access_token}"},
+        ).status_code
+        == 401
+    )
+
+    # Reactivate with padded reason -> trimmed cleanly, status returns to APPROVED.
+    react_res = client.post(
+        f"/api/v1/platform/schools/{school_id}/reactivate",
+        json={"reason": "  Compliance documents verified  "},
+        headers=sa_hdr,
+    )
+    assert react_res.status_code == 200, react_res.text
+    react_body = react_res.json()
+    assert react_body["status"] == "APPROVED"
+    assert react_body["rejection_reason"] is None
+
+    # Pre-suspension sessions must stay invalidated after reactivation (users must sign in fresh).
+    stale_me = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {old_access_token}"},
+    )
+    assert stale_me.status_code == 401
+    assert stale_me.json()["error"]["code"] == "TOKEN_REVOKED"
+
+    stale_refresh = client.post(
+        "/api/v1/auth/refresh",
+        headers={"X-Client-Platform": "mobile"},
+        json={"refresh_token": old_refresh_token},
+    )
+    assert stale_refresh.status_code == 401
+
+    # Fresh login succeeds after reactivation.
+    fresh_login = client.post(
+        "/api/v1/auth/login",
+        headers={"X-Client-Platform": "mobile"},
+        json={
+            "school_code": school_code,
+            "identifier_type": "email",
+            "identifier": admin_email,
+            "password": admin_password,
+            "role": "SCHOOL_ADMIN",
+        },
+    )
+    assert fresh_login.status_code == 200, fresh_login.text
+    fresh_me = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {fresh_login.json()['access_token']}"},
+    )
+    assert fresh_me.status_code == 200
+
+    # Verify SCHOOL_ADMIN still gets 403 on reactivate endpoint.
+    forbidden_react = client.post(
+        f"/api/v1/platform/schools/{school_id}/reactivate",
+        json={"reason": "Unauthorized retry"},
+        headers={"Authorization": f"Bearer {fresh_login.json()['access_token']}"},
+    )
+    assert forbidden_react.status_code == 403
+
+    # Verify platform audit log recorded SCHOOL_REACTIVATED without PII.
+    audit_res = client.get(
+        f"/api/v1/platform/audit-logs?school_id={school_id}&action=SCHOOL_REACTIVATED",
+        headers=sa_hdr,
+    )
+    assert audit_res.status_code == 200
+    assert audit_res.json()["total"] == 1
+    audit_item = audit_res.json()["items"][0]
+    assert audit_item["action"] == "SCHOOL_REACTIVATED"
+    assert audit_item["entity_type"] == "school"
+    assert audit_item["metadata"] == {
+        "before": {"status": "SUSPENDED"},
+        "after": {"status": "APPROVED", "reason": "Compliance documents verified"},
+    }
+    assert admin_email not in audit_res.text
+
+    # Re-suspend and run two concurrent reactivate calls -> strictly [200, 409] via FOR UPDATE.
+    assert (
+        client.post(
+            f"/api/v1/platform/schools/{school_id}/suspend",
+            json={"reason": "Concurrency verification pause"},
+            headers=sa_hdr,
+        ).status_code
+        == 200
+    )
+    app = client.app
+    barrier_react = Barrier(2)
+
+    def _call_reactivate(_idx: int) -> int:
+        with TestClient(app) as local_client:
+            barrier_react.wait()
+            return local_client.post(
+                f"/api/v1/platform/schools/{school_id}/reactivate",
+                json={"reason": "Concurrent reactivation test"},
+                headers=sa_hdr,
+            ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        react_statuses = sorted(pool.map(_call_reactivate, [0, 1]))
+    assert react_statuses == [200, 409]
 

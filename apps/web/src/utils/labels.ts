@@ -12,6 +12,14 @@ import type { SchoolStatus, UserRole } from '../types/auth'
 import type { CalendarEventType } from '../types/syllabus'
 import type { DoubtStatus, HomeworkStatus } from '../types/homeworkDoubts'
 import type {
+  AssessmentType,
+  PaperApprovalStatus,
+  PublishStatus,
+  QuestionDifficulty,
+  QuestionType,
+  ResultBand,
+} from '../types/assessments'
+import type {
   ConsentCaptureChannel,
   ConsentStatus,
   ConsentType,
@@ -125,6 +133,24 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   DOUBT_REPLIED: 'Teacher replied to doubt',
   DOUBT_MESSAGE_ADDED: 'Student added follow-up note',
   DOUBT_RESOLVED: 'Student doubt marked resolved',
+  SCHOOL_STUDY_HINTS_UPDATED: 'Study Mode hints setting updated',
+  QUESTION_BANK_CREATED: 'Question added to bank',
+  QUESTION_BANK_UPDATED: 'Question updated or verified',
+  QUIZ_CREATED: 'Quiz drafted',
+  QUIZ_AI_DRAFTED: 'Quiz draft generated',
+  QUIZ_PUBLISHED: 'Quiz published',
+  QUIZ_ATTEMPT_SUBMITTED: 'Student submitted quiz',
+  QUESTION_PAPER_CREATED: 'Question paper created',
+  QUESTION_PAPER_AI_DRAFTED: 'Question paper draft generated',
+  QUESTION_PAPER_SUBMITTED: 'Question paper submitted for approval',
+  QUESTION_PAPER_REVIEWED: 'Question paper reviewed',
+  ASSESSMENT_CREATED: 'Assessment created',
+  MARKS_SAVED: 'Exam marks saved',
+  ASSESSMENT_PUBLISHED: 'Assessment results published',
+  ASSESSMENT_LOCKED: 'Assessment locked',
+  MARKS_OVERRIDDEN: 'Published marks updated by admin',
+  TERM_REPORT_CARD_LOCKED: 'Term report cards locked',
+  REPORT_CARD_NOTE_SAVED: 'Report card home note saved',
   USER_LOGGED_IN: 'Signed in',
   ADMIN_EMAIL_VERIFIED: 'Admin email verified',
   LOGOUT: 'Signed out',
@@ -160,6 +186,15 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   homework_submission: 'Homework submission',
   doubt_thread: 'Student doubt',
   doubt_message: 'Doubt message',
+  question_bank_item: 'Question bank item',
+  quiz: 'Quiz',
+  quiz_question: 'Quiz question',
+  quiz_attempt: 'Quiz attempt',
+  question_paper: 'Question paper',
+  question_paper_item: 'Question paper item',
+  assessment: 'Assessment',
+  student_mark: 'Exam marks',
+  report_card_note: 'Report card note',
 }
 
 const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
@@ -468,6 +503,11 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
   late_mark_reason: 'Late entry note',
   revoked_sessions: 'Sessions signed out',
   revoked_previous_codes: 'Prior codes cancelled',
+  ai_study_hints_enabled: 'Study hints enabled',
+  term_label: 'Term',
+  entered_count: 'Marks entered',
+  locked_count: 'Locked assessments',
+  updated_count: 'Updated records',
 }
 
 export function formatAuditDetails(metadata: Record<string, unknown> | null): string[] {
@@ -630,6 +670,105 @@ export function formatDoubtStatusLabel(
     return DOUBT_STATUS_META[status as DoubtStatus]
   }
   return { label: status ?? 'Unknown', variant: 'neutral' }
+}
+
+const PUBLISH_STATUS_META: Record<PublishStatus, { label: string; variant: BadgeVariant }> = {
+  DRAFT: { label: 'Draft', variant: 'neutral' },
+  PUBLISHED: { label: 'Published', variant: 'success' },
+  LOCKED: { label: 'Locked', variant: 'accent' },
+}
+
+const PAPER_STATUS_META: Record<
+  PaperApprovalStatus,
+  { label: string; variant: BadgeVariant }
+> = {
+  DRAFT: { label: 'Draft', variant: 'neutral' },
+  SUBMITTED_FOR_APPROVAL: { label: 'Waiting for approval', variant: 'warning' },
+  APPROVED: { label: 'Approved', variant: 'success' },
+  ARCHIVED: { label: 'Archived', variant: 'neutral' },
+}
+
+const ASSESSMENT_TYPE_LABELS: Record<AssessmentType, string> = {
+  UNIT_TEST: 'Unit Test',
+  TERM_EXAM: 'Term Exam',
+  LAB: 'Practical Lab',
+}
+
+const QUESTION_DIFFICULTY_META: Record<
+  QuestionDifficulty,
+  { label: string; variant: BadgeVariant }
+> = {
+  EASY: { label: 'Easy', variant: 'success' },
+  MEDIUM: { label: 'Medium', variant: 'warning' },
+  HARD: { label: 'Hard', variant: 'error' },
+}
+
+const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
+  MCQ: 'Multiple choice',
+  SHORT_ANSWER: 'Short answer',
+  FILL_BLANK: 'Fill in the blank',
+  LONG_ANSWER: 'Long answer',
+}
+
+const RESULT_BAND_META: Record<ResultBand, { label: string; variant: BadgeVariant }> = {
+  PASS: { label: 'Pass', variant: 'success' },
+  NEEDS_HELP: { label: 'Needs help', variant: 'warning' },
+  ABSENT: { label: 'Absent', variant: 'neutral' },
+  NOT_ENTERED: { label: 'Not entered', variant: 'neutral' },
+}
+
+export function formatPublishStatusLabel(
+  status: PublishStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in PUBLISH_STATUS_META) {
+    return PUBLISH_STATUS_META[status as PublishStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Draft', variant: 'neutral' }
+}
+
+export function formatPaperApprovalStatusLabel(
+  status: PaperApprovalStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in PAPER_STATUS_META) {
+    return PAPER_STATUS_META[status as PaperApprovalStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Draft', variant: 'neutral' }
+}
+
+export function formatAssessmentTypeLabel(
+  kind: AssessmentType | string | null | undefined,
+): string {
+  if (kind && kind in ASSESSMENT_TYPE_LABELS) {
+    return ASSESSMENT_TYPE_LABELS[kind as AssessmentType]
+  }
+  return kind ? humanizeToken(kind) : 'Assessment'
+}
+
+export function formatQuestionDifficultyLabel(
+  difficulty: QuestionDifficulty | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (difficulty && difficulty in QUESTION_DIFFICULTY_META) {
+    return QUESTION_DIFFICULTY_META[difficulty as QuestionDifficulty]
+  }
+  return { label: difficulty ? humanizeToken(difficulty) : 'Medium', variant: 'neutral' }
+}
+
+export function formatQuestionTypeLabel(
+  kind: QuestionType | string | null | undefined,
+): string {
+  if (kind && kind in QUESTION_TYPE_LABELS) {
+    return QUESTION_TYPE_LABELS[kind as QuestionType]
+  }
+  return kind ? humanizeToken(kind) : 'Question'
+}
+
+export function formatResultBandLabel(
+  band: ResultBand | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (band && band in RESULT_BAND_META) {
+    return RESULT_BAND_META[band as ResultBand]
+  }
+  return { label: band ? humanizeToken(band) : 'Not entered', variant: 'neutral' }
 }
 
 export function formatSchoolLocation(school: {

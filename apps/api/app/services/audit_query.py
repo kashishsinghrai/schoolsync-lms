@@ -47,6 +47,15 @@ PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
         "homework_submission",
         "doubt_thread",
         "doubt_message",
+        "question_bank_item",
+        "quiz",
+        "quiz_question",
+        "quiz_attempt",
+        "question_paper",
+        "question_paper_item",
+        "assessment",
+        "student_mark",
+        "report_card_note",
     }
 )
 

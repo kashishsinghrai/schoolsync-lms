@@ -20,6 +20,7 @@ from app.core.errors import AppError
 from app.models.enums import AITaskType
 from app.models.syllabus import AIGenerationLog
 from app.schemas.ai_gateway import (
+    BankQuestionCandidate,
     DoubtDraftInput,
     DoubtDraftOutput,
     GeneratedQuestionItem,
@@ -29,6 +30,7 @@ from app.schemas.ai_gateway import (
     QuestionOptionDraft,
     QuestionPaperBuildInput,
     QuestionPaperBuildOutput,
+    QuizDifficultyMix,
     QuizQuestionGenerateInput,
     QuizQuestionsGenerateOutput,
     StudyHintInput,
@@ -654,3 +656,202 @@ def execute_ai_doubt_draft(
     )
     db.flush()
     return output, sanitized.stripped_count, used_provider, used_model, ai_status
+
+
+def _execute_gateway_with_fallback[TOut](
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    task_type: AITaskType,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    stripped_count: int,
+    request_id: str | None,
+    primary_call: object,
+    fallback_call: object,
+) -> tuple[TOut, str, str, str]:
+    """Execute an AI task with MockAIProvider fallback and PII-free ledger persistence."""
+    started = time.perf_counter()
+    used_provider = ai_gateway.provider_name
+    used_model = ai_gateway.model_name
+    ai_status = "SUCCESS"
+    try:
+        output = primary_call()  # type: ignore[operator]
+    except (AppError, httpx.HTTPError, ValidationError, ValueError):
+        logger.warning(
+            "AI provider failed on %s (%s); falling back to deterministic mock.",
+            task_type.value,
+            ai_gateway.provider_name,
+        )
+        fallback = MockAIProvider()
+        output = fallback_call(fallback)  # type: ignore[operator]
+        used_provider = fallback.provider_name
+        used_model = fallback.model_name
+        ai_status = "FALLBACK"
+
+    latency_ms = max(0, int((time.perf_counter() - started) * 1000))
+    db.add(
+        AIGenerationLog(
+            school_id=school_id,
+            actor_user_id=actor_user_id,
+            actor_role=actor_role,
+            task_type=task_type,
+            provider_name=used_provider,
+            model_name=used_model,
+            status=ai_status,
+            latency_ms=latency_ms,
+            pii_stripped_fields=max(0, stripped_count),
+            request_id=request_id[:64] if request_id else None,
+        )
+    )
+    db.flush()
+    return output, used_provider, used_model, ai_status
+
+
+def execute_ai_quiz_generate(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_title: str,
+    question_count: int,
+    difficulty_mix: QuizDifficultyMix,
+    question_types: list[str],
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[QuizQuestionsGenerateOutput, int]:
+    """Scrub curriculum labels and draft unverified quiz questions via AI Gateway."""
+    sanitized = sanitize_prompt_inputs(
+        {
+            "grade_level": grade_level,
+            "subject_name": subject_name,
+            "chapter_title": chapter_title,
+        },
+        known_identifiers=known_identifiers,
+    )
+    valid_types = [t for t in question_types if t in {"MCQ", "SHORT_ANSWER", "FILL_BLANK"}]
+    payload = QuizQuestionGenerateInput(
+        grade_level=sanitized.sanitized_texts["grade_level"] or grade_level,
+        subject_name=sanitized.sanitized_texts["subject_name"] or subject_name,
+        chapter_title=sanitized.sanitized_texts["chapter_title"] or chapter_title,
+        question_count=question_count,
+        difficulty_mix=difficulty_mix,
+        question_types=valid_types or ["MCQ"],  # type: ignore[arg-type]
+    )
+    output, _, _, _ = _execute_gateway_with_fallback(
+        db,
+        ai_gateway=ai_gateway,
+        task_type=AITaskType.QUIZ_GENERATE,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        stripped_count=sanitized.stripped_count,
+        request_id=request_id,
+        primary_call=lambda: ai_gateway.generate_quiz_questions(payload),
+        fallback_call=lambda fb: fb.generate_quiz_questions(payload),
+    )
+    return output, sanitized.stripped_count
+
+
+def execute_ai_question_paper_draft(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_titles: list[str],
+    total_marks: int,
+    easy_marks: int,
+    medium_marks: int,
+    hard_marks: int,
+    available_bank_items: list[BankQuestionCandidate],
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[QuestionPaperBuildOutput, int]:
+    """Scrub prompt labels and draft a difficulty-weighted paper with Mock fallback."""
+    chapter_fields = {f"chapter_{idx}": title for idx, title in enumerate(chapter_titles)}
+    sanitized = sanitize_prompt_inputs(
+        {"grade_level": grade_level, "subject_name": subject_name, **chapter_fields},
+        known_identifiers=known_identifiers,
+    )
+    clean_chapters = [
+        sanitized.sanitized_texts[f"chapter_{idx}"] or title
+        for idx, title in enumerate(chapter_titles)
+    ]
+    payload = QuestionPaperBuildInput(
+        grade_level=sanitized.sanitized_texts["grade_level"] or grade_level,
+        subject_name=sanitized.sanitized_texts["subject_name"] or subject_name,
+        chapter_titles=clean_chapters or ["Core Syllabus"],
+        total_marks=total_marks,
+        easy_marks=easy_marks,
+        medium_marks=medium_marks,
+        hard_marks=hard_marks,
+        available_bank_items=available_bank_items[:200],
+    )
+    output, _, _, _ = _execute_gateway_with_fallback(
+        db,
+        ai_gateway=ai_gateway,
+        task_type=AITaskType.QUESTION_PAPER,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        stripped_count=sanitized.stripped_count,
+        request_id=request_id,
+        primary_call=lambda: ai_gateway.build_question_paper(payload),
+        fallback_call=lambda fb: fb.build_question_paper(payload),
+    )
+    return output, sanitized.stripped_count
+
+
+def execute_ai_study_hint(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_title: str,
+    raw_task_title: str,
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[StudyHintOutput, int]:
+    """Scrub student/task identifiers and return a Socratic Study Mode hint."""
+    sanitized = sanitize_prompt_inputs(
+        {
+            "grade_level": grade_level,
+            "subject_name": subject_name,
+            "chapter_title": chapter_title,
+            "task_title": raw_task_title,
+        },
+        known_identifiers=known_identifiers,
+    )
+    raw_task = sanitized.sanitized_texts["task_title"] or "Current Study Task"
+    payload = StudyHintInput(
+        grade_level=sanitized.sanitized_texts["grade_level"] or grade_level,
+        subject_name=sanitized.sanitized_texts["subject_name"] or subject_name,
+        chapter_title=sanitized.sanitized_texts["chapter_title"] or chapter_title,
+        sanitized_task_title=raw_task[:500],
+    )
+    output, _, _, _ = _execute_gateway_with_fallback(
+        db,
+        ai_gateway=ai_gateway,
+        task_type=AITaskType.STUDY_HINT,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        stripped_count=sanitized.stripped_count,
+        request_id=request_id,
+        primary_call=lambda: ai_gateway.generate_study_hint(payload),
+        fallback_call=lambda fb: fb.generate_study_hint(payload),
+    )
+    return output, sanitized.stripped_count

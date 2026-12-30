@@ -19,16 +19,21 @@ import '../features/parent/presentation/parent_academics_screen.dart';
 import '../features/parent/presentation/parent_attendance_screen.dart';
 import '../features/parent/presentation/parent_consents_screen.dart';
 import '../features/parent/presentation/parent_home_screen.dart';
+import '../features/parent/presentation/parent_report_card_screen.dart';
 import '../features/student/presentation/student_attendance_screen.dart';
 import '../features/student/presentation/student_homework_doubts_screens.dart';
 import '../features/student/presentation/student_lesson_check_screen.dart';
+import '../features/student/presentation/student_quizzes_screens.dart';
 import '../features/student/presentation/student_resources_screen.dart';
+import '../features/student/presentation/student_results_study_screens.dart';
 import '../features/student/presentation/student_today_screen.dart';
 import '../features/teacher/presentation/mark_attendance_screen.dart';
 import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
 import '../features/teacher/presentation/teacher_doubts_screen.dart';
+import '../features/teacher/presentation/teacher_enter_marks_screen.dart';
 import '../features/teacher/presentation/teacher_homework_screens.dart';
 import '../features/teacher/presentation/teacher_lesson_screen.dart';
+import '../features/teacher/presentation/teacher_paper_builder_screen.dart';
 import '../features/teacher/presentation/teacher_syllabus_plan_screen.dart';
 import '../features/teacher/presentation/teacher_today_screen.dart';
 import '../l10n/app_localizations.dart';
@@ -242,12 +247,46 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/teacher/sections/:sectionId/question-papers',
+        builder: (context, state) => TeacherPaperBuilderScreen(
+          sectionId: state.pathParameters['sectionId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher/sections/:sectionId/marks',
+        builder: (context, state) => TeacherEnterMarksScreen(
+          sectionId: state.pathParameters['sectionId']!,
+        ),
+      ),
+      GoRoute(
         path: '/parent/academics',
         builder: (context, state) => const ParentHomeworkQuizScreen(),
       ),
       GoRoute(
+        path: '/parent/report-card',
+        builder: (context, state) => const ParentReportCardScreen(),
+      ),
+      GoRoute(
         path: '/student/resources',
         builder: (context, state) => const StudentResourcesScreen(),
+      ),
+      GoRoute(
+        path: '/student/quizzes',
+        builder: (context, state) => const StudentQuizzesScreen(),
+      ),
+      GoRoute(
+        path: '/student/quizzes/:quizId',
+        builder: (context, state) => StudentDailyQuizScreen(
+          quizId: state.pathParameters['quizId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/student/results',
+        builder: (context, state) => const StudentResultsScreen(),
+      ),
+      GoRoute(
+        path: '/student/study-mode',
+        builder: (context, state) => const StudentStudyModeScreen(),
       ),
       GoRoute(
         path: '/student/homework',

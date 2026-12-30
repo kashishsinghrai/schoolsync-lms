@@ -41,6 +41,11 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     icon: 'bookOpen',
   },
   {
+    to: '/exams',
+    label: 'Exams & Question Bank',
+    icon: 'clipboardCheck',
+  },
+  {
     to: '/classes',
     label: 'Classes & Sections',
     icon: 'classes',

@@ -279,11 +279,11 @@ void main() {
     expect(find.text('Hello, Ananya'), findsOneWidget);
     expect(find.text('Class 8 · A'), findsOneWidget);
 
-    // Unbuilt Stitch Teacher navigation tabs/tasks stay hidden.
+    // Unbuilt Stitch Teacher navigation tabs/tasks stay hidden (Enter Marks shipped in PR 6C).
     expect(find.text('Syllabus'), findsNothing);
     expect(find.text('Homework'), findsNothing);
     expect(find.text('Doubts'), findsNothing);
-    expect(find.text('Enter Marks'), findsNothing);
+    expect(find.text('Fees'), findsNothing);
 
     // Verify bottom nav destinations: Today, Attendance, Account.
     expect(find.text('Today'), findsOneWidget);

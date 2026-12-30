@@ -12,6 +12,7 @@ from app.api.deps import AppSettings, DBSession, require_school_roles
 from app.core.network import extract_client_ip
 from app.models.enums import UserRole
 from app.models.user import User
+from app.schemas.assessments import ParentReportCardResponse
 from app.schemas.attendance import ParentChildAttendanceResponse
 from app.schemas.homework_doubts import ParentChildAcademicsResponse
 from app.schemas.onboarding import (
@@ -22,6 +23,7 @@ from app.schemas.onboarding import (
 )
 from app.schemas.password_reset import AssistedResetIssueResponse
 from app.schemas.syllabus import ParentChildSyllabusResponse
+from app.services.assessments_marks import get_parent_child_report_card
 from app.services.attendance import get_parent_child_attendance
 from app.services.consent import (
     get_child_consent_history_for_parent,
@@ -177,6 +179,24 @@ def get_parent_child_academics_endpoint(
 ) -> ParentChildAcademicsResponse:
     """Read actively linked child homework progress and doubt status counts."""
     return get_parent_child_academics(
+        db,
+        parent=parent,
+        student_id=student_id,
+    )
+
+
+@router.get(
+    "/children/{student_id}/report-card",
+    status_code=status.HTTP_200_OK,
+    response_model=ParentReportCardResponse,
+)
+def get_parent_child_report_card_endpoint(
+    student_id: uuid.UUID,
+    db: DBSession,
+    parent: ParentUser,
+) -> ParentReportCardResponse:
+    """Return PUBLISHED/LOCKED term results and home guidance for an actively linked child."""
+    return get_parent_child_report_card(
         db,
         parent=parent,
         student_id=student_id,

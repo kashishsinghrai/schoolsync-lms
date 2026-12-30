@@ -66,12 +66,6 @@ class ParentHomeworkQuizScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: VidyaSpacing.md),
                     ],
-                    VidyaAlertBanner(
-                      variant: VidyaAlertVariant.info,
-                      title: l10n.homeworkAndQuizTitle,
-                      message: l10n.quizzesComingSoonNotice,
-                    ),
-                    const SizedBox(height: VidyaSpacing.md),
                     if (acadState.errorMessage != null) ...[
                       VidyaAlertBanner(
                         variant: VidyaAlertVariant.error,
@@ -86,6 +80,52 @@ class ParentHomeworkQuizScreen extends ConsumerWidget {
                         child: Center(child: CircularProgressIndicator()),
                       )
                     else if (data != null) ...[
+                      if (data.quizSummary != null) ...[
+                        VidyaCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.childQuizProgressTitle,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: VidyaSpacing.sm),
+                              Wrap(
+                                spacing: VidyaSpacing.lg,
+                                runSpacing: VidyaSpacing.sm,
+                                children: [
+                                  _CountColumn(
+                                    label: l10n.quizzesAttemptedLabel,
+                                    count: data.quizSummary!.attemptedCount,
+                                  ),
+                                  _CountColumn(
+                                    label: l10n.weeklyAverageLabel,
+                                    count: data.quizSummary!.weeklyAveragePercent ?? 0,
+                                  ),
+                                ],
+                              ),
+                              if (data.quizSummary!.latestQuiz != null) ...[
+                                const SizedBox(height: VidyaSpacing.sm),
+                                Text(
+                                  '${l10n.latestQuizScoreLabel}: ${data.quizSummary!.latestQuiz!.title} '
+                                  '(${data.quizSummary!.latestQuiz!.percentage ?? 0}%)',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: VidyaColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: VidyaSpacing.md),
+                      ] else if (!data.quizzesAvailable) ...[
+                        VidyaAlertBanner(
+                          variant: VidyaAlertVariant.info,
+                          title: l10n.homeworkAndQuizTitle,
+                          message: l10n.quizzesComingSoonNotice,
+                        ),
+                        const SizedBox(height: VidyaSpacing.md),
+                      ],
                       VidyaCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

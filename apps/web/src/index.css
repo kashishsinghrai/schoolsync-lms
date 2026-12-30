@@ -773,17 +773,46 @@ textarea {
   padding: 0 var(--space-md);
 }
 
-/* Setup shell summary grid */
+/* Setup shell summary grid and responsive multi-column form grids */
 .vs-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-lg);
 }
 
+.vs-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.vs-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  align-items: end;
+}
+
+@media (max-width: 960px) {
+  .vs-grid-3,
+  .vs-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 767px) {
-  .vs-grid-2 {
+  .vs-grid-2,
+  .vs-grid-3,
+  .vs-grid-4 {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.vs-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
 }
 
 .vs-kv-list {
@@ -1644,6 +1673,7 @@ textarea {
   padding: 6px 10px;
 }
 
+.vs-checkbox,
 .vs-checkbox-row {
   display: inline-flex;
   align-items: center;
@@ -1654,6 +1684,7 @@ textarea {
   cursor: pointer;
 }
 
+.vs-checkbox input[type='checkbox'],
 .vs-checkbox-row input[type='checkbox'] {
   width: 18px;
   height: 18px;

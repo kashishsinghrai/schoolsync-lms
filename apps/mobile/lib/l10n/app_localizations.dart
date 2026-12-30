@@ -1939,6 +1939,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resolved'**
   String get resolvedDoubtsCountLabel;
+
+  /// No description provided for @questionPaperBuilderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Question Paper Builder'**
+  String get questionPaperBuilderTitle;
+
+  /// No description provided for @generatePaperDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Paper Draft'**
+  String get generatePaperDraftButton;
+
+  /// No description provided for @easyMarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy marks'**
+  String get easyMarksLabel;
+
+  /// No description provided for @mediumMarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium marks'**
+  String get mediumMarksLabel;
+
+  /// No description provided for @hardMarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard marks'**
+  String get hardMarksLabel;
+
+  /// No description provided for @shuffleQuestionsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle Order'**
+  String get shuffleQuestionsButton;
+
+  /// No description provided for @submitForApprovalButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for Approval'**
+  String get submitForApprovalButton;
+
+  /// No description provided for @verifyQuestionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyQuestionButton;
+
+  /// No description provided for @verifiedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verifiedBadge;
+
+  /// No description provided for @needsReviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get needsReviewBadge;
+
+  /// No description provided for @paperSubmittedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Question paper submitted for approval.'**
+  String get paperSubmittedSuccess;
+
+  /// No description provided for @noQuestionPapersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No question papers drafted for this section yet.'**
+  String get noQuestionPapersYet;
+
+  /// No description provided for @enterMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Marks'**
+  String get enterMarksTitle;
+
+  /// No description provided for @newAssessmentButton.
+  ///
+  /// In en, this message translates to:
+  /// **'New Assessment'**
+  String get newAssessmentButton;
+
+  /// No description provided for @assessmentTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment title'**
+  String get assessmentTitleLabel;
+
+  /// No description provided for @termLabelText.
+  ///
+  /// In en, this message translates to:
+  /// **'Term (e.g. Term 1)'**
+  String get termLabelText;
+
+  /// No description provided for @maxMarksShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum marks'**
+  String get maxMarksShortLabel;
+
+  /// No description provided for @passMarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Passing marks'**
+  String get passMarksLabel;
+
+  /// No description provided for @saveDraftMarksButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Draft Marks'**
+  String get saveDraftMarksButton;
+
+  /// No description provided for @publishMarksButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Marks'**
+  String get publishMarksButton;
+
+  /// No description provided for @marksSavedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft marks saved successfully.'**
+  String get marksSavedSuccess;
+
+  /// No description provided for @marksPublishedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks published for students and parents.'**
+  String get marksPublishedSuccess;
+
+  /// No description provided for @marksConflictBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks were updated by another teacher. Review the latest roster before saving again.'**
+  String get marksConflictBanner;
+
+  /// No description provided for @notEnteredBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Not entered'**
+  String get notEnteredBand;
+
+  /// No description provided for @passBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get passBand;
+
+  /// No description provided for @needsHelpBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs practice'**
+  String get needsHelpBand;
+
+  /// No description provided for @markAbsentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get markAbsentShort;
+
+  /// No description provided for @noAssessmentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No assessments created for this section yet.'**
+  String get noAssessmentsYet;
+
+  /// No description provided for @dailyLessonQuizAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Lesson Quiz'**
+  String get dailyLessonQuizAction;
+
+  /// No description provided for @dailyQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Quiz'**
+  String get dailyQuizTitle;
+
+  /// No description provided for @startQuizButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Quiz'**
+  String get startQuizButton;
+
+  /// No description provided for @viewQuizScoreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View Score'**
+  String get viewQuizScoreButton;
+
+  /// No description provided for @questionProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current} of {total}'**
+  String questionProgressLabel(int current, int total);
+
+  /// No description provided for @nextQuestionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Question'**
+  String get nextQuestionButton;
+
+  /// No description provided for @previousQuestionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previousQuestionButton;
+
+  /// No description provided for @submitQuizButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Quiz'**
+  String get submitQuizButton;
+
+  /// No description provided for @quizScoreHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {score} / {maxScore} ({percent}%)'**
+  String quizScoreHeadline(String score, String maxScore, int percent);
+
+  /// No description provided for @answerExplanationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get answerExplanationLabel;
+
+  /// No description provided for @correctAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answer'**
+  String get correctAnswerLabel;
+
+  /// No description provided for @noQuizzesPublishedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No published quizzes for your section right now.'**
+  String get noQuizzesPublishedYet;
+
+  /// No description provided for @parentalConsentGateQuizBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before taking quizzes.'**
+  String get parentalConsentGateQuizBody;
+
+  /// No description provided for @resultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get resultsTitle;
+
+  /// No description provided for @overallPercentageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall percentage'**
+  String get overallPercentageLabel;
+
+  /// No description provided for @strongBandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get strongBandLabel;
+
+  /// No description provided for @onTrackBandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get onTrackBandLabel;
+
+  /// No description provided for @nextFocusSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Focus Practice'**
+  String get nextFocusSectionTitle;
+
+  /// No description provided for @noResultsPublishedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No term results have been published yet.'**
+  String get noResultsPublishedYet;
+
+  /// No description provided for @studyModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Study Mode'**
+  String get studyModeTitle;
+
+  /// No description provided for @focusTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'25-Minute Focus Timer'**
+  String get focusTimerTitle;
+
+  /// No description provided for @startFocusButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Focus'**
+  String get startFocusButton;
+
+  /// No description provided for @pauseTimerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseTimerButton;
+
+  /// No description provided for @resetTimerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetTimerButton;
+
+  /// No description provided for @hydrationReminderNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for a quick water and stretch break before your next round.'**
+  String get hydrationReminderNotice;
+
+  /// No description provided for @taskImWorkingOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What task are you working on?'**
+  String get taskImWorkingOnLabel;
+
+  /// No description provided for @taskImWorkingOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Solving linear word problems'**
+  String get taskImWorkingOnHint;
+
+  /// No description provided for @askSocraticHintButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Study Hint'**
+  String get askSocraticHintButton;
+
+  /// No description provided for @studyHintPausedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided study hints are currently turned off by your school.'**
+  String get studyHintPausedNotice;
+
+  /// No description provided for @parentalConsentGateStudyHintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided study hints require active parental data processing consent.'**
+  String get parentalConsentGateStudyHintBody;
+
+  /// No description provided for @howYouCanHelpAtHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How You Can Help at Home'**
+  String get howYouCanHelpAtHomeTitle;
+
+  /// No description provided for @reportCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Card'**
+  String get reportCardTitle;
+
+  /// No description provided for @childQuizProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Quiz Progress'**
+  String get childQuizProgressTitle;
+
+  /// No description provided for @weeklyAverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly average'**
+  String get weeklyAverageLabel;
+
+  /// No description provided for @quizzesAttemptedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempted'**
+  String get quizzesAttemptedLabel;
+
+  /// No description provided for @latestQuizScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest quiz'**
+  String get latestQuizScoreLabel;
+
+  /// No description provided for @messageTeacherHintButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View Homework & Doubts'**
+  String get messageTeacherHintButton;
 }
 
 class _AppLocalizationsDelegate

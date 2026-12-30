@@ -224,6 +224,27 @@ class _TeacherSectionCard extends StatelessWidget {
             icon: const Icon(Icons.assignment_outlined, size: 20),
             label: Text(AppLocalizations.of(context).homeworkAndSubmissionsTitle),
           ),
+          const SizedBox(height: VidyaSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      context.push('/teacher/sections/${section.sectionId}/question-papers'),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: Text(AppLocalizations.of(context).questionPaperBuilderTitle),
+                ),
+              ),
+              const SizedBox(width: VidyaSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/teacher/sections/${section.sectionId}/marks'),
+                  icon: const Icon(Icons.grading_outlined, size: 18),
+                  label: Text(AppLocalizations.of(context).enterMarksTitle),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

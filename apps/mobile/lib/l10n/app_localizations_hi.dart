@@ -1024,4 +1024,214 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resolvedDoubtsCountLabel => 'हल हुए';
+
+  @override
+  String get questionPaperBuilderTitle => 'प्रश्न पत्र निर्माता';
+
+  @override
+  String get generatePaperDraftButton => 'पेपर ड्राफ्ट बनाएं';
+
+  @override
+  String get easyMarksLabel => 'सरल अंक';
+
+  @override
+  String get mediumMarksLabel => 'मध्यम अंक';
+
+  @override
+  String get hardMarksLabel => 'कठिन अंक';
+
+  @override
+  String get shuffleQuestionsButton => 'क्रम बदलें';
+
+  @override
+  String get submitForApprovalButton => 'अनुमोदन के लिए भेजें';
+
+  @override
+  String get verifyQuestionButton => 'सत्यापित करें';
+
+  @override
+  String get verifiedBadge => 'सत्यापित';
+
+  @override
+  String get needsReviewBadge => 'समीक्षा शेष';
+
+  @override
+  String get paperSubmittedSuccess =>
+      'प्रश्न पत्र अनुमोदन के लिए भेज दिया गया।';
+
+  @override
+  String get noQuestionPapersYet =>
+      'इस अनुभाग के लिए अभी कोई प्रश्न पत्र ड्राफ्ट नहीं है।';
+
+  @override
+  String get enterMarksTitle => 'अंक दर्ज करें';
+
+  @override
+  String get newAssessmentButton => 'नया मूल्यांकन';
+
+  @override
+  String get assessmentTitleLabel => 'मूल्यांकन शीर्षक';
+
+  @override
+  String get termLabelText => 'सत्र (जैसे Term 1)';
+
+  @override
+  String get maxMarksShortLabel => 'अधिकतम अंक';
+
+  @override
+  String get passMarksLabel => 'उत्तीर्ण अंक';
+
+  @override
+  String get saveDraftMarksButton => 'ड्राफ्ट अंक सहेजें';
+
+  @override
+  String get publishMarksButton => 'अंक प्रकाशित करें';
+
+  @override
+  String get marksSavedSuccess => 'ड्राफ्ट अंक सफलतापूर्वक सहेजे गए।';
+
+  @override
+  String get marksPublishedSuccess =>
+      'विद्यार्थियों और अभिभावकों के लिए अंक प्रकाशित किए गए।';
+
+  @override
+  String get marksConflictBanner =>
+      'किसी अन्य शिक्षक ने अंक अपडेट किए हैं। सहेजने से पहले नवीनतम सूची देखें।';
+
+  @override
+  String get notEnteredBand => 'दर्ज नहीं';
+
+  @override
+  String get passBand => 'उत्तीर्ण';
+
+  @override
+  String get needsHelpBand => 'अभ्यास आवश्यक';
+
+  @override
+  String get markAbsentShort => 'अनुपस्थित';
+
+  @override
+  String get noAssessmentsYet =>
+      'इस अनुभाग के लिए अभी कोई मूल्यांकन नहीं बनाया गया है।';
+
+  @override
+  String get dailyLessonQuizAction => 'दैनिक पाठ क्विज़';
+
+  @override
+  String get dailyQuizTitle => 'दैनिक क्विज़';
+
+  @override
+  String get startQuizButton => 'क्विज़ शुरू करें';
+
+  @override
+  String get viewQuizScoreButton => 'अंक देखें';
+
+  @override
+  String questionProgressLabel(int current, int total) {
+    return 'प्रश्न $current / $total';
+  }
+
+  @override
+  String get nextQuestionButton => 'अगला प्रश्न';
+
+  @override
+  String get previousQuestionButton => 'पिछला';
+
+  @override
+  String get submitQuizButton => 'क्विज़ जमा करें';
+
+  @override
+  String quizScoreHeadline(String score, String maxScore, int percent) {
+    return 'अंक: $score / $maxScore ($percent%)';
+  }
+
+  @override
+  String get answerExplanationLabel => 'व्याख्या';
+
+  @override
+  String get correctAnswerLabel => 'सही उत्तर';
+
+  @override
+  String get noQuizzesPublishedYet =>
+      'आपके अनुभाग के लिए अभी कोई प्रकाशित क्विज़ नहीं है।';
+
+  @override
+  String get parentalConsentGateQuizBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण क्विज़ नहीं खोले जा सकते। पहले सहमति चालू करवाएं।';
+
+  @override
+  String get resultsTitle => 'परिणाम';
+
+  @override
+  String get overallPercentageLabel => 'कुल प्रतिशत';
+
+  @override
+  String get strongBandLabel => 'उत्कृष्ट';
+
+  @override
+  String get onTrackBandLabel => 'सही दिशा में';
+
+  @override
+  String get nextFocusSectionTitle => 'अगला अभ्यास सुझाव';
+
+  @override
+  String get noResultsPublishedYet =>
+      'अभी कोई सत्र परिणाम प्रकाशित नहीं हुआ है।';
+
+  @override
+  String get studyModeTitle => 'अध्ययन मोड';
+
+  @override
+  String get focusTimerTitle => '25-मिनट फोकस टाइमर';
+
+  @override
+  String get startFocusButton => 'शुरू करें';
+
+  @override
+  String get pauseTimerButton => 'रोकें';
+
+  @override
+  String get resetTimerButton => 'रीसेट करें';
+
+  @override
+  String get hydrationReminderNotice =>
+      'अगले चरण से पहले थोड़ा पानी पिएं और हल्का विश्राम लें।';
+
+  @override
+  String get taskImWorkingOnLabel => 'आप किस कार्य का अभ्यास कर रहे हैं?';
+
+  @override
+  String get taskImWorkingOnHint => 'जैसे रैखिक समीकरण शब्द प्रश्न';
+
+  @override
+  String get askSocraticHintButton => 'अध्ययन संकेत पाएं';
+
+  @override
+  String get studyHintPausedNotice =>
+      'निर्देशित अध्ययन संकेत अभी आपके विद्यालय द्वारा बंद किए गए हैं।';
+
+  @override
+  String get parentalConsentGateStudyHintBody =>
+      'निर्देशित अध्ययन संकेतों के लिए अभिभावक की सक्रिय डेटा प्रसंस्करण सहमति आवश्यक है।';
+
+  @override
+  String get howYouCanHelpAtHomeTitle => 'घर पर सहायता कैसे करें';
+
+  @override
+  String get reportCardTitle => 'रिपोर्ट कार्ड';
+
+  @override
+  String get childQuizProgressTitle => 'दैनिक क्विज़ प्रगति';
+
+  @override
+  String get weeklyAverageLabel => 'साप्ताहिक औसत';
+
+  @override
+  String get quizzesAttemptedLabel => 'पूर्ण किए';
+
+  @override
+  String get latestQuizScoreLabel => 'नवीनतम क्विज़';
+
+  @override
+  String get messageTeacherHintButton => 'गृहकार्य व शंकाएं देखें';
 }

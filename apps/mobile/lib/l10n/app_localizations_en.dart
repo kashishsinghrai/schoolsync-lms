@@ -1020,4 +1020,212 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolvedDoubtsCountLabel => 'Resolved';
+
+  @override
+  String get questionPaperBuilderTitle => 'Question Paper Builder';
+
+  @override
+  String get generatePaperDraftButton => 'Generate Paper Draft';
+
+  @override
+  String get easyMarksLabel => 'Easy marks';
+
+  @override
+  String get mediumMarksLabel => 'Medium marks';
+
+  @override
+  String get hardMarksLabel => 'Hard marks';
+
+  @override
+  String get shuffleQuestionsButton => 'Shuffle Order';
+
+  @override
+  String get submitForApprovalButton => 'Submit for Approval';
+
+  @override
+  String get verifyQuestionButton => 'Verify';
+
+  @override
+  String get verifiedBadge => 'Verified';
+
+  @override
+  String get needsReviewBadge => 'Needs review';
+
+  @override
+  String get paperSubmittedSuccess => 'Question paper submitted for approval.';
+
+  @override
+  String get noQuestionPapersYet =>
+      'No question papers drafted for this section yet.';
+
+  @override
+  String get enterMarksTitle => 'Enter Marks';
+
+  @override
+  String get newAssessmentButton => 'New Assessment';
+
+  @override
+  String get assessmentTitleLabel => 'Assessment title';
+
+  @override
+  String get termLabelText => 'Term (e.g. Term 1)';
+
+  @override
+  String get maxMarksShortLabel => 'Maximum marks';
+
+  @override
+  String get passMarksLabel => 'Passing marks';
+
+  @override
+  String get saveDraftMarksButton => 'Save Draft Marks';
+
+  @override
+  String get publishMarksButton => 'Publish Marks';
+
+  @override
+  String get marksSavedSuccess => 'Draft marks saved successfully.';
+
+  @override
+  String get marksPublishedSuccess =>
+      'Marks published for students and parents.';
+
+  @override
+  String get marksConflictBanner =>
+      'Marks were updated by another teacher. Review the latest roster before saving again.';
+
+  @override
+  String get notEnteredBand => 'Not entered';
+
+  @override
+  String get passBand => 'Pass';
+
+  @override
+  String get needsHelpBand => 'Needs practice';
+
+  @override
+  String get markAbsentShort => 'Absent';
+
+  @override
+  String get noAssessmentsYet => 'No assessments created for this section yet.';
+
+  @override
+  String get dailyLessonQuizAction => 'Daily Lesson Quiz';
+
+  @override
+  String get dailyQuizTitle => 'Daily Quiz';
+
+  @override
+  String get startQuizButton => 'Start Quiz';
+
+  @override
+  String get viewQuizScoreButton => 'View Score';
+
+  @override
+  String questionProgressLabel(int current, int total) {
+    return 'Question $current of $total';
+  }
+
+  @override
+  String get nextQuestionButton => 'Next Question';
+
+  @override
+  String get previousQuestionButton => 'Previous';
+
+  @override
+  String get submitQuizButton => 'Submit Quiz';
+
+  @override
+  String quizScoreHeadline(String score, String maxScore, int percent) {
+    return 'Score: $score / $maxScore ($percent%)';
+  }
+
+  @override
+  String get answerExplanationLabel => 'Explanation';
+
+  @override
+  String get correctAnswerLabel => 'Correct answer';
+
+  @override
+  String get noQuizzesPublishedYet =>
+      'No published quizzes for your section right now.';
+
+  @override
+  String get parentalConsentGateQuizBody =>
+      'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before taking quizzes.';
+
+  @override
+  String get resultsTitle => 'Results';
+
+  @override
+  String get overallPercentageLabel => 'Overall percentage';
+
+  @override
+  String get strongBandLabel => 'Strong';
+
+  @override
+  String get onTrackBandLabel => 'On track';
+
+  @override
+  String get nextFocusSectionTitle => 'Next Focus Practice';
+
+  @override
+  String get noResultsPublishedYet =>
+      'No term results have been published yet.';
+
+  @override
+  String get studyModeTitle => 'Study Mode';
+
+  @override
+  String get focusTimerTitle => '25-Minute Focus Timer';
+
+  @override
+  String get startFocusButton => 'Start Focus';
+
+  @override
+  String get pauseTimerButton => 'Pause';
+
+  @override
+  String get resetTimerButton => 'Reset';
+
+  @override
+  String get hydrationReminderNotice =>
+      'Time for a quick water and stretch break before your next round.';
+
+  @override
+  String get taskImWorkingOnLabel => 'What task are you working on?';
+
+  @override
+  String get taskImWorkingOnHint => 'e.g. Solving linear word problems';
+
+  @override
+  String get askSocraticHintButton => 'Get Study Hint';
+
+  @override
+  String get studyHintPausedNotice =>
+      'Guided study hints are currently turned off by your school.';
+
+  @override
+  String get parentalConsentGateStudyHintBody =>
+      'Guided study hints require active parental data processing consent.';
+
+  @override
+  String get howYouCanHelpAtHomeTitle => 'How You Can Help at Home';
+
+  @override
+  String get reportCardTitle => 'Report Card';
+
+  @override
+  String get childQuizProgressTitle => 'Daily Quiz Progress';
+
+  @override
+  String get weeklyAverageLabel => 'Weekly average';
+
+  @override
+  String get quizzesAttemptedLabel => 'Attempted';
+
+  @override
+  String get latestQuizScoreLabel => 'Latest quiz';
+
+  @override
+  String get messageTeacherHintButton => 'View Homework & Doubts';
 }

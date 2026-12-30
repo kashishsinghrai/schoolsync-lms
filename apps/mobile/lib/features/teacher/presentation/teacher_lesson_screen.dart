@@ -1,6 +1,7 @@
 // Teacher Lesson Page screen for editing summary notes, AI summary draft, resource approvals, and pulse.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/vidya_tokens.dart';
@@ -107,6 +108,16 @@ class _TeacherLessonScreenState extends ConsumerState<TeacherLessonScreen> {
                               topic?.title ?? l10n.lessonPageTitle,
                               style: theme.textTheme.titleLarge,
                             ),
+                            if (widget.sectionId.isNotEmpty) ...[
+                              const SizedBox(height: VidyaSpacing.sm),
+                              OutlinedButton.icon(
+                                onPressed: () => context.push(
+                                  '/teacher/sections/${widget.sectionId}/question-papers',
+                                ),
+                                icon: const Icon(Icons.quiz_outlined, size: 18),
+                                label: Text(l10n.dailyLessonQuizAction),
+                              ),
+                            ],
                           ],
                         ),
                       ),

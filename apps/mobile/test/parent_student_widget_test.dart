@@ -521,7 +521,8 @@ void main() {
     expect(find.text('Attendance'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Consents'), findsNothing);
-    expect(find.text('Study Mode'), findsNothing);
+    // Study Mode shipped in PR 6C; unbuilt PR 6D modules remain hidden.
+    expect(find.text('Fees'), findsNothing);
 
     expect(find.text('Student Identity'), findsOneWidget);
     expect(find.text('ADM-101'), findsOneWidget);

@@ -278,6 +278,15 @@ class ParentHomeScreen extends ConsumerWidget {
                               label: Text(l10n.homeworkAndQuizTitle),
                             ),
                           ),
+                          const SizedBox(height: VidyaSpacing.sm),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context.push('/parent/report-card'),
+                              icon: const Icon(Icons.school_outlined, size: 18),
+                              label: Text(l10n.reportCardTitle),
+                            ),
+                          ),
                         ],
                       ),
                     ),

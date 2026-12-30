@@ -284,6 +284,32 @@ class StudentTodayScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        const SizedBox(height: VidyaSpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => context.push('/student/quizzes'),
+                                icon: const Icon(Icons.quiz_outlined, size: 18),
+                                label: Text(l10n.dailyQuizTitle),
+                              ),
+                            ),
+                            const SizedBox(width: VidyaSpacing.sm),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => context.push('/student/results'),
+                                icon: const Icon(Icons.assessment_outlined, size: 18),
+                                label: Text(l10n.resultsTitle),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: VidyaSpacing.sm),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/student/study-mode'),
+                          icon: const Icon(Icons.timer_outlined, size: 18),
+                          label: Text(l10n.studyModeTitle),
+                        ),
                       ],
                     ),
                   ),

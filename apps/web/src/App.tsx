@@ -16,6 +16,7 @@ const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
 const AttendanceDashboardPage = lazy(() => import('./routes/AttendanceDashboardPage'))
 const AcademicYearsPage = lazy(() => import('./routes/AcademicYearsPage'))
 const AcademicCalendarPage = lazy(() => import('./routes/AcademicCalendarPage'))
+const HomeworkDoubtsPage = lazy(() => import('./routes/HomeworkDoubtsPage'))
 const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
 const PeopleProfilesPage = lazy(() => import('./routes/PeopleProfilesPage'))
 const SchoolAuditPage = lazy(() => import('./routes/SchoolAuditPage'))
@@ -113,6 +114,18 @@ export function AppRoutes() {
                 <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
                   <AppShell pageTitle="Academic Calendar & Syllabus Shifts">
                     <AcademicCalendarPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/homework"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Homework & Student Doubts">
+                    <HomeworkDoubtsPage />
                   </AppShell>
                 </RequireRole>
               </RequireAuth>

@@ -27,6 +27,7 @@ export type IconName =
   | 'search'
   | 'plus'
   | 'calendar'
+  | 'bookOpen'
 
 interface IconProps {
   name: IconName
@@ -256,6 +257,13 @@ export function Icon({ name, size = 18, className }: IconProps) {
           <path d="M16 2v4" />
           <path d="M8 2v4" />
           <path d="M3 10h18" />
+        </svg>
+      )
+    case 'bookOpen':
+      return (
+        <svg {...commonProps}>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
         </svg>
       )
   }

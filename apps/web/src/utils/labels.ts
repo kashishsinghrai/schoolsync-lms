@@ -10,6 +10,7 @@ import type {
 } from '../types/attendance'
 import type { SchoolStatus, UserRole } from '../types/auth'
 import type { CalendarEventType } from '../types/syllabus'
+import type { DoubtStatus, HomeworkStatus } from '../types/homeworkDoubts'
 import type {
   ConsentCaptureChannel,
   ConsentStatus,
@@ -112,6 +113,17 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   LEARNING_RESOURCE_CREATED: 'Learning resource added',
   LEARNING_RESOURCE_STATUS_UPDATED: 'Learning resource review updated',
   LESSON_CHECK_SUBMITTED: 'Lesson understanding pulse recorded',
+  ATTACHMENT_UPLOADED: 'Study file uploaded',
+  HOMEWORK_CREATED: 'Homework task created',
+  HOMEWORK_UPDATED: 'Homework task updated',
+  HOMEWORK_SUBMITTED: 'Homework submitted by student',
+  HOMEWORK_GRADED: 'Homework reviewed and graded',
+  HOMEWORK_REMINDER_SENT: 'Homework reminder sent',
+  DOUBT_CREATED: 'Student doubt asked',
+  DOUBT_AI_DRAFT_GENERATED: 'Teacher reply suggestion drafted',
+  DOUBT_REPLIED: 'Teacher replied to doubt',
+  DOUBT_MESSAGE_ADDED: 'Student added follow-up note',
+  DOUBT_RESOLVED: 'Student doubt marked resolved',
   USER_LOGGED_IN: 'Signed in',
   ADMIN_EMAIL_VERIFIED: 'Admin email verified',
   LOGOUT: 'Signed out',
@@ -142,6 +154,11 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   syllabus_topic: 'Lesson topic',
   learning_resource: 'Learning resource',
   lesson_check: 'Lesson check',
+  attachment: 'Attachment',
+  homework_assignment: 'Homework task',
+  homework_submission: 'Homework submission',
+  doubt_thread: 'Student doubt',
+  doubt_message: 'Doubt message',
 }
 
 const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
@@ -582,6 +599,36 @@ export function shiftCalendarDate(
 export function formatCount(count: number, singular: string, plural?: string): string {
   const pluralLabel = plural ?? `${singular}s`
   return `${count} ${count === 1 ? singular : pluralLabel}`
+}
+
+const HOMEWORK_STATUS_META: Record<HomeworkStatus, { label: string; variant: BadgeVariant }> = {
+  DRAFT: { label: 'Draft', variant: 'neutral' },
+  PUBLISHED: { label: 'Published', variant: 'success' },
+  CLOSED: { label: 'Closed', variant: 'accent' },
+}
+
+const DOUBT_STATUS_META: Record<DoubtStatus, { label: string; variant: BadgeVariant }> = {
+  OPEN: { label: 'Open', variant: 'warning' },
+  ANSWERED: { label: 'Answered', variant: 'accent' },
+  RESOLVED: { label: 'Resolved', variant: 'success' },
+}
+
+export function formatHomeworkStatusLabel(
+  status: HomeworkStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in HOMEWORK_STATUS_META) {
+    return HOMEWORK_STATUS_META[status as HomeworkStatus]
+  }
+  return { label: status ?? 'Unknown', variant: 'neutral' }
+}
+
+export function formatDoubtStatusLabel(
+  status: DoubtStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in DOUBT_STATUS_META) {
+    return DOUBT_STATUS_META[status as DoubtStatus]
+  }
+  return { label: status ?? 'Unknown', variant: 'neutral' }
 }
 
 export function formatSchoolLocation(school: {

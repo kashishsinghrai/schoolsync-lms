@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     custom_llm_model: str = Field(default="qwen2.5:7b-instruct", min_length=1, max_length=120)
     ai_request_timeout_seconds: int = Field(default=20, gt=0, le=120)
 
+    attachment_storage_backend: Literal["local_volume"] = "local_volume"
+    attachment_storage_dir: str = Field(default="./data/attachments", min_length=1)
+    attachment_max_bytes: int = Field(default=5_242_880, ge=1024, le=10_485_760)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:

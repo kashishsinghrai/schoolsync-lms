@@ -60,6 +60,13 @@ const SCHOOL_ACTION_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'ATTENDANCE_SESSION_LOCKED', label: 'Attendance locked' },
   { value: 'ATTENDANCE_SESSION_UNLOCKED', label: 'Attendance unlocked' },
   { value: 'CARD_SCAN_BLOCKED_CONSENT', label: 'Card scan blocked (missing consent)' },
+  { value: 'HOMEWORK_CREATED', label: 'Homework task created' },
+  { value: 'HOMEWORK_SUBMITTED', label: 'Homework submitted by student' },
+  { value: 'HOMEWORK_GRADED', label: 'Homework reviewed and graded' },
+  { value: 'HOMEWORK_REMINDER_SENT', label: 'Homework reminder sent' },
+  { value: 'DOUBT_CREATED', label: 'Student doubt asked' },
+  { value: 'DOUBT_REPLIED', label: 'Teacher replied to doubt' },
+  { value: 'DOUBT_RESOLVED', label: 'Student doubt marked resolved' },
 ]
 
 const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
@@ -77,6 +84,9 @@ const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'student_enrolment', label: 'Student enrolment' },
   { value: 'attendance_session', label: 'Attendance session' },
   { value: 'attendance_record', label: 'Attendance record' },
+  { value: 'homework_assignment', label: 'Homework task' },
+  { value: 'homework_submission', label: 'Homework submission' },
+  { value: 'doubt_thread', label: 'Student doubt' },
   { value: 'school', label: 'School' },
 ]
 

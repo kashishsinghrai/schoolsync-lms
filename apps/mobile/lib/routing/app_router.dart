@@ -15,15 +15,19 @@ import '../features/auth/presentation/gate_screens.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/redeem_assisted_reset_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
+import '../features/parent/presentation/parent_academics_screen.dart';
 import '../features/parent/presentation/parent_attendance_screen.dart';
 import '../features/parent/presentation/parent_consents_screen.dart';
 import '../features/parent/presentation/parent_home_screen.dart';
 import '../features/student/presentation/student_attendance_screen.dart';
+import '../features/student/presentation/student_homework_doubts_screens.dart';
 import '../features/student/presentation/student_lesson_check_screen.dart';
 import '../features/student/presentation/student_resources_screen.dart';
 import '../features/student/presentation/student_today_screen.dart';
 import '../features/teacher/presentation/mark_attendance_screen.dart';
 import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
+import '../features/teacher/presentation/teacher_doubts_screen.dart';
+import '../features/teacher/presentation/teacher_homework_screens.dart';
 import '../features/teacher/presentation/teacher_lesson_screen.dart';
 import '../features/teacher/presentation/teacher_syllabus_plan_screen.dart';
 import '../features/teacher/presentation/teacher_today_screen.dart';
@@ -214,6 +218,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/teacher/sections/:sectionId/homework',
+        builder: (context, state) => TeacherSectionHomeworkScreen(
+          sectionId: state.pathParameters['sectionId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher/homework/:homeworkId/submissions',
+        builder: (context, state) => TeacherHomeworkSubmissionsScreen(
+          homeworkId: state.pathParameters['homeworkId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher/doubts',
+        builder: (context, state) => const TeacherDoubtsScreen(),
+      ),
+      GoRoute(
         path: '/teacher/lessons/:topicId',
         builder: (context, state) => TeacherLessonScreen(
           topicId: state.pathParameters['topicId']!,
@@ -222,8 +242,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/parent/academics',
+        builder: (context, state) => const ParentHomeworkQuizScreen(),
+      ),
+      GoRoute(
         path: '/student/resources',
         builder: (context, state) => const StudentResourcesScreen(),
+      ),
+      GoRoute(
+        path: '/student/homework',
+        builder: (context, state) => const StudentHomeworkScreen(),
+      ),
+      GoRoute(
+        path: '/student/doubts',
+        builder: (context, state) => const StudentDoubtsScreen(),
+      ),
+      GoRoute(
+        path: '/student/doubts/:threadId',
+        builder: (context, state) => StudentDoubtDetailScreen(
+          threadId: state.pathParameters['threadId']!,
+        ),
       ),
       GoRoute(
         path: '/student/lesson-check/:topicId',

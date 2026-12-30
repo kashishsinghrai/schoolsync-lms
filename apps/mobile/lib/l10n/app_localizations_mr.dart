@@ -818,4 +818,206 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get parentalConsentGateResourcesBody =>
       'पालकांची डेटा प्रक्रिया संमती नसल्याने किंवा मागे घेतल्याने अभ्यास साहित्य पाहता येत नाही. आधी संमती सुरू करून घ्या.';
+
+  @override
+  String get homeworkTitle => 'गृहपाठ';
+
+  @override
+  String get homeworkAndSubmissionsTitle => 'गृहपाठ व सादरीकरणे';
+
+  @override
+  String get createHomeworkButton => 'नवीन गृहपाठ';
+
+  @override
+  String get homeworkTitleLabel => 'गृहपाठ शीर्षक';
+
+  @override
+  String get homeworkInstructionsLabel => 'विद्यार्थ्यांसाठी सूचना';
+
+  @override
+  String get maxMarksLabel => 'कमाल गुण (ऐच्छिक)';
+
+  @override
+  String get homeworkStatusPublished => 'प्रसिद्ध';
+
+  @override
+  String get homeworkStatusDraft => 'मसुदा';
+
+  @override
+  String get homeworkStatusClosed => 'बंद';
+
+  @override
+  String get submissionsLabel => 'सादरीकरणे';
+
+  @override
+  String get pendingStatusLabel => 'प्रलंबित';
+
+  @override
+  String get submittedStatusLabel => 'सादर केले';
+
+  @override
+  String get lateStatusLabel => 'उशिरा';
+
+  @override
+  String get gradedStatusLabel => 'तपासलेले';
+
+  @override
+  String get needsRedoStatusLabel => 'सुधारणा आवश्यक';
+
+  @override
+  String get sendReminderButton => 'सौम्य स्मरणपत्र पाठवा';
+
+  @override
+  String get reminderSentSuccess => 'विद्यार्थ्यासाठी स्मरणपत्र नोंदवले.';
+
+  @override
+  String get gradeSubmissionButton => 'गुण द्या';
+
+  @override
+  String get scoreLabel => 'गुण';
+
+  @override
+  String get feedbackLabel => 'विद्यार्थ्यासाठी अभिप्राय';
+
+  @override
+  String get saveGradeButton => 'गुण जतन करा';
+
+  @override
+  String get noHomeworkForSection =>
+      'या तुकडीसाठी अद्याप कोणताही गृहपाठ तयार केलेला नाही.';
+
+  @override
+  String get studentDoubtsTitle => 'विद्यार्थी शंका निरसन';
+
+  @override
+  String get draftAiReplyButton => 'उत्तर सूचना तयार करा';
+
+  @override
+  String get draftingReplyLabel => 'सूचना तयार होत आहे...';
+
+  @override
+  String get aiReplyDraftTitle => 'केवळ शिक्षकांसाठी उत्तर मसुदा';
+
+  @override
+  String get aiReplyDraftDisclaimer =>
+      'तुम्ही तपासून, संपादित करून पाठवल्याशिवाय विद्यार्थ्यांना हा मसुदा दिसत नाही.';
+
+  @override
+  String get useDraftReplyButton => 'मसुदा उत्तरात वापरा';
+
+  @override
+  String get sendVerifiedReplyButton => 'पडताळलेले उत्तर पाठवा';
+
+  @override
+  String get markResolvedButton => 'सोडवले म्हणून चिन्हांकित करा';
+
+  @override
+  String get teacherReplyHint => 'विद्यार्थ्यासाठी स्पष्ट उत्तर लिहा...';
+
+  @override
+  String get doubtStatusOpen => 'खुली';
+
+  @override
+  String get doubtStatusAnswered => 'उत्तर दिलेले';
+
+  @override
+  String get doubtStatusResolved => 'सुटलेले';
+
+  @override
+  String get noDoubtsInQueue =>
+      'सध्याच्या गाळणीत कोणत्याही विद्यार्थी शंका आढळल्या नाहीत.';
+
+  @override
+  String get submitHomeworkTitle => 'गृहपाठ सादर करा';
+
+  @override
+  String get myHomeworkTitle => 'माझा गृहपाठ';
+
+  @override
+  String get yourAnswerLabel => 'तुमचे उत्तर किंवा सारांश';
+
+  @override
+  String get yourAnswerHint =>
+      'तुम्ही सोडवलेले कार्य लिहा किंवा शिक्षकांसाठी टीप जोडा...';
+
+  @override
+  String get submitWorkButton => 'गृहपाठ सादर करा';
+
+  @override
+  String get attachFileButton => 'फोटो किंवा PDF जोडा';
+
+  @override
+  String get overdueBadge => 'मुदत संपली';
+
+  @override
+  String get askDoubtTitle => 'शंका विचारा';
+
+  @override
+  String get myDoubtsTitle => 'माझ्या शंका';
+
+  @override
+  String get newQuestionButton => 'प्रश्न विचारा';
+
+  @override
+  String get selectSubjectLabel => 'विषय';
+
+  @override
+  String get questionTitleLabel => 'प्रश्नाचे संक्षिप्त शीर्षक';
+
+  @override
+  String get questionDetailsLabel => 'काय समजण्यास अवघड गेले ते लिहा';
+
+  @override
+  String get sendQuestionButton => 'शिक्षकांना प्रश्न पाठवा';
+
+  @override
+  String get followUpHint => 'पुढील प्रश्न लिहा...';
+
+  @override
+  String get sendFollowUpButton => 'पुढील प्रश्न पाठवा';
+
+  @override
+  String get doubtAnswerPendingHint =>
+      'तुमचा प्रश्न थेट तुमच्या विषय शिक्षकांकडे पाठवला आहे.';
+
+  @override
+  String get noHomeworkAssignedYet =>
+      'तुमच्या तुकडीला अद्याप कोणताही गृहपाठ दिलेला नाही.';
+
+  @override
+  String get noDoubtsAskedYet => 'तुम्ही अद्याप कोणतीही शंका विचारलेली नाही.';
+
+  @override
+  String get parentalConsentGateHomeworkBody =>
+      'पालकांची डेटा प्रक्रिया संमती नसल्याने किंवा मागे घेतल्याने गृहपाठ पाहता येत नाही. आधी संमती सुरू करून घ्या.';
+
+  @override
+  String get parentalConsentGateDoubtsBody =>
+      'पालकांची डेटा प्रक्रिया संमती नसल्याने किंवा मागे घेतल्याने शंका विचारता येत नाहीत. आधी संमती सुरू करून घ्या.';
+
+  @override
+  String get homeworkAndQuizTitle => 'गृहपाठ व प्रश्नमंजुषा';
+
+  @override
+  String get childHomeworkProgressTitle => 'गृहपाठ प्रगती';
+
+  @override
+  String get childDoubtsSummaryTitle => 'शैक्षणिक शंका सारांश';
+
+  @override
+  String get quizzesComingSoonNotice =>
+      'दैनिक प्रश्नमंजुषा व गुण नोंदणी पुढील मूल्यांकन अद्यतनात उपलब्ध होईल.';
+
+  @override
+  String get noChildHomeworkYet =>
+      'तुमच्या पाल्यासाठी अद्याप कोणताही गृहपाठ प्रसिद्ध झालेला नाही.';
+
+  @override
+  String get openDoubtsCountLabel => 'खुल्या';
+
+  @override
+  String get answeredDoubtsCountLabel => 'उत्तरित';
+
+  @override
+  String get resolvedDoubtsCountLabel => 'सुटलेल्या';
 }

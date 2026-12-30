@@ -133,6 +133,24 @@ class TeacherTodayScreen extends ConsumerWidget {
                       _TeacherSectionCard(section: section),
                       const SizedBox(height: VidyaSpacing.md),
                     ],
+                  const SizedBox(height: VidyaSpacing.sm),
+                  VidyaCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Answer open student questions',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: VidyaSpacing.sm),
+                        FilledButton.tonalIcon(
+                          onPressed: () => context.push('/teacher/doubts'),
+                          icon: const Icon(Icons.forum_outlined, size: 18),
+                          label: Text(AppLocalizations.of(context).studentDoubtsTitle),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -199,6 +217,12 @@ class _TeacherSectionCard extends StatelessWidget {
             onPressed: () => context.push('/teacher/sections/${section.sectionId}/syllabus'),
             icon: const Icon(Icons.menu_book_outlined, size: 20),
             label: Text(AppLocalizations.of(context).syllabusPlanTitle),
+          ),
+          const SizedBox(height: VidyaSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/sections/${section.sectionId}/homework'),
+            icon: const Icon(Icons.assignment_outlined, size: 20),
+            label: Text(AppLocalizations.of(context).homeworkAndSubmissionsTitle),
           ),
         ],
       ),

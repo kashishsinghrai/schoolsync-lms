@@ -1555,6 +1555,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing learning resources.'**
   String get parentalConsentGateResourcesBody;
+
+  /// No description provided for @homeworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get homeworkTitle;
+
+  /// No description provided for @homeworkAndSubmissionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework & Submissions'**
+  String get homeworkAndSubmissionsTitle;
+
+  /// No description provided for @createHomeworkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'New Homework'**
+  String get createHomeworkButton;
+
+  /// No description provided for @homeworkTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework title'**
+  String get homeworkTitleLabel;
+
+  /// No description provided for @homeworkInstructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions for students'**
+  String get homeworkInstructionsLabel;
+
+  /// No description provided for @maxMarksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum marks (optional)'**
+  String get maxMarksLabel;
+
+  /// No description provided for @homeworkStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get homeworkStatusPublished;
+
+  /// No description provided for @homeworkStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get homeworkStatusDraft;
+
+  /// No description provided for @homeworkStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get homeworkStatusClosed;
+
+  /// No description provided for @submissionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions'**
+  String get submissionsLabel;
+
+  /// No description provided for @pendingStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pendingStatusLabel;
+
+  /// No description provided for @submittedStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get submittedStatusLabel;
+
+  /// No description provided for @lateStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get lateStatusLabel;
+
+  /// No description provided for @gradedStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded'**
+  String get gradedStatusLabel;
+
+  /// No description provided for @needsRedoStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Redo'**
+  String get needsRedoStatusLabel;
+
+  /// No description provided for @sendReminderButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Gentle Reminder'**
+  String get sendReminderButton;
+
+  /// No description provided for @reminderSentSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder recorded for student.'**
+  String get reminderSentSuccess;
+
+  /// No description provided for @gradeSubmissionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get gradeSubmissionButton;
+
+  /// No description provided for @scoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get scoreLabel;
+
+  /// No description provided for @feedbackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback for student'**
+  String get feedbackLabel;
+
+  /// No description provided for @saveGradeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Grade'**
+  String get saveGradeButton;
+
+  /// No description provided for @noHomeworkForSection.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework tasks created for this section yet.'**
+  String get noHomeworkForSection;
+
+  /// No description provided for @studentDoubtsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student Doubts'**
+  String get studentDoubtsTitle;
+
+  /// No description provided for @draftAiReplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft Reply Suggestion'**
+  String get draftAiReplyButton;
+
+  /// No description provided for @draftingReplyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting suggestion...'**
+  String get draftingReplyLabel;
+
+  /// No description provided for @aiReplyDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher-Only Reply Suggestion'**
+  String get aiReplyDraftTitle;
+
+  /// No description provided for @aiReplyDraftDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Students never see this draft until you review, edit, and send it.'**
+  String get aiReplyDraftDisclaimer;
+
+  /// No description provided for @useDraftReplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Draft into Reply'**
+  String get useDraftReplyButton;
+
+  /// No description provided for @sendVerifiedReplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Verified Reply'**
+  String get sendVerifiedReplyButton;
+
+  /// No description provided for @markResolvedButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Resolved'**
+  String get markResolvedButton;
+
+  /// No description provided for @teacherReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your clear explanation for the student...'**
+  String get teacherReplyHint;
+
+  /// No description provided for @doubtStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get doubtStatusOpen;
+
+  /// No description provided for @doubtStatusAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get doubtStatusAnswered;
+
+  /// No description provided for @doubtStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get doubtStatusResolved;
+
+  /// No description provided for @noDoubtsInQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'No student doubts match your current filter.'**
+  String get noDoubtsInQueue;
+
+  /// No description provided for @submitHomeworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Homework'**
+  String get submitHomeworkTitle;
+
+  /// No description provided for @myHomeworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Homework'**
+  String get myHomeworkTitle;
+
+  /// No description provided for @yourAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer or summary'**
+  String get yourAnswerLabel;
+
+  /// No description provided for @yourAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what you solved or add notes for your teacher...'**
+  String get yourAnswerHint;
+
+  /// No description provided for @submitWorkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Homework'**
+  String get submitWorkButton;
+
+  /// No description provided for @attachFileButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach Photo or PDF'**
+  String get attachFileButton;
+
+  /// No description provided for @overdueBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Past due'**
+  String get overdueBadge;
+
+  /// No description provided for @askDoubtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a Doubt'**
+  String get askDoubtTitle;
+
+  /// No description provided for @myDoubtsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Doubts'**
+  String get myDoubtsTitle;
+
+  /// No description provided for @newQuestionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Question'**
+  String get newQuestionButton;
+
+  /// No description provided for @selectSubjectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get selectSubjectLabel;
+
+  /// No description provided for @questionTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Short question title'**
+  String get questionTitleLabel;
+
+  /// No description provided for @questionDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what felt confusing'**
+  String get questionDetailsLabel;
+
+  /// No description provided for @sendQuestionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Question to Teacher'**
+  String get sendQuestionButton;
+
+  /// No description provided for @followUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a follow-up question...'**
+  String get followUpHint;
+
+  /// No description provided for @sendFollowUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Follow-Up'**
+  String get sendFollowUpButton;
+
+  /// No description provided for @doubtAnswerPendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question has been sent directly to your subject teacher.'**
+  String get doubtAnswerPendingHint;
+
+  /// No description provided for @noHomeworkAssignedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework assigned to your section yet.'**
+  String get noHomeworkAssignedYet;
+
+  /// No description provided for @noDoubtsAskedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not asked any doubts yet.'**
+  String get noDoubtsAskedYet;
+
+  /// No description provided for @parentalConsentGateHomeworkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before accessing homework.'**
+  String get parentalConsentGateHomeworkBody;
+
+  /// No description provided for @parentalConsentGateDoubtsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Ask your parent or school office to enable consent before asking doubts.'**
+  String get parentalConsentGateDoubtsBody;
+
+  /// No description provided for @homeworkAndQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework & Quiz'**
+  String get homeworkAndQuizTitle;
+
+  /// No description provided for @childHomeworkProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework Progress'**
+  String get childHomeworkProgressTitle;
+
+  /// No description provided for @childDoubtsSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic Doubts Summary'**
+  String get childDoubtsSummaryTitle;
+
+  /// No description provided for @quizzesComingSoonNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily quizzes and marks entry will unlock in the upcoming assessment release.'**
+  String get quizzesComingSoonNotice;
+
+  /// No description provided for @noChildHomeworkYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework published for your child yet.'**
+  String get noChildHomeworkYet;
+
+  /// No description provided for @openDoubtsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openDoubtsCountLabel;
+
+  /// No description provided for @answeredDoubtsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get answeredDoubtsCountLabel;
+
+  /// No description provided for @resolvedDoubtsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get resolvedDoubtsCountLabel;
 }
 
 class _AppLocalizationsDelegate

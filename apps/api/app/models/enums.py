@@ -195,6 +195,31 @@ class AITaskType(enum.StrEnum):
     STUDY_HINT = "STUDY_HINT"
 
 
+class HomeworkStatus(enum.StrEnum):
+    """Publication lifecycle for a teacher-created homework assignment."""
+
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+    CLOSED = "CLOSED"
+
+
+class SubmissionStatus(enum.StrEnum):
+    """Status of a submitted homework artifact after student upload."""
+
+    SUBMITTED = "SUBMITTED"
+    LATE = "LATE"
+    GRADED = "GRADED"
+    NEEDS_REDO = "NEEDS_REDO"
+
+
+class DoubtStatus(enum.StrEnum):
+    """Resolution lifecycle for a human-first student doubt thread."""
+
+    OPEN = "OPEN"
+    ANSWERED = "ANSWERED"
+    RESOLVED = "RESOLVED"
+
+
 def pg_enum[EnumT: enum.Enum](enum_cls: type[EnumT], name: str) -> sa.Enum:
     """Create a named PostgreSQL native enum column type using string values."""
     return sa.Enum(

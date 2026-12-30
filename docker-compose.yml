@@ -19,3 +19,5 @@ services:
 
 volumes:
   postgres_data:
+  # Named Docker volume reserved for attachment binaries when running the API containerized.
+  attachments_data:

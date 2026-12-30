@@ -202,5 +202,9 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "learning_resources",
         "lesson_checks",
         "ai_generation_logs",
+        "homework_assignments",
+        "homework_submissions",
+        "doubt_threads",
+        "doubt_messages",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

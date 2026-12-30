@@ -821,4 +821,207 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get parentalConsentGateResourcesBody =>
       'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण अध्ययन संसाधन नहीं खोले जा सकते। पहले सहमति चालू करवाएं।';
+
+  @override
+  String get homeworkTitle => 'गृहकार्य';
+
+  @override
+  String get homeworkAndSubmissionsTitle => 'गृहकार्य और जमा कार्य';
+
+  @override
+  String get createHomeworkButton => 'नया गृहकार्य';
+
+  @override
+  String get homeworkTitleLabel => 'गृहकार्य शीर्षक';
+
+  @override
+  String get homeworkInstructionsLabel => 'विद्यार्थियों के लिए निर्देश';
+
+  @override
+  String get maxMarksLabel => 'अधिकतम अंक (वैकल्पिक)';
+
+  @override
+  String get homeworkStatusPublished => 'प्रकाशित';
+
+  @override
+  String get homeworkStatusDraft => 'ड्राफ्ट';
+
+  @override
+  String get homeworkStatusClosed => 'बंद';
+
+  @override
+  String get submissionsLabel => 'जमा कार्य';
+
+  @override
+  String get pendingStatusLabel => 'शेष';
+
+  @override
+  String get submittedStatusLabel => 'जमा';
+
+  @override
+  String get lateStatusLabel => 'विलंबित';
+
+  @override
+  String get gradedStatusLabel => 'जांचा गया';
+
+  @override
+  String get needsRedoStatusLabel => 'पुनः सुधार आवश्यक';
+
+  @override
+  String get sendReminderButton => 'सौम्य अनुस्मारक भेजें';
+
+  @override
+  String get reminderSentSuccess =>
+      'विद्यार्थी के लिए अनुस्मारक दर्ज किया गया।';
+
+  @override
+  String get gradeSubmissionButton => 'अंक दें';
+
+  @override
+  String get scoreLabel => 'अंक';
+
+  @override
+  String get feedbackLabel => 'विद्यार्थी के लिए प्रतिक्रिया';
+
+  @override
+  String get saveGradeButton => 'अंक सहेजें';
+
+  @override
+  String get noHomeworkForSection =>
+      'इस अनुभाग के लिए अभी कोई गृहकार्य नहीं बनाया गया है।';
+
+  @override
+  String get studentDoubtsTitle => 'विद्यार्थी शंका समाधान';
+
+  @override
+  String get draftAiReplyButton => 'उत्तर सुझाव तैयार करें';
+
+  @override
+  String get draftingReplyLabel => 'सुझाव बन रहा है...';
+
+  @override
+  String get aiReplyDraftTitle => 'केवल शिक्षक के लिए उत्तर सुझाव';
+
+  @override
+  String get aiReplyDraftDisclaimer =>
+      'जब तक आप जांच, संपादन और भेजना न चुनें, विद्यार्थी यह ड्राफ्ट नहीं देख सकते।';
+
+  @override
+  String get useDraftReplyButton => 'सुझाव उत्तर में कॉपी करें';
+
+  @override
+  String get sendVerifiedReplyButton => 'सत्यापित उत्तर भेजें';
+
+  @override
+  String get markResolvedButton => 'हल चिह्नित करें';
+
+  @override
+  String get teacherReplyHint => 'विद्यार्थी के लिए स्पष्ट व्याख्या लिखें...';
+
+  @override
+  String get doubtStatusOpen => 'खुला';
+
+  @override
+  String get doubtStatusAnswered => 'उत्तरित';
+
+  @override
+  String get doubtStatusResolved => 'हल हुआ';
+
+  @override
+  String get noDoubtsInQueue =>
+      'वर्तमान फ़िल्टर में कोई विद्यार्थी शंका नहीं मिली।';
+
+  @override
+  String get submitHomeworkTitle => 'गृहकार्य जमा करें';
+
+  @override
+  String get myHomeworkTitle => 'मेरा गृहकार्य';
+
+  @override
+  String get yourAnswerLabel => 'आपका उत्तर या सारांश';
+
+  @override
+  String get yourAnswerHint =>
+      'आपने जो हल किया वह लिखें या शिक्षक के लिए नोट जोड़ें...';
+
+  @override
+  String get submitWorkButton => 'गृहकार्य जमा करें';
+
+  @override
+  String get attachFileButton => 'फ़ोटो या PDF जोड़ें';
+
+  @override
+  String get overdueBadge => 'अंतिम तिथि बीत चुकी';
+
+  @override
+  String get askDoubtTitle => 'शंका पूछें';
+
+  @override
+  String get myDoubtsTitle => 'मेरी शंकाएं';
+
+  @override
+  String get newQuestionButton => 'प्रश्न पूछें';
+
+  @override
+  String get selectSubjectLabel => 'विषय';
+
+  @override
+  String get questionTitleLabel => 'संक्षिप्त प्रश्न शीर्षक';
+
+  @override
+  String get questionDetailsLabel => 'बताएं कि क्या समझने में कठिनाई हुई';
+
+  @override
+  String get sendQuestionButton => 'शिक्षक को प्रश्न भेजें';
+
+  @override
+  String get followUpHint => 'अनुवर्ती प्रश्न लिखें...';
+
+  @override
+  String get sendFollowUpButton => 'अनुवर्ती भेजें';
+
+  @override
+  String get doubtAnswerPendingHint =>
+      'आपका प्रश्न सीधे आपके विषय शिक्षक को भेज दिया गया है।';
+
+  @override
+  String get noHomeworkAssignedYet =>
+      'आपके अनुभाग को अभी कोई गृहकार्य नहीं दिया गया है।';
+
+  @override
+  String get noDoubtsAskedYet => 'आपने अभी कोई शंका नहीं पूछी है।';
+
+  @override
+  String get parentalConsentGateHomeworkBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण गृहकार्य नहीं खुल सकता। पहले सहमति चालू करवाएं।';
+
+  @override
+  String get parentalConsentGateDoubtsBody =>
+      'अभिभावक की डेटा प्रसंस्करण सहमति न होने या वापस लिए जाने के कारण शंकाएं नहीं पूछी जा सकतीं। पहले सहमति चालू करवाएं।';
+
+  @override
+  String get homeworkAndQuizTitle => 'गृहकार्य और क्विज़';
+
+  @override
+  String get childHomeworkProgressTitle => 'गृहकार्य प्रगति';
+
+  @override
+  String get childDoubtsSummaryTitle => 'शैक्षणिक शंका सारांश';
+
+  @override
+  String get quizzesComingSoonNotice =>
+      'दैनिक क्विज़ और अंक प्रविष्टि आगामी मूल्यांकन अपडेट में उपलब्ध होंगे।';
+
+  @override
+  String get noChildHomeworkYet =>
+      'आपके बच्चे के लिए अभी कोई गृहकार्य प्रकाशित नहीं है।';
+
+  @override
+  String get openDoubtsCountLabel => 'खुले';
+
+  @override
+  String get answeredDoubtsCountLabel => 'उत्तरित';
+
+  @override
+  String get resolvedDoubtsCountLabel => 'हल हुए';
 }

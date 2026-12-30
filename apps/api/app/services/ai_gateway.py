@@ -587,3 +587,70 @@ def execute_ai_lesson_summary(
         request_id=request_id,
     )
     return output
+
+
+def execute_ai_doubt_draft(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_title: str,
+    lesson_summary: str,
+    raw_question: str,
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[DoubtDraftOutput, int, str, str, str]:
+    """Scrub personal identifiers, request a teacher-only doubt reply draft, and log metadata."""
+    sanitized = sanitize_prompt_inputs(
+        {
+            "lesson_summary": lesson_summary,
+            "raw_question": raw_question,
+        },
+        known_identifiers=known_identifiers,
+    )
+    payload = DoubtDraftInput(
+        grade_level=grade_level,
+        subject_name=subject_name,
+        chapter_title=chapter_title,
+        lesson_summary=sanitized.sanitized_texts["lesson_summary"][:2000],
+        sanitized_question=sanitized.sanitized_texts["raw_question"][:2000],
+    )
+
+    started = time.perf_counter()
+    used_provider = ai_gateway.provider_name
+    used_model = ai_gateway.model_name
+    ai_status = "SUCCESS"
+    try:
+        output = ai_gateway.draft_doubt_answer(payload)
+    except (AppError, httpx.HTTPError, ValidationError, ValueError):
+        logger.warning(
+            "AI doubt draft provider failed (%s); falling back to deterministic mock draft.",
+            ai_gateway.provider_name,
+        )
+        fallback = MockAIProvider()
+        output = fallback.draft_doubt_answer(payload)
+        used_provider = fallback.provider_name
+        used_model = fallback.model_name
+        ai_status = "FALLBACK"
+
+    latency_ms = max(0, int((time.perf_counter() - started) * 1000))
+    db.add(
+        AIGenerationLog(
+            school_id=school_id,
+            actor_user_id=actor_user_id,
+            actor_role=actor_role,
+            task_type=AITaskType.DOUBT_DRAFT,
+            provider_name=used_provider,
+            model_name=used_model,
+            status=ai_status,
+            latency_ms=latency_ms,
+            pii_stripped_fields=sanitized.stripped_count,
+            request_id=request_id[:64] if request_id else None,
+        )
+    )
+    db.flush()
+    return output, sanitized.stripped_count, used_provider, used_model, ai_status

@@ -31,3 +31,6 @@ __pycache__/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Local runtime attachment volume directory
+apps/api/data/

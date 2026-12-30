@@ -74,6 +74,7 @@ from app.schemas.homework_doubts import (
     UpdateHomeworkRequest,
 )
 from app.services.ai_gateway import AIGatewayProvider, execute_ai_doubt_draft
+from app.services.assessments_bank import get_parent_quiz_summary
 from app.services.audit import record_audit_log
 from app.services.consent import assert_student_consent
 from app.services.storage import AttachmentStorageAdapter, parse_storage_key
@@ -2651,6 +2652,13 @@ def get_parent_child_academics(
         threads=list(recent_threads),
     )
 
+    quiz_available, quiz_summary = get_parent_quiz_summary(
+        db,
+        school_id=school_id,
+        student_id=child_row.id,
+        section_id=enrolment[0].id if enrolment is not None else None,
+    )
+
     return ParentChildAcademicsResponse(
         student_id=child_row.id,
         full_name=child_row.full_name,
@@ -2664,7 +2672,8 @@ def get_parent_child_academics(
             resolved_count=doubt_counts.get(DoubtStatus.RESOLVED, 0),
             recent_threads=recent_summaries,
         ),
-        quizzes_available=False,
+        quizzes_available=quiz_available,
+        quiz_summary=quiz_summary,
     )
 
 

@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.api.deps import (
+    AIGatewayDep,
     AppSettings,
     AttachmentStorageDep,
     DBSession,
@@ -17,6 +18,15 @@ from app.api.deps import (
 from app.core.network import extract_client_ip
 from app.models.enums import DoubtStatus, UserRole
 from app.models.user import User
+from app.schemas.assessments import (
+    QuizAttemptSubmitResponse,
+    StudentQuizDetailResponse,
+    StudentQuizListResponse,
+    StudentResultsResponse,
+    StudyHintRequest,
+    StudyHintResponse,
+    SubmitQuizAttemptRequest,
+)
 from app.schemas.attendance import StudentSelfAttendanceResponse
 from app.schemas.homework_doubts import (
     CreateDoubtRequest,
@@ -32,6 +42,15 @@ from app.schemas.syllabus import (
     LessonCheckResponse,
     StudentResourcesFeedResponse,
     UpsertLessonCheckRequest,
+)
+from app.services.assessments_bank import (
+    get_student_quiz_detail,
+    list_student_quizzes,
+    submit_student_quiz,
+)
+from app.services.assessments_marks import (
+    generate_student_study_hint,
+    get_student_results,
 )
 from app.services.attendance import get_student_self_attendance
 from app.services.homework_doubts import (
@@ -297,5 +316,94 @@ def resolve_student_doubt_endpoint(
         thread_id=thread_id,
         client_ip=extract_client_ip(request, app_settings.trusted_proxies),
         user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/quizzes",
+    status_code=status.HTTP_200_OK,
+    response_model=StudentQuizListResponse,
+)
+def list_student_quizzes_endpoint(
+    db: DBSession,
+    student: StudentUser,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> StudentQuizListResponse:
+    """List PUBLISHED quizzes for the consented student's active section without keys."""
+    return list_student_quizzes(db, student=student, limit=limit, offset=offset)
+
+
+@router.get(
+    "/quizzes/{quiz_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=StudentQuizDetailResponse,
+)
+def get_student_quiz_detail_endpoint(
+    quiz_id: uuid.UUID,
+    db: DBSession,
+    student: StudentUser,
+) -> StudentQuizDetailResponse:
+    """Return student quiz questions while omitting answer keys prior to submission."""
+    return get_student_quiz_detail(db, student=student, quiz_id=quiz_id)
+
+
+@router.post(
+    "/quizzes/{quiz_id}/submit",
+    status_code=status.HTTP_200_OK,
+    response_model=QuizAttemptSubmitResponse,
+)
+def submit_student_quiz_endpoint(
+    quiz_id: uuid.UUID,
+    payload: SubmitQuizAttemptRequest,
+    request: Request,
+    db: DBSession,
+    app_settings: AppSettings,
+    student: StudentUser,
+) -> QuizAttemptSubmitResponse:
+    """Auto-score and submit the consented student's quiz attempt idempotently."""
+    return submit_student_quiz(
+        db,
+        student=student,
+        quiz_id=quiz_id,
+        payload=payload,
+        client_ip=extract_client_ip(request, app_settings.trusted_proxies),
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/results",
+    status_code=status.HTTP_200_OK,
+    response_model=StudentResultsResponse,
+)
+def get_student_results_endpoint(
+    db: DBSession,
+    student: StudentUser,
+) -> StudentResultsResponse:
+    """Return PUBLISHED/LOCKED self marks and Next Focus approved resources."""
+    return get_student_results(db, student=student)
+
+
+@router.post(
+    "/study-mode/hint",
+    status_code=status.HTTP_200_OK,
+    response_model=StudyHintResponse,
+)
+def generate_student_study_hint_endpoint(
+    payload: StudyHintRequest,
+    request: Request,
+    db: DBSession,
+    ai_gateway: AIGatewayDep,
+    student: StudentUser,
+) -> StudyHintResponse:
+    """Return a Socratic Study Mode hint when school flag and parent consent allow."""
+    return generate_student_study_hint(
+        db,
+        student=student,
+        ai_gateway=ai_gateway,
+        payload=payload,
         request_id=getattr(request.state, "request_id", None),
     )

@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.enums import DoubtStatus, HomeworkStatus, SubmissionStatus, UserRole
+from app.schemas.assessments import ParentQuizSummary
 
 
 class StrictModel(BaseModel):
@@ -463,7 +464,7 @@ class ParentDoubtSummary(BaseModel):
 
 
 class ParentChildAcademicsResponse(BaseModel):
-    """Parent portal child homework and doubt overview (never exposes teacher AI drafts)."""
+    """Parent portal child homework, doubt, and quiz overview (never exposes AI drafts)."""
 
     student_id: uuid.UUID
     full_name: str
@@ -472,3 +473,4 @@ class ParentChildAcademicsResponse(BaseModel):
     homework_items: list[StudentHomeworkItem]
     doubt_summary: ParentDoubtSummary
     quizzes_available: bool = False
+    quiz_summary: ParentQuizSummary | None = None

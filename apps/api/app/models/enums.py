@@ -220,6 +220,62 @@ class DoubtStatus(enum.StrEnum):
     RESOLVED = "RESOLVED"
 
 
+class QuestionType(enum.StrEnum):
+    """Supported formats for school question bank items."""
+
+    MCQ = "MCQ"
+    SHORT_ANSWER = "SHORT_ANSWER"
+    FILL_BLANK = "FILL_BLANK"
+    LONG_ANSWER = "LONG_ANSWER"
+
+
+class QuestionDifficulty(enum.StrEnum):
+    """Difficulty tier used in quiz and question paper weight balancing."""
+
+    EASY = "EASY"
+    MEDIUM = "MEDIUM"
+    HARD = "HARD"
+
+
+class QuizType(enum.StrEnum):
+    """Distinguishes section-wide daily practice quizzes from topic quizzes."""
+
+    DAILY_QUIZ = "DAILY_QUIZ"
+    LESSON_QUIZ = "LESSON_QUIZ"
+
+
+class QuizAttemptStatus(enum.StrEnum):
+    """Completion lifecycle for a student's quiz attempt."""
+
+    IN_PROGRESS = "IN_PROGRESS"
+    SUBMITTED = "SUBMITTED"
+
+
+class PublishStatus(enum.StrEnum):
+    """Visibility and mutability workflow state for quizzes and assessments."""
+
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+    LOCKED = "LOCKED"
+
+
+class PaperApprovalStatus(enum.StrEnum):
+    """Governance lifecycle for teacher-assembled question papers."""
+
+    DRAFT = "DRAFT"
+    SUBMITTED_FOR_APPROVAL = "SUBMITTED_FOR_APPROVAL"
+    APPROVED = "APPROVED"
+    ARCHIVED = "ARCHIVED"
+
+
+class AssessmentType(enum.StrEnum):
+    """Grading period category for formal school assessments."""
+
+    UNIT_TEST = "UNIT_TEST"
+    TERM_EXAM = "TERM_EXAM"
+    LAB = "LAB"
+
+
 def pg_enum[EnumT: enum.Enum](enum_cls: type[EnumT], name: str) -> sa.Enum:
     """Create a named PostgreSQL native enum column type using string values."""
     return sa.Enum(

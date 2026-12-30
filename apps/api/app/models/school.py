@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -46,6 +46,13 @@ class School(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     teacher_cutoff_floor_date: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
+    )
+    # Opt-in flag enabling Student Study Mode AI hints per school alongside DATA_PROCESSING consent.
+    ai_study_hints_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     status: Mapped[SchoolStatus] = mapped_column(
         pg_enum(SchoolStatus, "school_status"),

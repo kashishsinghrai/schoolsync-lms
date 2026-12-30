@@ -85,10 +85,27 @@ class SecurityHeadersMiddleware:
 class RequestSizeLimitMiddleware:
     """Reject requests whose Content-Length or streamed body exceeds max_bytes."""
 
-    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
-        """Configure the maximum allowed HTTP request body size in bytes."""
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_bytes: int,
+        upload_max_bytes: int | None = None,
+        upload_path_prefixes: tuple[str, ...] = ("/api/v1/attachments",),
+    ) -> None:
+        """Configure HTTP request body caps, with higher limits on attachment uploads."""
         self.app = app
         self.max_bytes = max_bytes
+        self.upload_max_bytes = upload_max_bytes if upload_max_bytes is not None else max_bytes
+        self.upload_path_prefixes = upload_path_prefixes
+
+    def _limit_for_request(self, scope: Scope) -> int:
+        """Use the upload size cap only on POST requests targeting attachment endpoints."""
+        if scope.get("method", "").upper() == "POST":
+            path = scope.get("path", "")
+            if any(path.startswith(prefix) for prefix in self.upload_path_prefixes):
+                return self.upload_max_bytes
+        return self.max_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Reject oversized requests via Content-Length or streamed chunk tracking."""
@@ -97,6 +114,7 @@ class RequestSizeLimitMiddleware:
             return
 
         request_id = scope.get("state", {}).get("request_id")
+        request_limit = self._limit_for_request(scope)
         headers = Headers(scope=scope)
         content_length_raw = headers.get("content-length")
 
@@ -116,8 +134,8 @@ class RequestSizeLimitMiddleware:
                 await response(scope, receive, send)
                 return
 
-            if content_length > self.max_bytes:
-                response = self._payload_too_large_response(request_id)
+            if content_length > request_limit:
+                response = self._payload_too_large_response(request_id, request_limit)
                 await response(scope, receive, send)
                 return
 
@@ -129,7 +147,7 @@ class RequestSizeLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 bytes_received += len(message.get("body", b""))
-                if bytes_received > self.max_bytes:
+                if bytes_received > request_limit:
                     raise _PayloadTooLargeError()
             return message
 
@@ -143,15 +161,19 @@ class RequestSizeLimitMiddleware:
             await self.app(scope, limited_receive, tracked_send)
         except _PayloadTooLargeError:
             if not response_started:
-                response = self._payload_too_large_response(request_id)
+                response = self._payload_too_large_response(request_id, request_limit)
                 await response(scope, receive, send)
 
-    def _payload_too_large_response(self, request_id: str | None) -> JSONResponse:
+    def _payload_too_large_response(
+        self,
+        request_id: str | None,
+        limit_bytes: int,
+    ) -> JSONResponse:
         return JSONResponse(
             status_code=413,
             content=build_error_payload(
                 request_id,
                 "PAYLOAD_TOO_LARGE",
-                f"Request body exceeds maximum allowed size of {self.max_bytes} bytes",
+                f"Request body exceeds maximum allowed size of {limit_bytes} bytes",
             ),
         )

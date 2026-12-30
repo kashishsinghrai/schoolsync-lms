@@ -20,6 +20,7 @@ from app.db.session import SessionLocal, close_db_connection, verify_db_connecti
 from app.services.ai_gateway import AIGatewayProvider, build_ai_gateway
 from app.services.email import EmailAdapter, SMTPEmailAdapter, build_email_adapter
 from app.services.rate_limit import DatabaseRateLimiter, RateLimiter
+from app.services.storage import AttachmentStorageAdapter, build_attachment_storage
 
 logger = logging.getLogger("schoolsync.api")
 
@@ -55,6 +56,7 @@ def create_app(
     email_adapter: EmailAdapter | None = None,
     rate_limiter: RateLimiter | None = None,
     ai_gateway: AIGatewayProvider | None = None,
+    attachment_storage: AttachmentStorageAdapter | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application instance with startup security guards."""
     resolved_settings = app_settings or settings
@@ -72,6 +74,9 @@ def create_app(
     resolved_session_factory = session_factory or SessionLocal
     resolved_rate_limiter = rate_limiter or DatabaseRateLimiter(resolved_session_factory)
     resolved_ai_gateway = ai_gateway or build_ai_gateway(resolved_settings)
+    resolved_attachment_storage = attachment_storage or build_attachment_storage(
+        resolved_settings
+    )
 
     app = FastAPI(
         title=resolved_settings.app_name,
@@ -85,11 +90,13 @@ def create_app(
     app.state.email_adapter = resolved_email_adapter
     app.state.rate_limiter = resolved_rate_limiter
     app.state.ai_gateway = resolved_ai_gateway
+    app.state.attachment_storage = resolved_attachment_storage
 
     # Registered innermost-to-outermost so RequestIDMiddleware runs first on every request.
     app.add_middleware(
         RequestSizeLimitMiddleware,
         max_bytes=resolved_settings.max_request_bytes,
+        upload_max_bytes=resolved_settings.attachment_max_bytes + 524_288,
     )
     app.add_middleware(
         CORSMiddleware,

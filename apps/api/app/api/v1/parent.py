@@ -13,6 +13,7 @@ from app.core.network import extract_client_ip
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.attendance import ParentChildAttendanceResponse
+from app.schemas.homework_doubts import ParentChildAcademicsResponse
 from app.schemas.onboarding import (
     ConsentHistoryResponse,
     ConsentWriteResponse,
@@ -27,6 +28,7 @@ from app.services.consent import (
     list_parent_children,
     record_consent_as_parent,
 )
+from app.services.homework_doubts import get_parent_child_academics
 from app.services.password_reset import issue_assisted_student_reset_by_parent
 from app.services.syllabus import get_parent_child_syllabus
 
@@ -157,6 +159,24 @@ def get_parent_child_syllabus_endpoint(
 ) -> ParentChildSyllabusResponse:
     """Read approved child syllabus schedule and shared summaries for an actively linked child."""
     return get_parent_child_syllabus(
+        db,
+        parent=parent,
+        student_id=student_id,
+    )
+
+
+@router.get(
+    "/children/{student_id}/academics",
+    status_code=status.HTTP_200_OK,
+    response_model=ParentChildAcademicsResponse,
+)
+def get_parent_child_academics_endpoint(
+    student_id: uuid.UUID,
+    db: DBSession,
+    parent: ParentUser,
+) -> ParentChildAcademicsResponse:
+    """Read actively linked child homework progress and doubt status counts."""
+    return get_parent_child_academics(
         db,
         parent=parent,
         student_id=student_id,

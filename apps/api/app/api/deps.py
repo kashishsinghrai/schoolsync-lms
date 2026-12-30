@@ -20,6 +20,7 @@ from app.services.ai_gateway import AIGatewayProvider
 from app.services.consent import has_valid_consent
 from app.services.email import EmailAdapter
 from app.services.rate_limit import RateLimiter
+from app.services.storage import AttachmentStorageAdapter
 
 _bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -46,6 +47,11 @@ def get_rate_limiter(request: Request) -> RateLimiter:
 def get_ai_gateway(request: Request) -> AIGatewayProvider:
     """Return the active AIGatewayProvider bound to the FastAPI app instance."""
     return request.app.state.ai_gateway
+
+
+def get_attachment_storage(request: Request) -> AttachmentStorageAdapter:
+    """Return the active AttachmentStorageAdapter bound to the FastAPI app instance."""
+    return request.app.state.attachment_storage
 
 
 def assert_school_active_for_auth(school: School | None) -> None:
@@ -78,6 +84,7 @@ AppSettings = Annotated[Settings, Depends(get_settings_dep)]
 EmailAdapterDep = Annotated[EmailAdapter, Depends(get_email_adapter)]
 RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
 AIGatewayDep = Annotated[AIGatewayProvider, Depends(get_ai_gateway)]
+AttachmentStorageDep = Annotated[AttachmentStorageAdapter, Depends(get_attachment_storage)]
 
 
 def get_current_user(

@@ -26,7 +26,9 @@ from app.models.enums import (
     ConsentCaptureChannel,
     ConsentStatus,
     ConsentType,
+    DoubtStatus,
     EnrolmentStatus,
+    HomeworkStatus,
     InviteRole,
     LearningResourceType,
     LessonUnderstandingLevel,
@@ -36,11 +38,18 @@ from app.models.enums import (
     RelationshipType,
     ResourceApprovalStatus,
     SchoolStatus,
+    SubmissionStatus,
     SyllabusStatus,
     TeacherAssignmentRole,
     UserRole,
 )
 from app.models.governance import AuditLog, ParentConsent
+from app.models.homework_doubts import (
+    DoubtMessage,
+    DoubtThread,
+    HomeworkAssignment,
+    HomeworkSubmission,
+)
 from app.models.school import School
 from app.models.syllabus import (
     AIGenerationLog,
@@ -72,8 +81,14 @@ __all__ = [
     "ConsentCaptureChannel",
     "ConsentStatus",
     "ConsentType",
+    "DoubtMessage",
+    "DoubtStatus",
+    "DoubtThread",
     "EmailVerificationToken",
     "EnrolmentStatus",
+    "HomeworkAssignment",
+    "HomeworkStatus",
+    "HomeworkSubmission",
     "Invite",
     "InviteRole",
     "LearningResource",
@@ -97,6 +112,7 @@ __all__ = [
     "StudentEnrolment",
     "StudentProfile",
     "Subject",
+    "SubmissionStatus",
     "SyllabusChapter",
     "SyllabusStatus",
     "SyllabusTopic",

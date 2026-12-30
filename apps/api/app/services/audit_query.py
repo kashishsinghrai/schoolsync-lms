@@ -43,6 +43,10 @@ PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
         "syllabus_topic",
         "learning_resource",
         "lesson_check",
+        "homework_assignment",
+        "homework_submission",
+        "doubt_thread",
+        "doubt_message",
     }
 )
 

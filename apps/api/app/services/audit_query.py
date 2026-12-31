@@ -56,6 +56,12 @@ PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
         "assessment",
         "student_mark",
         "report_card_note",
+        "fee_structure",
+        "student_fee_invoice",
+        "fee_payment",
+        "parent_concern",
+        "concern_update",
+        "school_trust_sla",
     }
 )
 

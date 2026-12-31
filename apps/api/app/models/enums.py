@@ -276,6 +276,53 @@ class AssessmentType(enum.StrEnum):
     LAB = "LAB"
 
 
+class FeeCategory(enum.StrEnum):
+    """Categorizes school fee line items billed on student invoices."""
+
+    TUITION = "TUITION"
+    LAB = "LAB"
+    BUS = "BUS"
+    EXAM = "EXAM"
+    OTHER = "OTHER"
+
+
+class InvoiceStatus(enum.StrEnum):
+    """Payment lifecycle state tracked per student fee invoice."""
+
+    PENDING = "PENDING"
+    DUE_SOON = "DUE_SOON"
+    PARTIAL = "PARTIAL"
+    PAID = "PAID"
+    OVERDUE = "OVERDUE"
+    WAIVED = "WAIVED"
+
+
+class PaymentMode(enum.StrEnum):
+    """Offline and manual receipt channels recorded by school administration."""
+
+    CASH = "CASH"
+    UPI = "UPI"
+    CARD = "CARD"
+    BANK_TRANSFER = "BANK_TRANSFER"
+
+
+class ConcernCategory(enum.StrEnum):
+    """Topic buckets for parent support and escalation tickets."""
+
+    BUS = "BUS"
+    STUDIES = "STUDIES"
+    FEES = "FEES"
+    OTHER = "OTHER"
+
+
+class ConcernStatus(enum.StrEnum):
+    """Workflow states for parent concern tracking and SLA measurement."""
+
+    OPEN = "OPEN"
+    IN_PROGRESS = "IN_PROGRESS"
+    RESOLVED = "RESOLVED"
+
+
 def pg_enum[EnumT: enum.Enum](enum_cls: type[EnumT], name: str) -> sa.Enum:
     """Create a named PostgreSQL native enum column type using string values."""
     return sa.Enum(

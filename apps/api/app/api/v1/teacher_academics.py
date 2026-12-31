@@ -33,6 +33,7 @@ from app.schemas.assessments import (
     UpdateQuestionBankRequest,
     UpsertReportCardNoteRequest,
 )
+from app.schemas.trust_ops import SchoolTrustScorecardResponse
 from app.services.assessments_bank import (
     create_question_bank_item,
     create_question_paper,
@@ -56,6 +57,7 @@ from app.services.assessments_marks import (
     save_assessment_marks,
     upsert_report_card_note,
 )
+from app.services.concerns_sla_ops import get_school_trust_scorecard
 
 router = APIRouter(prefix="/teacher", tags=["Teacher Assessments & Question Bank"])
 
@@ -493,4 +495,22 @@ def upsert_teacher_report_card_note_endpoint(
         client_ip=extract_client_ip(request, app_settings.trusted_proxies),
         user_agent=request.headers.get("user-agent"),
         request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/trust-slas",
+    status_code=status.HTTP_200_OK,
+    response_model=SchoolTrustScorecardResponse,
+)
+def get_teacher_trust_slas_endpoint(
+    db: DBSession,
+    teacher: TeacherUser,
+    academic_year_id: uuid.UUID | None = None,
+) -> SchoolTrustScorecardResponse:
+    """Return SLA compliance metrics scoped to the calling teacher's assigned sections."""
+    return get_school_trust_scorecard(
+        db,
+        actor=teacher,
+        academic_year_id=academic_year_id,
     )

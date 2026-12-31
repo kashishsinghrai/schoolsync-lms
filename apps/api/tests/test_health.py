@@ -215,5 +215,11 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "assessments",
         "student_marks",
         "report_card_notes",
+        "fee_structures",
+        "student_fee_invoices",
+        "fee_payments",
+        "parent_concerns",
+        "concern_updates",
+        "school_trust_slas",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

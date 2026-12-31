@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Concept Mind Maps and Prediction-Based Model Papers end to end (`feature/pr-7c-mindmap-model-paper`):
+  - Added Alembic revision `0008_phase7c_mindmaps_model_papers` and SQLAlchemy models (`apps/api/app/models/phase7c.py`, `apps/api/app/models/enums.py`) creating `mind_maps` and `prediction_model_papers` with `school_id` composite foreign keys, explicit `MIND_MAP` and `PREDICTION_MODEL_PAPER` AI task types, least-privilege `schoolsync_app` grants, and `PLATFORM_EXCLUDED_ENTITY_TYPES` privacy filtering (`apps/api/app/services/audit_query.py`).
+  - Extended `AIGatewayProvider` (`apps/api/app/services/ai_gateway.py`, `apps/api/app/schemas/ai_gateway.py`) with `generate_mind_map` and `generate_prediction_model_paper` (mock default, structured JSON output for `CustomLLMProvider`, PII scrubbing via `sanitize_prompt_inputs`, and `ai_generation_logs` persistence).
+  - Implemented School Admin, Teacher, and Student Mind Map & Model Paper APIs (`apps/api/app/api/v1/phase7c_ai_studio.py`, `apps/api/app/services/phase7c_ai_studio.py`, `apps/api/app/schemas/phase7c.py`) with RBAC, section/subject teacher checks, parental `DATA_PROCESSING` consent gating (`403 CONSENT_REQUIRED`), strictly `human_verified=true` visibility for students, mandatory `"Practice Draft — Teacher Verified"` semantics, pre-submit answer key omission, immutable audit logging, and concurrency tests (`apps/api/tests/test_pr7c_mindmaps_model_papers.py`).
+  - Added `Mind Maps & Model Papers` tab on `/exams` (`apps/web/src/components/academics/MindMapsAndModelPapersPanel.tsx`, `ExamsAssessmentsPage.tsx`, `apps/web/src/api/phase7cApi.ts`, `apps/web/src/types/phase7c.ts`) with AI draft badges, node/edge and predicted chapter weightage editing, teacher verification toggles, and Vitest integration coverage (`apps/web/src/__tests__/examsAssessmentsPages.test.tsx`).
+  - Added consent-gated Student Concept Mind Maps viewer (`InteractiveViewer` hierarchy + node explorer) and timed Prediction Model Paper practice screens (`apps/mobile/lib/features/student/presentation/student_phase7c_study_screens.dart`, `phase7c_study_controller.dart`, `phase7c_study_repository.dart`, `phase7c_study_models.dart`, `student_today_screen.dart`, `app_router.dart`) with `en`/`hi`/`mr` ARB strings and Flutter widget tests (`apps/mobile/test/phase7c_mindmaps_model_papers_test.dart`).
 - Mobile Pan-India Luxury 3D design tokens, Platinum Student Pass card, AI/Trust boundary badges, and multi-language polish (`feature/mobile-luxury-3d-ui`):
   - Upgraded `VidyaColors`, `VidyaShadows`, `VidyaRadii`, and `buildVidyaTheme` (`apps/mobile/lib/core/theme/vidya_tokens.dart`, `vidya_theme.dart`) to Warm Ivory (`#F7F6F2`), Royal Sapphire Indigo (`#2E3A8C`), Burnished Champagne Gold (`#B4832C`), Emerald Trust (`#0D7A5F`), and dark brushed titanium surfaces.
   - Added tactile `VidyaCard` elevation shadows, `VidyaBoundaryBadge.aiDraft` / `VidyaBoundaryBadge.deterministic`, and interactive `PlatinumStudentPassCard` (`apps/mobile/lib/shared/widgets/vidya_components.dart`) featuring reduced-motion-safe 3D tilt inspection and text-only `student_card_code` identity without QR rendering.

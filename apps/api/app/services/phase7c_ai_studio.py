@@ -1,4 +1,9 @@
-"""Services for PR 7C Mind Maps and Prediction-Based Model Papers."""
+"""Service layer for chapter Mind Maps and Prediction-Based Model Papers.
+
+This module owns the full workflow between the API routes, PostgreSQL models, and the AI
+gateway: generating PII-scrubbed drafts, scoping staff edits under row locks, auditing every
+mutation, checking parental DATA_PROCESSING consent, and scoring student practice submits.
+"""
 
 from __future__ import annotations
 
@@ -73,7 +78,10 @@ def _normalize_mind_map_response(
     subject_name: str,
     chapter_title: str,
 ) -> MindMapStaffResponse:
-    """Serialize MindMap database row cleanly with validated node/edge structures."""
+    """Convert a MindMap database row into the staff API schema.
+
+    Part of the staff review flow so admin and teacher endpoints share one response shape.
+    """
     nodes = [MindMapNodeSchema.model_validate(item) for item in (row.nodes_json or [])]
     edges = [MindMapEdgeSchema.model_validate(item) for item in (row.edges_json or [])]
     return MindMapStaffResponse(
@@ -103,7 +111,11 @@ def _normalize_model_paper_response(
     section_name: str,
     subject_name: str,
 ) -> ModelPaperStaffResponse:
-    """Serialize PredictionModelPaper row cleanly for Teacher or School Admin review."""
+    """Convert a PredictionModelPaper row into the staff API schema with full answer keys.
+
+    Unlike student responses, staff views include correct_key and explanation fields so
+    teachers can edit and verify questions before publishing them.
+    """
     paper_data: dict[str, Any] = row.paper_json or {}
     weightage = [
         WeightageEntrySchema.model_validate(item) for item in (row.weightage_json or [])
@@ -142,7 +154,11 @@ def _teacher_scope_clause(
     teacher_id: uuid.UUID,
     table_cls: type[MindMap] | type[PredictionModelPaper],
 ) -> Any:
-    """Build SQL filter restricting a teacher to assigned sections or section-subjects."""
+    """Build a SQL filter limiting a teacher to their assigned sections or subjects.
+
+    Used by list endpoints so teachers never see drafts created for sections or subjects
+    they do not teach, even inside the same school.
+    """
     class_sec_ids = list(
         db.execute(
             select(TeacherSectionAssignment.section_id).where(
@@ -173,6 +189,7 @@ def _teacher_scope_clause(
             (table_cls.section_id == sec_id) & (table_cls.subject_id == subj_id)
         )
     if not clauses:
+        # Return an always-false predicate when the teacher has zero active assignments.
         return table_cls.id.is_(None)
     return or_(*clauses)
 
@@ -187,7 +204,12 @@ def generate_mind_map_draft(
     user_agent: str | None = None,
     request_id: str | None = None,
 ) -> MindMapStaffResponse:
-    """Generate an unverified chapter Mind Map draft via AI Gateway and audit it."""
+    """Create an unverified Mind Map draft for a syllabus chapter and audit the call.
+
+    Part of the AI drafting workflow: verifies actor school and section/subject access,
+    strips PII before calling the gateway, saves human_verified=False, and logs the count
+    of redacted fields without storing sensitive values.
+    """
     school_id = _require_school_id(actor)
     chapter_row = db.execute(
         select(SyllabusChapter, Subject)
@@ -301,7 +323,10 @@ def list_staff_mind_maps(
     limit: int = 20,
     offset: int = 0,
 ) -> MindMapStaffListResponse:
-    """List paginated Mind Maps scoped by school and caller teacher assignments."""
+    """Return paginated Mind Maps visible to a School Admin or assigned Teacher.
+
+    Enforces school_id isolation and restricts Teachers to sections or subjects they hold.
+    """
     school_id = _require_school_id(actor)
     filters: list[Any] = [MindMap.school_id == school_id]
     if actor.role == UserRole.TEACHER:
@@ -376,7 +401,12 @@ def update_mind_map(
     user_agent: str | None = None,
     request_id: str | None = None,
 ) -> MindMapStaffResponse:
-    """Update nodes/edges/title cleanly and optionally verify a Mind Map for students."""
+    """Edit nodes, edges, or verification status on an existing Mind Map under a row lock.
+
+    Uses SELECT ... FOR UPDATE scoped by school_id so concurrent teacher and admin edits
+    serialize cleanly, validates trimmed lengths to avoid DB check-constraint errors, and
+    records an audit log entry before committing.
+    """
     school_id = _require_school_id(actor)
     row = db.execute(
         select(MindMap)
@@ -483,7 +513,11 @@ def list_student_mind_maps(
     limit: int = 20,
     offset: int = 0,
 ) -> StudentMindMapListResponse:
-    """List teacher-verified Mind Maps for the consented student's active section."""
+    """Return verified Mind Maps for the signed-in student's active section.
+
+    Enforces parental DATA_PROCESSING consent first, returns an empty list if the student
+    has no active section enrolment, and strictly filters human_verified=True.
+    """
     school_id = _require_school_id(student)
     assert_student_consent(
         db,
@@ -558,7 +592,11 @@ def generate_prediction_model_paper_draft(
     user_agent: str | None = None,
     request_id: str | None = None,
 ) -> ModelPaperStaffResponse:
-    """Draft a weighted practice prediction model paper via AI Gateway for teacher verification."""
+    """Draft a board-weighted prediction practice paper via the AI gateway.
+
+    Always persists human_verified=False and practice_label="Practice Draft — Teacher
+    Verified" so unreviewed predictions remain invisible to students until verified.
+    """
     school_id = _require_school_id(actor)
     school, section, _, school_class = _assert_actor_section_subject_access(
         db,
@@ -753,7 +791,11 @@ def update_prediction_model_paper(
     user_agent: str | None = None,
     request_id: str | None = None,
 ) -> ModelPaperStaffResponse:
-    """Update a Prediction Model Paper and optionally mark it verified for student practice."""
+    """Edit questions, timing, or verification status on a practice paper under a row lock.
+
+    Recomputes total_marks from edited questions, keeps practice_label fixed so students know
+    the paper is practice-only, and locks the row per school_id to prevent race overwrites.
+    """
     school_id = _require_school_id(actor)
     row = db.execute(
         select(PredictionModelPaper)
@@ -926,7 +968,11 @@ def _resolve_verified_student_paper(
     student: User,
     paper_id: uuid.UUID,
 ) -> tuple[PredictionModelPaper, str]:
-    """Validate consent, section enrolment, and verification state before student access."""
+    """Load one verified practice paper only if the student has consent and matches section.
+
+    Shared guard between student GET and POST submit routes so unverified papers or papers
+    from other sections or schools return 404 without leaking existence.
+    """
     school_id = _require_school_id(student)
     assert_student_consent(
         db,
@@ -968,7 +1014,11 @@ def get_student_model_paper_detail(
     student: User,
     paper_id: uuid.UUID,
 ) -> StudentModelPaperDetailResponse:
-    """Return one verified practice paper while stripping answer keys before submission."""
+    """Return a verified practice paper for a student with answer keys stripped out.
+
+    Maps questions through StudentModelPaperQuestionView so correct_key and explanation
+    cannot leave the server before the student submits their practice attempt.
+    """
     paper, subj_name = _resolve_verified_student_paper(db, student=student, paper_id=paper_id)
     paper_data: dict[str, Any] = paper.paper_json or {}
     parsed_questions = [
@@ -1011,7 +1061,11 @@ def submit_student_model_paper_practice(
     paper_id: uuid.UUID,
     payload: SubmitModelPaperPracticeRequest,
 ) -> SubmitModelPaperPracticeResponse:
-    """Check submitted student practice answers and reveal explanations only after submit."""
+    """Score a student's submitted practice answers and reveal keys and explanations.
+
+    Re-checks parental consent and section verification before scoring so keys never unlock
+    when consent has been withdrawn mid-attempt.
+    """
     paper, _ = _resolve_verified_student_paper(db, student=student, paper_id=paper_id)
     paper_data: dict[str, Any] = paper.paper_json or {}
     parsed_questions = [
@@ -1070,7 +1124,7 @@ def list_school_syllabus_chapters(
     limit: int = 50,
     offset: int = 0,
 ) -> SchoolChapterChoiceListResponse:
-    """List syllabus chapters scoped to the caller's school for curriculum tools."""
+    """List syllabus chapters in the admin's school for populating mind map dropdowns."""
     school_id = _require_school_id(school_admin)
     filters: list[Any] = [SyllabusChapter.school_id == school_id]
     if section_id is not None:

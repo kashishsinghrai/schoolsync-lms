@@ -1,4 +1,9 @@
-"""Phase 7C ORM models for AI-assisted Mind Maps and Prediction Model Papers."""
+"""ORM models for teacher-reviewed concept mind maps and prediction practice papers.
+
+This module owns the database schema for study studio content generated via the AI
+gateway. Content here stays isolated from official exam assessments and report-card
+marks so practice papers can never alter deterministic grade records.
+"""
 
 from __future__ import annotations
 
@@ -25,10 +30,16 @@ from app.models.mixins import CreatedAtMixin, UpdatedAtMixin, UUIDPrimaryKeyMixi
 
 
 class MindMap(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
-    """Tenant-isolated chapter mind map requiring teacher verification before student access."""
+    """Store a chapter concept map tied to one school, section, subject, and chapter.
+
+    Part of the AI study studio flow: drafts are created with human_verified=False and
+    remain hidden from students until an assigned teacher or school admin verifies them.
+    """
 
     __tablename__ = "mind_maps"
     __table_args__ = (
+        # Composite foreign keys (school_id, target_id) prevent linking a record from one
+        # school to a section, subject, chapter, or user belonging to another school.
         ForeignKeyConstraint(
             ["school_id", "section_id"],
             ["sections.school_id", "sections.id"],
@@ -100,10 +111,16 @@ class MindMap(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
 
 
 class PredictionModelPaper(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, Base):
-    """Board-neutral weightage-based practice paper draft gated by teacher verification."""
+    """Store a weighted prediction practice paper tied to one school, section, and subject.
+
+    Part of the board-neutral practice flow: each row is labeled as a teacher-verified
+    practice draft and carries chapter weightage predictions plus question answer keys.
+    Only rows with human_verified=True become visible to consented students.
+    """
 
     __tablename__ = "prediction_model_papers"
     __table_args__ = (
+        # Composite foreign keys keep every linked entity inside the same school tenant.
         ForeignKeyConstraint(
             ["school_id", "section_id"],
             ["sections.school_id", "sections.id"],
@@ -165,6 +182,8 @@ class PredictionModelPaper(UUIDPrimaryKeyMixin, CreatedAtMixin, UpdatedAtMixin, 
         server_default=text("45"),
     )
     total_marks: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Default stays fixed on "Practice Draft — Teacher Verified" so students clearly distinguish
+    # these revision papers from official school assessments.
     practice_label: Mapped[str] = mapped_column(
         String(64),
         nullable=False,

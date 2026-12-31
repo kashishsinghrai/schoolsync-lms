@@ -72,6 +72,13 @@ const SCHOOL_ACTION_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'ASSESSMENT_PUBLISHED', label: 'Assessment results published' },
   { value: 'MARKS_OVERRIDDEN', label: 'Published marks updated by admin' },
   { value: 'TERM_REPORT_CARD_LOCKED', label: 'Term report cards locked' },
+  { value: 'FEE_STRUCTURE_CREATED', label: 'Fee item added' },
+  { value: 'FEE_INVOICES_GENERATED', label: 'Fee invoices generated' },
+  { value: 'FEE_PAYMENT_RECORDED', label: 'Fee receipt recorded' },
+  { value: 'FEE_REMINDER_SENT', label: 'Fee reminder sent' },
+  { value: 'CONCERN_RAISED', label: 'Parent concern submitted' },
+  { value: 'CONCERN_RESOLVED', label: 'Concern resolved' },
+  { value: 'TRUST_SLA_UPDATED', label: 'Trust commitments updated' },
 ]
 
 const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
@@ -98,6 +105,11 @@ const SCHOOL_ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'assessment', label: 'Assessment' },
   { value: 'student_mark', label: 'Exam marks' },
   { value: 'report_card_note', label: 'Report card note' },
+  { value: 'fee_structure', label: 'Fee item' },
+  { value: 'student_fee_invoice', label: 'Fee invoice' },
+  { value: 'fee_payment', label: 'Fee receipt' },
+  { value: 'parent_concern', label: 'Parent concern' },
+  { value: 'school_trust_sla', label: 'Trust SLA' },
   { value: 'school', label: 'School' },
 ]
 

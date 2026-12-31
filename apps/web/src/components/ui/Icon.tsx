@@ -29,6 +29,8 @@ export type IconName =
   | 'calendar'
   | 'bookOpen'
   | 'clipboardCheck'
+  | 'receipt'
+  | 'lifeBuoy'
 
 interface IconProps {
   name: IconName
@@ -273,6 +275,26 @@ export function Icon({ name, size = 18, className }: IconProps) {
           <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
           <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
           <path d="m9 14 2 2 4-4" />
+        </svg>
+      )
+    case 'receipt':
+      return (
+        <svg {...commonProps}>
+          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+          <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+          <path d="M12 17.5v.5" />
+          <path d="M12 6v.5" />
+        </svg>
+      )
+    case 'lifeBuoy':
+      return (
+        <svg {...commonProps}>
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="4" />
+          <path d="m4.93 4.93 4.24 4.24" />
+          <path d="m14.83 9.17 4.24-4.24" />
+          <path d="m14.83 14.83 4.24 4.24" />
+          <path d="m9.17 14.83-4.24 4.24" />
         </svg>
       )
   }

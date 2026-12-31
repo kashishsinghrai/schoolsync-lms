@@ -20,6 +20,8 @@ const HomeworkDoubtsPage = lazy(() => import('./routes/HomeworkDoubtsPage'))
 const ExamsAssessmentsPage = lazy(() => import('./routes/ExamsAssessmentsPage'))
 const ClassesSectionsPage = lazy(() => import('./routes/ClassesSectionsPage'))
 const PeopleProfilesPage = lazy(() => import('./routes/PeopleProfilesPage'))
+const FeesManagementPage = lazy(() => import('./routes/FeesManagementPage'))
+const ConcernsTrustPage = lazy(() => import('./routes/ConcernsTrustPage'))
 const SchoolAuditPage = lazy(() => import('./routes/SchoolAuditPage'))
 const PlatformHomePage = lazy(() => import('./routes/PlatformHomePage'))
 const PlatformSchoolsPage = lazy(() => import('./routes/PlatformSchoolsPage'))
@@ -163,6 +165,30 @@ export function AppRoutes() {
                 <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
                   <AppShell pageTitle="Student & Teacher Profiles">
                     <PeopleProfilesPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/fees"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Fees & Receipts">
+                    <FeesManagementPage />
+                  </AppShell>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/concerns"
+            element={
+              <RequireAuth>
+                <RequireRole allowedRoles={['SCHOOL_ADMIN']}>
+                  <AppShell pageTitle="Concerns & Trust SLA">
+                    <ConcernsTrustPage />
                   </AppShell>
                 </RequireRole>
               </RequireAuth>

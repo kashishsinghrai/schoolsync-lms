@@ -121,6 +121,20 @@ export function formatAcademicErrorMessage(
       return 'Published assessments cannot be edited directly. Use the admin override control with a reason.'
     case 'NO_MARKS_ENTERED':
       return 'Enter at least one student mark or absence before publishing results.'
+    case 'FEE_OVERPAYMENT':
+      return 'Payment amount exceeds the remaining invoice balance.'
+    case 'INVOICE_ALREADY_PAID':
+      return 'This invoice has already been paid in full.'
+    case 'INVOICE_WAIVED':
+      return 'Payments cannot be recorded against a waived invoice.'
+    case 'FEE_PAYMENT_IDEMPOTENCY_CONFLICT':
+      return 'A payment submission was already recorded with different amounts or details.'
+    case 'FEE_INVOICE_SETTLED':
+      return 'Reminders apply only to invoices with a remaining balance.'
+    case 'CONCERN_VERSION_CONFLICT':
+      return 'This ticket was updated by another staff member. Refresh before saving.'
+    case 'INVALID_CONCERN_ATTACHMENT':
+      return 'Support concerns accept JPEG or PNG image attachments only.'
     case 'MARKS_OUT_OF_RANGE':
       return humanizeFieldNames(err.message)
     case 'RESOURCE_CONFLICT':

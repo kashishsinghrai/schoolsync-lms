@@ -26,6 +26,14 @@ import type {
   InviteStatus,
   RelationshipType,
 } from '../types/people'
+import type {
+  ConcernCategory,
+  ConcernStatus,
+  FeeCategory,
+  InvoiceStatus,
+  PaymentMode,
+  TrustSlaStatusTag,
+} from '../types/trustOps'
 
 const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: 'Platform Admin',
@@ -151,6 +159,14 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   MARKS_OVERRIDDEN: 'Published marks updated by admin',
   TERM_REPORT_CARD_LOCKED: 'Term report cards locked',
   REPORT_CARD_NOTE_SAVED: 'Report card home note saved',
+  FEE_STRUCTURE_CREATED: 'Fee structure added',
+  FEE_INVOICES_GENERATED: 'Student fee invoices generated',
+  FEE_PAYMENT_RECORDED: 'Fee payment recorded',
+  FEE_REMINDER_SENT: 'Fee reminder sent',
+  CONCERN_RAISED: 'Parent concern submitted',
+  CONCERN_UPDATED: 'Concern ticket updated',
+  CONCERN_RESOLVED: 'Concern ticket resolved',
+  TRUST_SLA_UPDATED: 'Trust SLA commitments updated',
   USER_LOGGED_IN: 'Signed in',
   ADMIN_EMAIL_VERIFIED: 'Admin email verified',
   LOGOUT: 'Signed out',
@@ -195,6 +211,12 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   assessment: 'Assessment',
   student_mark: 'Exam marks',
   report_card_note: 'Report card note',
+  fee_structure: 'Fee item',
+  student_fee_invoice: 'Fee invoice',
+  fee_payment: 'Fee payment receipt',
+  parent_concern: 'Parent concern',
+  concern_update: 'Concern timeline update',
+  school_trust_sla: 'Trust SLA commitment',
 }
 
 const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
@@ -460,8 +482,18 @@ function formatDetailScalar(key: string, value: unknown): string {
   if (key === 'client_platform') {
     return text.toUpperCase() === 'MOBILE' ? 'Mobile app' : 'Web browser'
   }
-  if (key === 'start_date' || key === 'end_date' || key === 'attendance_date') {
+  if (key === 'start_date' || key === 'end_date' || key === 'attendance_date' || key === 'due_date') {
     return formatCalendarDate(text)
+  }
+  if (key === 'amount_paise' || key === 'total_amount_paise' || key === 'paid_amount_paise') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? formatPaiseToInr(parsed) : text
+  }
+  if (key === 'payment_mode') {
+    return formatPaymentModeLabel(text)
+  }
+  if (key === 'fee_category') {
+    return formatFeeCategoryLabel(text)
   }
   if (typeof value === 'boolean') {
     return value ? 'Yes' : 'No'
@@ -508,6 +540,15 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
   entered_count: 'Marks entered',
   locked_count: 'Locked assessments',
   updated_count: 'Updated records',
+  receipt_number: 'Receipt no.',
+  ticket_code: 'Ticket',
+  fee_category: 'Fee category',
+  payment_mode: 'Payment mode',
+  amount_paise: 'Amount',
+  total_amount_paise: 'Total fee',
+  paid_amount_paise: 'Paid amount',
+  due_date: 'Due date',
+  metrics_updated: 'Commitments updated',
 }
 
 export function formatAuditDetails(metadata: Record<string, unknown> | null): string[] {
@@ -784,4 +825,102 @@ export function formatSchoolLocation(school: {
     return parts.join(', ')
   }
   return school.board ?? 'Location not provided'
+}
+
+export function formatPaiseToInr(paise: number): string {
+  const rupees = paise / 100
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(rupees)
+}
+
+const FEE_CATEGORY_LABELS: Record<FeeCategory, string> = {
+  TUITION: 'Tuition',
+  LAB: 'Laboratory',
+  BUS: 'School Bus',
+  EXAM: 'Examination',
+  OTHER: 'Other',
+}
+
+const INVOICE_STATUS_META: Record<InvoiceStatus, { label: string; variant: BadgeVariant }> = {
+  PENDING: { label: 'Pending', variant: 'neutral' },
+  DUE_SOON: { label: 'Due within 7 days', variant: 'warning' },
+  PARTIAL: { label: 'Partial', variant: 'accent' },
+  PAID: { label: 'Paid', variant: 'success' },
+  OVERDUE: { label: 'Overdue', variant: 'error' },
+  WAIVED: { label: 'Waived', variant: 'neutral' },
+}
+
+const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  CARD: 'Card',
+  BANK_TRANSFER: 'Bank Transfer',
+}
+
+const CONCERN_CATEGORY_LABELS: Record<ConcernCategory, string> = {
+  BUS: 'Transport',
+  STUDIES: 'Academics',
+  FEES: 'Fees',
+  OTHER: 'General',
+}
+
+const CONCERN_STATUS_META: Record<ConcernStatus, { label: string; variant: BadgeVariant }> = {
+  OPEN: { label: 'Open', variant: 'warning' },
+  IN_PROGRESS: { label: 'In progress', variant: 'accent' },
+  RESOLVED: { label: 'Resolved', variant: 'success' },
+}
+
+const SLA_STATUS_META: Record<TrustSlaStatusTag, { label: string; variant: BadgeVariant }> = {
+  MET: { label: 'On track', variant: 'success' },
+  DELAYED: { label: 'Delayed', variant: 'error' },
+  NO_DATA: { label: 'No activity yet', variant: 'neutral' },
+}
+
+export function formatFeeCategoryLabel(category: FeeCategory | string): string {
+  return category in FEE_CATEGORY_LABELS
+    ? FEE_CATEGORY_LABELS[category as FeeCategory]
+    : humanizeToken(category)
+}
+
+export function formatInvoiceStatusLabel(
+  status: InvoiceStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in INVOICE_STATUS_META) {
+    return INVOICE_STATUS_META[status as InvoiceStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Pending', variant: 'neutral' }
+}
+
+export function formatPaymentModeLabel(mode: PaymentMode | string): string {
+  return mode in PAYMENT_MODE_LABELS
+    ? PAYMENT_MODE_LABELS[mode as PaymentMode]
+    : humanizeToken(mode)
+}
+
+export function formatConcernCategoryLabel(category: ConcernCategory | string): string {
+  return category in CONCERN_CATEGORY_LABELS
+    ? CONCERN_CATEGORY_LABELS[category as ConcernCategory]
+    : humanizeToken(category)
+}
+
+export function formatConcernStatusLabel(
+  status: ConcernStatus | string | null | undefined,
+): { label: string; variant: BadgeVariant } {
+  if (status && status in CONCERN_STATUS_META) {
+    return CONCERN_STATUS_META[status as ConcernStatus]
+  }
+  return { label: status ? humanizeToken(status) : 'Open', variant: 'neutral' }
+}
+
+export function formatTrustSlaStatusLabel(
+  tag: TrustSlaStatusTag | string,
+): { label: string; variant: BadgeVariant } {
+  if (tag in SLA_STATUS_META) {
+    return SLA_STATUS_META[tag as TrustSlaStatusTag]
+  }
+  return { label: humanizeToken(tag), variant: 'neutral' }
 }

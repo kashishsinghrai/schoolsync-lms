@@ -56,6 +56,16 @@ const SCHOOL_ADMIN_NAV: readonly NavItem[] = [
     icon: 'users',
   },
   {
+    to: '/fees',
+    label: 'Fees & Receipts',
+    icon: 'receipt',
+  },
+  {
+    to: '/concerns',
+    label: 'Concerns & Trust SLA',
+    icon: 'lifeBuoy',
+  },
+  {
     to: '/audit-logs',
     label: 'Audit History',
     icon: 'audit',

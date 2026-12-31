@@ -911,4 +911,91 @@ describe('School Admin People Profiles, Consent Anti-Override & Audit UI', () =>
     expect(capturedQueries.some((q) => q.includes('action=STUDENT_PROVISIONED'))).toBe(true)
     assertNoInternalOrUnbuiltText()
   })
+
+  it('opens Platinum Student Identity Pass from directory without exposing codes to storage', async () => {
+    const user = userEvent.setup({ delay: null })
+    const setStorageSpy = vi.spyOn(Storage.prototype, 'setItem')
+
+    const studentRow: StudentDirectoryItem = {
+      id: STUDENT_1_ID,
+      school_id: SCHOOL_ID,
+      full_name: 'Aarav Sharma',
+      admission_number: 'ADM-2026-001',
+      student_card_code: 'CRD-884122',
+      grade_level: 8,
+      email: null,
+      phone: null,
+      is_active: true,
+      activated: true,
+      activated_at: '2026-04-02T00:00:00Z',
+      active_parent_count: 1,
+      data_processing_granted: true,
+      data_processing_revoked: false,
+      attendance_card_granted: true,
+      attendance_card_revoked: false,
+      current_enrolment: {
+        enrolment_id: 'enr-1',
+        academic_year_id: 'yr-1',
+        academic_year_name: '2026-27',
+        section_id: 'sec-1',
+        section_name: 'A',
+        class_id: 'cls-1',
+        class_name: 'Class 8',
+        grade_level: 8,
+        roll_number: 4,
+        start_date: '2026-04-01',
+      },
+      created_at: '2026-04-01T00:00:00Z',
+      updated_at: '2026-04-02T00:00:00Z',
+    }
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'school-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: SCHOOL_ADMIN,
+          school: SCHOOL,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: SCHOOL_ADMIN, school: SCHOOL, student_profile: null })
+      }
+      if (url.includes('/api/v1/school/students')) {
+        return jsonResponse({ items: [studentRow], total: 1, limit: 20, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/parents')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/teachers')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/invites')) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 })
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`)
+    })
+
+    renderRoute('/people')
+    expect(await screen.findByText('Aarav Sharma')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Pass$/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Student Identity Pass: Aarav Sharma' })
+    expect(within(dialog).getByText('PLATINUM STUDENT IDENTITY')).toBeInTheDocument()
+    expect(within(dialog).getByText('ADM-2026-001')).toBeInTheDocument()
+    expect(within(dialog).getByText('CRD-884122')).toBeInTheDocument()
+    expect(within(dialog).getByText('Pass Activated')).toBeInTheDocument()
+    expect(within(dialog).getByText('Card Scan Ready')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Inspect Pass' }))
+    expect(within(dialog).getByRole('button', { name: 'Reset Tilt' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    expect(setStorageSpy).not.toHaveBeenCalled()
+    assertNoInternalOrUnbuiltText()
+  })
 })

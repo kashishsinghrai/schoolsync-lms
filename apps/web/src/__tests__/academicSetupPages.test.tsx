@@ -74,7 +74,8 @@ function assertNoInternalOrUnbuiltText() {
   ]) {
     expect(text).not.toContain(forbidden)
   }
-  expect(screen.queryByRole('link', { name: /Fees/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Transport/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Fees & Receipts' })).toHaveAttribute('href', '/fees')
 }
 
 function renderSchoolRoute(initialEntry: string) {

@@ -197,9 +197,17 @@ describe('Authenticated Admin AppShell', () => {
       within(menu).getByRole('menuitem', { name: 'Sign Out All Devices' }),
     ).toBeInTheDocument()
 
-    expect(screen.queryByRole('link', { name: /Fees/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Transport/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Subjects/i })).not.toBeInTheDocument()
     const sidebarNav = within(screen.getByLabelText('Primary administration navigation'))
+    expect(sidebarNav.getByRole('link', { name: 'Fees & Receipts' })).toHaveAttribute(
+      'href',
+      '/fees',
+    )
+    expect(sidebarNav.getByRole('link', { name: 'Concerns & Trust SLA' })).toHaveAttribute(
+      'href',
+      '/concerns',
+    )
     expect(sidebarNav.getByRole('link', { name: 'Academic Calendar' })).toHaveAttribute(
       'href',
       '/calendar',

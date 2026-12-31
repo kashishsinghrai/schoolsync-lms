@@ -2329,6 +2329,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View Homework & Doubts'**
   String get messageTeacherHintButton;
+
+  /// No description provided for @feesAndReceiptsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees & Receipts'**
+  String get feesAndReceiptsTitle;
+
+  /// No description provided for @totalDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get totalDueLabel;
+
+  /// No description provided for @totalPaidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid this year'**
+  String get totalPaidLabel;
+
+  /// No description provided for @manualPaymentNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline counter & UPI instructions'**
+  String get manualPaymentNoticeTitle;
+
+  /// No description provided for @viewReceiptButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View Receipt'**
+  String get viewReceiptButton;
+
+  /// No description provided for @receiptNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt number'**
+  String get receiptNumberLabel;
+
+  /// No description provided for @paymentModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment mode'**
+  String get paymentModeLabel;
+
+  /// No description provided for @recordedByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by'**
+  String get recordedByLabel;
+
+  /// No description provided for @noInvoicesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No fee invoices issued for this child yet.'**
+  String get noInvoicesYet;
+
+  /// No description provided for @parentalConsentGateFeesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Grant consent before viewing child fee records.'**
+  String get parentalConsentGateFeesBody;
+
+  /// No description provided for @raiseConcernTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise & Track Concern'**
+  String get raiseConcernTitle;
+
+  /// No description provided for @raiseConcernButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise Concern'**
+  String get raiseConcernButton;
+
+  /// No description provided for @concernSubjectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get concernSubjectLabel;
+
+  /// No description provided for @concernMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe your concern'**
+  String get concernMessageLabel;
+
+  /// No description provided for @attachPhotoImageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach Image (PNG/JPEG)'**
+  String get attachPhotoImageButton;
+
+  /// No description provided for @concernSubmittedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Concern ticket raised. The school team has received it.'**
+  String get concernSubmittedSuccess;
+
+  /// No description provided for @noConcernsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No concerns raised for this child yet.'**
+  String get noConcernsYet;
+
+  /// No description provided for @parentalConsentGateConcernsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental data processing consent is missing or withdrawn. Grant consent before raising or viewing concerns.'**
+  String get parentalConsentGateConcernsBody;
+
+  /// No description provided for @translateNoteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translateNoteButton;
+
+  /// No description provided for @showOriginalNoteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Show original'**
+  String get showOriginalNoteButton;
+
+  /// No description provided for @slaDelayedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'SLA Delayed'**
+  String get slaDelayedBadge;
+
+  /// No description provided for @trustDashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust Dashboard'**
+  String get trustDashboardTitle;
+
+  /// No description provided for @promisesMetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'School service promises'**
+  String get promisesMetLabel;
+
+  /// No description provided for @noTrustSlasYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No Trust SLA commitments configured yet.'**
+  String get noTrustSlasYet;
+
+  /// No description provided for @statusMetBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Met'**
+  String get statusMetBadge;
+
+  /// No description provided for @statusDelayedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Delayed'**
+  String get statusDelayedBadge;
+
+  /// No description provided for @statusNoDataBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet'**
+  String get statusNoDataBadge;
+
+  /// No description provided for @assignedConcernsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Concerns & Trust SLAs'**
+  String get assignedConcernsTitle;
+
+  /// No description provided for @respondConcernButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Respond / Update'**
+  String get respondConcernButton;
+
+  /// No description provided for @resolutionSummaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution summary'**
+  String get resolutionSummaryLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -16,6 +16,7 @@ from app.api.v1.school_attendance import router as school_attendance_router
 from app.api.v1.school_directory import router as school_directory_router
 from app.api.v1.school_homework_doubts import router as school_homework_doubts_router
 from app.api.v1.school_syllabus import router as school_syllabus_router
+from app.api.v1.school_trust_ops import router as school_trust_ops_router
 from app.api.v1.student import router as student_router
 from app.api.v1.teacher import router as teacher_router
 from app.api.v1.teacher_academics import router as teacher_academics_router
@@ -33,6 +34,7 @@ api_v1_router.include_router(school_academics_router)
 api_v1_router.include_router(school_attendance_router)
 api_v1_router.include_router(school_syllabus_router)
 api_v1_router.include_router(school_homework_doubts_router)
+api_v1_router.include_router(school_trust_ops_router)
 api_v1_router.include_router(teacher_router)
 api_v1_router.include_router(teacher_academics_router)
 api_v1_router.include_router(teacher_syllabus_router)

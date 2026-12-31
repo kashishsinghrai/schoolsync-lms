@@ -38,6 +38,7 @@ from app.models.syllabus import (
     SyllabusChapter,
     SyllabusTopic,
 )
+from app.models.trust_ops import ConcernUpdate, ParentConcern
 from app.models.user import ParentStudent, StudentProfile, User
 from app.schemas.homework_doubts import (
     AttachmentDescriptor,
@@ -312,6 +313,27 @@ def download_attachment_for_actor(
                 ):
                     authorized = True
 
+            if not authorized:
+                concern_match = db.execute(
+                    select(ParentConcern.id)
+                    .outerjoin(
+                        ConcernUpdate,
+                        (ConcernUpdate.school_id == ParentConcern.school_id)
+                        & (ConcernUpdate.concern_id == ParentConcern.id),
+                    )
+                    .where(
+                        ParentConcern.school_id == school_id,
+                        ParentConcern.assigned_to_user_id == actor.id,
+                        or_(
+                            ParentConcern.attachment_key == parsed.storage_key,
+                            ConcernUpdate.attachment_key == parsed.storage_key,
+                        ),
+                    )
+                    .limit(1)
+                ).scalar_one_or_none()
+                if concern_match is not None:
+                    authorized = True
+
     elif actor.role == UserRole.PARENT:
         if parsed.uploader_id == actor.id:
             authorized = True
@@ -397,6 +419,27 @@ def download_attachment_for_actor(
                             .limit(1)
                         ).scalar_one_or_none()
                         if thread_match is not None:
+                            authorized = True
+
+                    if not authorized:
+                        concern_match = db.execute(
+                            select(ParentConcern.id)
+                            .outerjoin(
+                                ConcernUpdate,
+                                (ConcernUpdate.school_id == ParentConcern.school_id)
+                                & (ConcernUpdate.concern_id == ParentConcern.id),
+                            )
+                            .where(
+                                ParentConcern.school_id == school_id,
+                                ParentConcern.student_id.in_(child_ids),
+                                or_(
+                                    ParentConcern.attachment_key == parsed.storage_key,
+                                    ConcernUpdate.attachment_key == parsed.storage_key,
+                                ),
+                            )
+                            .limit(1)
+                        ).scalar_one_or_none()
+                        if concern_match is not None:
                             authorized = True
 
     if not authorized:

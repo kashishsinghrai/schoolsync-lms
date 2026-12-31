@@ -148,6 +148,12 @@ class TeacherTodayScreen extends ConsumerWidget {
                           icon: const Icon(Icons.forum_outlined, size: 18),
                           label: Text(AppLocalizations.of(context).studentDoubtsTitle),
                         ),
+                        const SizedBox(height: VidyaSpacing.sm),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/teacher/concerns'),
+                          icon: const Icon(Icons.support_agent_outlined, size: 18),
+                          label: Text(AppLocalizations.of(context).assignedConcernsTitle),
+                        ),
                       ],
                     ),
                   ),

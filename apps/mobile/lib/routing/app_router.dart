@@ -17,9 +17,12 @@ import '../features/auth/presentation/redeem_assisted_reset_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/parent/presentation/parent_academics_screen.dart';
 import '../features/parent/presentation/parent_attendance_screen.dart';
+import '../features/parent/presentation/parent_concerns_screen.dart';
 import '../features/parent/presentation/parent_consents_screen.dart';
+import '../features/parent/presentation/parent_fees_screen.dart';
 import '../features/parent/presentation/parent_home_screen.dart';
 import '../features/parent/presentation/parent_report_card_screen.dart';
+import '../features/parent/presentation/parent_trust_dashboard_screen.dart';
 import '../features/student/presentation/student_attendance_screen.dart';
 import '../features/student/presentation/student_homework_doubts_screens.dart';
 import '../features/student/presentation/student_lesson_check_screen.dart';
@@ -29,6 +32,7 @@ import '../features/student/presentation/student_results_study_screens.dart';
 import '../features/student/presentation/student_today_screen.dart';
 import '../features/teacher/presentation/mark_attendance_screen.dart';
 import '../features/teacher/presentation/teacher_attendance_picker_screen.dart';
+import '../features/teacher/presentation/teacher_concerns_screen.dart';
 import '../features/teacher/presentation/teacher_doubts_screen.dart';
 import '../features/teacher/presentation/teacher_enter_marks_screen.dart';
 import '../features/teacher/presentation/teacher_homework_screens.dart';
@@ -265,6 +269,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/parent/report-card',
         builder: (context, state) => const ParentReportCardScreen(),
+      ),
+      GoRoute(
+        path: '/parent/fees',
+        builder: (context, state) => const ParentFeesScreen(),
+      ),
+      GoRoute(
+        path: '/parent/concerns',
+        builder: (context, state) => const ParentConcernsScreen(),
+      ),
+      GoRoute(
+        path: '/parent/trust',
+        builder: (context, state) => const ParentTrustDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/teacher/concerns',
+        builder: (context, state) => const TeacherConcernsScreen(),
       ),
       GoRoute(
         path: '/student/resources',

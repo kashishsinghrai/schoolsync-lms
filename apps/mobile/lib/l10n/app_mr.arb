@@ -507,5 +507,17 @@
   "verifiedStudentIdBadge": "पडताळलेली ओळख",
   "aiDraftReviewBadge": "एआय मसुदा · तपासणी आवश्यक",
   "deterministicLedgerBadge": "पडताळलेला अभिलेख",
-  "allIndiaBoardTag": "सर्व शिक्षण मंडळ मान्य"
+  "allIndiaBoardTag": "सर्व शिक्षण मंडळ मान्य",
+  "conceptMindMapsTitle": "संकल्पना माइंड मॅप",
+  "noMindMapsYet": "तुमच्या तुकडीसाठी अद्याप कोणताही शिक्षकांनी तपासलेला माइंड मॅप प्रसिद्ध झालेला नाही.",
+  "tapConceptNodeHint": "जोडण्या आणि उजळणी टीपा पाहण्यासाठी खालील कोणत्याही संकल्पना कार्डवर टॅप करा.",
+  "verifiedForStudyBadge": "अभ्यासासाठी तपासलेले",
+  "practiceModelPapersTitle": "सराव मॉडेल पेपर",
+  "noModelPapersYet": "अद्याप कोणताही शिक्षकांनी तपासलेला संभाव्य सराव पेपर उपलब्ध नाही.",
+  "startPracticeButton": "सराव सुरू करा",
+  "submitPracticeButton": "सराव पेपर सादर करा",
+  "predictedWeightageTitle": "अपेक्षित प्रकरण भारांश",
+  "timeRemainingLabel": "उरलेला वेळ",
+  "answerKeyAfterSubmitHint": "उत्तरे आणि स्पष्टीकरण केवळ सराव पेपर सादर केल्यानंतर दिसतील.",
+  "practiceScoreHeadline": "सराव गुण: {earned} / {total} ({percent}%)"
 }

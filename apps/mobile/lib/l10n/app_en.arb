@@ -534,5 +534,24 @@
   "verifiedStudentIdBadge": "Verified Identity",
   "aiDraftReviewBadge": "AI Draft · Review Required",
   "deterministicLedgerBadge": "Verified Ledger",
-  "allIndiaBoardTag": "All-Board Accredited"
+  "allIndiaBoardTag": "All-Board Accredited",
+  "conceptMindMapsTitle": "Concept Mind Maps",
+  "noMindMapsYet": "No teacher-verified concept mind maps have been released for your section yet.",
+  "tapConceptNodeHint": "Tap any concept card below to explore connections and revision notes.",
+  "verifiedForStudyBadge": "Verified for Study",
+  "practiceModelPapersTitle": "Practice Model Papers",
+  "noModelPapersYet": "No teacher-verified prediction practice papers are available yet.",
+  "startPracticeButton": "Start Practice",
+  "submitPracticeButton": "Submit Practice Paper",
+  "predictedWeightageTitle": "Predicted Chapter Weightage",
+  "timeRemainingLabel": "Time left",
+  "answerKeyAfterSubmitHint": "Answers and explanations unlock strictly after submitting this practice paper.",
+  "practiceScoreHeadline": "Practice Score: {earned} / {total} ({percent}%)",
+  "@practiceScoreHeadline": {
+    "placeholders": {
+      "earned": { "type": "int" },
+      "total": { "type": "int" },
+      "percent": { "type": "int" }
+    }
+  }
 }

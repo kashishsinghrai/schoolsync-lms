@@ -1342,4 +1342,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allIndiaBoardTag => 'All-Board Accredited';
+
+  @override
+  String get conceptMindMapsTitle => 'Concept Mind Maps';
+
+  @override
+  String get noMindMapsYet =>
+      'No teacher-verified concept mind maps have been released for your section yet.';
+
+  @override
+  String get tapConceptNodeHint =>
+      'Tap any concept card below to explore connections and revision notes.';
+
+  @override
+  String get verifiedForStudyBadge => 'Verified for Study';
+
+  @override
+  String get practiceModelPapersTitle => 'Practice Model Papers';
+
+  @override
+  String get noModelPapersYet =>
+      'No teacher-verified prediction practice papers are available yet.';
+
+  @override
+  String get startPracticeButton => 'Start Practice';
+
+  @override
+  String get submitPracticeButton => 'Submit Practice Paper';
+
+  @override
+  String get predictedWeightageTitle => 'Predicted Chapter Weightage';
+
+  @override
+  String get timeRemainingLabel => 'Time left';
+
+  @override
+  String get answerKeyAfterSubmitHint =>
+      'Answers and explanations unlock strictly after submitting this practice paper.';
+
+  @override
+  String practiceScoreHeadline(int earned, int total, int percent) {
+    return 'Practice Score: $earned / $total ($percent%)';
+  }
 }

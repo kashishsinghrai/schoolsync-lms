@@ -1351,4 +1351,46 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get allIndiaBoardTag => 'सभी शिक्षा बोर्ड मान्य';
+
+  @override
+  String get conceptMindMapsTitle => 'अवधारणा माइंड मैप';
+
+  @override
+  String get noMindMapsYet =>
+      'आपके अनुभाग के लिए अभी कोई शिक्षक-सत्यापित माइंड मैप जारी नहीं हुआ है।';
+
+  @override
+  String get tapConceptNodeHint =>
+      'संबंध और पुनरावृत्ति नोट्स देखने के लिए नीचे किसी भी अवधारणा कार्ड पर टैप करें।';
+
+  @override
+  String get verifiedForStudyBadge => 'अध्ययन हेतु सत्यापित';
+
+  @override
+  String get practiceModelPapersTitle => 'अभ्यास मॉडल पेपर';
+
+  @override
+  String get noModelPapersYet =>
+      'अभी कोई शिक्षक-सत्यापित संभावित अभ्यास पेपर उपलब्ध नहीं है।';
+
+  @override
+  String get startPracticeButton => 'अभ्यास शुरू करें';
+
+  @override
+  String get submitPracticeButton => 'अभ्यास पेपर जमा करें';
+
+  @override
+  String get predictedWeightageTitle => 'अनुमानित अध्याय भारांश';
+
+  @override
+  String get timeRemainingLabel => 'शेष समय';
+
+  @override
+  String get answerKeyAfterSubmitHint =>
+      'उत्तर और व्याख्या केवल अभ्यास पेपर जमा करने के बाद दिखाई देंगी।';
+
+  @override
+  String practiceScoreHeadline(int earned, int total, int percent) {
+    return 'अभ्यास स्कोर: $earned / $total ($percent%)';
+  }
 }

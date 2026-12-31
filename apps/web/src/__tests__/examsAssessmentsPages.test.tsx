@@ -392,6 +392,28 @@ describe('School Admin Exams, Question Bank, and Marks UI', () => {
         return jsonResponse(quizzes.find((q) => q.id === 'quiz-draft-1'))
       }
 
+      if (url.endsWith('/api/v1/school/quizzes') && method === 'POST') {
+        const createdManual: QuizStaffItem = {
+          id: 'quiz-manual-3',
+          section_id: SECTION_ID,
+          class_name: 'Class 8',
+          section_name: 'A',
+          subject_id: SUBJECT_ID,
+          subject_name: 'Mathematics',
+          topic_id: null,
+          title: rawBody.title,
+          quiz_type: rawBody.quiz_type,
+          quiz_date: rawBody.quiz_date,
+          status: 'DRAFT',
+          published_at: null,
+          total_marks: 1,
+          unverified_count: 0,
+          questions: [],
+        }
+        quizzes = [createdManual, ...quizzes]
+        return jsonResponse(createdManual, 201)
+      }
+
       if (url.includes('/api/v1/school/quizzes')) {
         return jsonResponse({
           items: quizzes,
@@ -511,12 +533,17 @@ describe('School Admin Exams, Question Bank, and Marks UI', () => {
     await user.type(within(addDialog).getByLabelText(/Question Prompt/i), 'What is 8 x 7?')
     await user.type(within(addDialog).getByLabelText(/Option A/i), '56')
     await user.type(within(addDialog).getByLabelText(/Option B/i), '54')
+    await user.type(within(addDialog).getByLabelText(/Option C/i), '48')
+    await user.type(within(addDialog).getByLabelText(/Option D/i), '64')
+    const keyInput = within(addDialog).getByLabelText(/Correct Option Key/i)
+    await user.clear(keyInput)
+    await user.type(keyInput, 'C')
     await user.click(within(addDialog).getByRole('button', { name: 'Save Question' }))
     expect(await screen.findByText('Question added to the school bank.')).toBeInTheDocument()
     expect(await screen.findByText('What is 8 x 7?')).toBeInTheDocument()
     assertPlainLanguageOnly()
 
-    // 3. Switch to Quizzes & Papers tab: publish verified quiz, draft AI quiz, approve submitted paper
+    // 3. Switch to Quizzes & Papers tab: publish verified quiz, draft AI quiz, build manual verified quiz, approve paper
     const tablist = screen.getByRole('tablist', { name: 'Exam management views' })
     await user.click(within(tablist).getByRole('tab', { name: 'Quizzes & Papers' }))
 
@@ -526,6 +553,24 @@ describe('School Admin Exams, Question Bank, and Marks UI', () => {
     expect(
       await screen.findByText('"Algebra Readiness Check" published for students.'),
     ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Build Verified Quiz' }))
+    const manualDialog = await screen.findByRole('dialog', {
+      name: 'Build Quiz from Verified Bank',
+    })
+    await user.type(
+      within(manualDialog).getByLabelText(/Quiz Title/i),
+      'Verified Multiplication Drill',
+    )
+    const manualChoice = within(manualDialog).getByRole('checkbox', {
+      name: /What is 8 x 7\?/i,
+    })
+    await user.click(manualChoice)
+    await user.click(within(manualDialog).getByRole('button', { name: 'Create Verified Quiz' }))
+    expect(
+      await screen.findByText('"Verified Multiplication Drill" created from verified bank questions.'),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Verified Multiplication Drill')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Draft Quiz' }))
     const draftDialog = await screen.findByRole('dialog', { name: 'Draft Quiz Questions' })

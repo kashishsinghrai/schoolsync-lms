@@ -1,0 +1,97 @@
+// Pan-India affiliated education board options supporting National, International, and State boards equally.
+
+export interface BoardGroupOption {
+  label: string
+  options: readonly string[]
+}
+
+export const PAN_INDIA_BOARD_GROUPS: readonly BoardGroupOption[] = [
+  {
+    label: 'National & Curriculum Bodies',
+    options: [
+      'CBSE (Central Board of Secondary Education)',
+      'ICSE / CISCE (Council for the Indian School Certificate Examinations)',
+      'NCERT / Kendriya & Navodaya Curriculum',
+      'NIOS (National Institute of Open Schooling)',
+    ],
+  },
+  {
+    label: 'State & Union Territory Boards',
+    options: [
+      'BSEAP / BIEAP (Andhra Pradesh)',
+      'AHSEC / SEBA (Assam)',
+      'BSEB (Bihar School Examination Board)',
+      'CGBSE (Chhattisgarh)',
+      'DBSE (Delhi)',
+      'GBSHSE (Goa)',
+      'GSEB (Gujarat)',
+      'HBSE (Haryana)',
+      'HPBOSE (Himachal Pradesh)',
+      'JKBOSE (Jammu & Kashmir)',
+      'JAC (Jharkhand Academic Council)',
+      'KSEAB / DPUE (Karnataka)',
+      'KBPE / DHSE / SCERT Kerala',
+      'MPBSE (Madhya Pradesh)',
+      'MSBSHSE (Maharashtra)',
+      'BOSEM / COHSEM (Manipur)',
+      'MBOSE (Meghalaya)',
+      'MBSE (Mizoram)',
+      'NBSE (Nagaland)',
+      'BSE / CHSE (Odisha)',
+      'PSEB (Punjab)',
+      'RBSE (Rajasthan)',
+      'TNSB (Tamil Nadu State Board)',
+      'BSE / TSBIE (Telangana)',
+      'TBSE (Tripura)',
+      'UPMSP (Uttar Pradesh)',
+      'UBSE (Uttarakhand)',
+      'WBBSE / WBCHSE (West Bengal)',
+    ],
+  },
+  {
+    label: 'International & Other Recognised Boards',
+    options: [
+      'IB (International Baccalaureate)',
+      'Cambridge Assessment (CAIE)',
+    ],
+  },
+] as const
+
+export const PAN_INDIA_STATES_AND_UTS: readonly string[] = [
+  'Andaman and Nicobar Islands',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi (NCT)',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+] as const

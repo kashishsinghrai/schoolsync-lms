@@ -1,12 +1,16 @@
 // Typed authentication, verification, session, and password-reset API calls.
 
 import type {
+  AcceptInvitePayload,
+  AcceptInviteResponse,
   ForgotPasswordPayload,
   ForgotPasswordResponse,
   LogoutAllResponse,
   LogoutResponse,
   MeResponse,
   PlatformAdminLoginPayload,
+  RegisterSchoolPayload,
+  RegisterSchoolResponse,
   ResetPasswordPayload,
   ResetPasswordResponse,
   SchoolAdminLoginPayload,
@@ -72,6 +76,24 @@ export function resetPasswordWithToken(
   payload: ResetPasswordPayload,
 ): Promise<ResetPasswordResponse> {
   return apiRequest<ResetPasswordResponse>('/api/v1/auth/reset-password', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function registerSchool(
+  payload: RegisterSchoolPayload,
+): Promise<RegisterSchoolResponse> {
+  return apiRequest<RegisterSchoolResponse>('/api/v1/auth/register-school', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function acceptOnboardingInvite(
+  payload: AcceptInvitePayload,
+): Promise<AcceptInviteResponse> {
+  return apiRequest<AcceptInviteResponse>('/api/v1/auth/accept-invite', {
     method: 'POST',
     body: payload,
   })

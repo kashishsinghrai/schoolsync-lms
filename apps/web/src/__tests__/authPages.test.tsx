@@ -2,7 +2,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App'
 import { AuthProvider } from '../auth/AuthContext'
@@ -41,9 +41,20 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
+function LocationEcho() {
+  const loc = useLocation()
+  return (
+    <output data-testid="router-location">
+      {loc.pathname}
+      {loc.search}
+    </output>
+  )
+}
+
 function renderRoutes(initialEntry: string) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
+      <LocationEcho />
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
@@ -350,5 +361,146 @@ describe('Authentication Flows and Route Guards', () => {
       expect(screen.getByText('Password Updated')).toBeInTheDocument()
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('registers a school across Pan-India boards cleanly on /register-school', async () => {
+    const user = userEvent.setup()
+    let capturedBody: Record<string, unknown> = {}
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/register-school')) {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>
+        return jsonResponse(
+          {
+            school_id: SAMPLE_SCHOOL.id,
+            school_code: 'NPA-PAT-01',
+            status: 'PENDING_APPROVAL',
+            verification_required: true,
+            email_dispatched: true,
+          },
+          201,
+        )
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes('/register-school')
+    expect(await screen.findByText('Register Your School on VidyaSetu')).toBeInTheDocument()
+
+    // Ensure diverse Pan-India education boards appear equally without regional bias.
+    const boardSelect = screen.getByLabelText('Affiliated Education Board')
+    expect(boardSelect).toHaveTextContent('CBSE (Central Board of Secondary Education)')
+    expect(boardSelect).toHaveTextContent('ICSE / CISCE')
+    expect(boardSelect).toHaveTextContent('BSEB (Bihar School Examination Board)')
+    expect(boardSelect).toHaveTextContent('KSEAB / DPUE (Karnataka)')
+    expect(boardSelect).toHaveTextContent('TNSB (Tamil Nadu State Board)')
+
+    await user.type(screen.getByLabelText(/^School Name/i), 'National Public Academy')
+    await user.type(screen.getByLabelText(/^School Code/i), 'npa-pat-01')
+    await user.selectOptions(boardSelect, 'BSEB (Bihar School Examination Board)')
+    await user.selectOptions(screen.getByLabelText('State or Union Territory'), 'Bihar')
+    await user.type(screen.getByLabelText(/City \/ District/i), 'Patna')
+    await user.type(screen.getByLabelText(/School Admin Full Name/i), 'Kavita Verma')
+    await user.type(screen.getByLabelText(/Official Admin Email/i), 'principal@npa.edu.in')
+    await user.type(screen.getByLabelText(/^Administrator Password/i), 'StrongPass!2026')
+    await user.type(screen.getByLabelText(/^Confirm Password/i), 'StrongPass!2026')
+
+    await user.click(screen.getByRole('button', { name: /Submit School Registration/i }))
+    expect(await screen.findByText('School Registration Recorded')).toBeInTheDocument()
+    expect(screen.getByText('NPA-PAT-01')).toBeInTheDocument()
+    expect(capturedBody.school_code).toBe('NPA-PAT-01')
+    expect(capturedBody.board).toBe('BSEB (Bihar School Examination Board)')
+    expect(capturedBody.state).toBe('Bihar')
+    expect(document.body.textContent ?? '').not.toContain('PENDING_APPROVAL')
+  })
+
+  it('redeems onboarding invitations cleanly on /accept-invite with mobile guidance', async () => {
+    const user = userEvent.setup()
+    const inviteToken = 'invite_tok_' + 'z'.repeat(16)
+    let capturedBody: Record<string, unknown> = {}
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/accept-invite')) {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>
+        return jsonResponse({
+          accepted: true,
+          user_id: '88888888-8888-8888-8888-888888888888',
+          school_id: SAMPLE_SCHOOL.id,
+          role: 'TEACHER',
+          activated: true,
+        })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderRoutes(`/accept-invite?token=${inviteToken}`)
+    expect(await screen.findByLabelText(/^Invitation Token/i)).toHaveValue(inviteToken)
+
+    await user.type(screen.getByLabelText(/^Full Name/i), 'Rohan Iyer')
+    await user.type(screen.getByLabelText(/^Create Password/i), 'TeacherPass!26')
+    await user.type(screen.getByLabelText(/^Confirm Password/i), 'TeacherPass!26')
+    await user.click(screen.getByRole('button', { name: /Activate Account/i }))
+
+    expect(await screen.findByText('Invitation Accepted')).toBeInTheDocument()
+    expect(screen.getByText(/Your Teacher account is activated/i)).toBeInTheDocument()
+    expect(capturedBody.full_name).toBe('Rohan Iyer')
+    expect(document.body.textContent ?? '').not.toContain('TEACHER')
+  })
+
+  it('clears stale cross-portal ?next parameters on sign-out and portal switch', async () => {
+    const user = userEvent.setup()
+    const superAdmin = buildUser({
+      role: 'SUPER_ADMIN',
+      school_id: null,
+      full_name: 'Platform Lead',
+      email: 'ops@vidyasetu.org',
+    })
+
+    document.cookie = 'schoolsync_csrf=csrf-platform-next; path=/'
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'platform-jwt',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: superAdmin,
+          school: null,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: superAdmin, school: null, student_profile: null })
+      }
+      if (url.endsWith('/api/v1/platform/audit-logs?limit=20&offset=0')) {
+        return jsonResponse({ items: [], total: 0, limit: 20, offset: 0 })
+      }
+      if (url.endsWith('/api/v1/auth/logout')) {
+        return jsonResponse({ logged_out: true })
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    const firstRender = renderRoutes('/platform/audit-logs')
+    await user.click(await screen.findByRole('button', { name: /Platform Lead/i }))
+    await user.click(screen.getByRole('menuitem', { name: /^Sign Out$/ }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('router-location')).toHaveTextContent('/platform/login')
+    })
+    expect(screen.getByTestId('router-location').textContent).not.toContain('next=')
+
+    firstRender.unmount()
+    resetAuthBootstrapForTests()
+    document.cookie = 'schoolsync_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+
+    renderRoutes('/platform/login?next=%2Fplatform%2Faudit-logs')
+    expect(await screen.findByRole('heading', { name: 'Platform Admin Sign In' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /School Admin/i }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('router-location').textContent).not.toContain('next=')
+    })
   })
 })

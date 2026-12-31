@@ -105,6 +105,40 @@ export interface LogoutAllResponse {
   revoked_sessions: number
 }
 
+export interface RegisterSchoolPayload {
+  school_name: string
+  school_code: string
+  board?: string | null
+  city?: string | null
+  state?: string | null
+  admin_full_name: string
+  admin_email: string
+  admin_phone?: string | null
+  password: string
+}
+
+export interface RegisterSchoolResponse {
+  school_id: string
+  school_code: string
+  status: string
+  verification_required: boolean
+  email_dispatched: boolean
+}
+
+export interface AcceptInvitePayload {
+  token: string
+  full_name: string
+  new_password: string
+}
+
+export interface AcceptInviteResponse {
+  accepted: boolean
+  user_id: string
+  school_id: string
+  role: UserRole
+  activated: boolean
+}
+
 export interface FastApiValidationItem {
   loc?: ReadonlyArray<string | number>
   msg?: string

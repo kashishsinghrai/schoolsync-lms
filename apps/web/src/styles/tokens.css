@@ -1,32 +1,49 @@
-/* VidyaSetu design system CSS custom properties (tokens) for the admin web client. */
+/* VidyaSetu Pan-India Luxury 3D & Platinum CSS custom properties (tokens) for web. */
 
 :root {
-  --color-canvas: #fafaf9;
+  --color-canvas: #f7f6f2;
   --color-surface: #ffffff;
-  --color-surface-subtle: #fafaf9;
-  --color-border: #e7e5e4;
-  --color-border-strong: #d6d3d1;
+  --color-surface-subtle: #f3f1ea;
+  --color-surface-recessed: #efece4;
+  --color-border: #e6e2d8;
+  --color-border-strong: #d5cfc1;
 
-  --color-text-primary: #18181b;
-  --color-text-secondary: #6b6b73;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #525866;
 
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-soft: #eef2ff;
+  --color-primary: #2e3a8c;
+  --color-primary-hover: #232d72;
+  --color-primary-soft: #eef0fa;
   --color-on-primary: #ffffff;
 
-  --color-success: #16a34a;
-  --color-success-soft: #f0fdf4;
-  --color-warning: #d97706;
+  --color-gold: #b4832c;
+  --color-gold-soft: #fdf7ea;
+  --color-gold-border: #e5cfa0;
+
+  --color-success: #0d7a5f;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #b45309;
   --color-warning-soft: #fffbeb;
-  --color-error: #dc2626;
+  --color-error: #c81e1e;
   --color-error-soft: #fef2f2;
 
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 14px 32px -12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    0 18px 38px -12px rgba(46, 58, 140, 0.14);
+  --shadow-modal: 0 24px 54px -14px rgba(15, 23, 42, 0.28);
+  --shadow-inset-well: inset 0 2px 4px rgba(15, 23, 42, 0.05);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
   --radius-full: 9999px;
 
   --space-xs: 4px;
@@ -36,7 +53,7 @@
   --space-xl: 32px;
   --space-section: 40px;
 
-  --sidebar-width: 240px;
-  --transition-fast: 120ms ease-out;
+  --sidebar-width: 248px;
+  --transition-fast: 140ms ease-out;
   --transition-panel: 220ms cubic-bezier(0.2, 0, 0, 1);
 }

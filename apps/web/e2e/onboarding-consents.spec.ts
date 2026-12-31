@@ -65,7 +65,8 @@ async function assertPlainLanguageAndNoUnbuiltModules(page: Page): Promise<void>
   ]) {
     expect(visibleText).not.toContain(forbidden)
   }
-  await expect(page.getByRole('link', { name: /Fees/i })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Transport/i })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Fees & Receipts' })).toHaveAttribute('href', '/fees')
 }
 
 let seedData: OnboardingSeedCredentials

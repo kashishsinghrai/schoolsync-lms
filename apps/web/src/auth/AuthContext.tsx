@@ -27,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [school, setSchool] = useState<AuthSchool | null>(null)
   const [sessionNotice, setSessionNotice] = useState<string | null>(null)
+  const [manualSignOut, setManualSignOut] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (restored) {
         setUser(restored.user)
         setSchool(restored.school)
+        setManualSignOut(false)
         setStatus('authenticated')
       } else {
         setUser(null)
@@ -83,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session.user)
     setSchool(session.school)
     setSessionNotice(null)
+    setManualSignOut(false)
     setStatus('authenticated')
     return session.user
   }, [])
@@ -93,11 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session.user)
     setSchool(session.school)
     setSessionNotice(null)
+    setManualSignOut(false)
     setStatus('authenticated')
     return session.user
   }, [])
 
   const signOut = useCallback(async () => {
+    setManualSignOut(true)
     try {
       await logoutCurrentSession()
     } catch {
@@ -112,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOutAll = useCallback(async () => {
+    setManualSignOut(true)
     try {
       await logoutAllSessions()
     } catch {
@@ -133,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         school,
         sessionNotice,
+        manualSignOut,
         clearNotice,
         signInSchoolAdmin,
         signInPlatformAdmin,

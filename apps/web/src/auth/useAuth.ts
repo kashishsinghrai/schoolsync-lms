@@ -18,6 +18,7 @@ export interface AuthContextValue {
   user: AuthUser | null
   school: AuthSchool | null
   sessionNotice: string | null
+  manualSignOut: boolean
   clearNotice: () => void
   signInSchoolAdmin: (payload: SchoolAdminLoginPayload) => Promise<AuthUser>
   signInPlatformAdmin: (payload: PlatformAdminLoginPayload) => Promise<AuthUser>

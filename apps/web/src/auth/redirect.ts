@@ -20,6 +20,34 @@ export function loginRouteForPath(pathname: string): string {
   return pathname.startsWith('/platform') ? '/platform/login' : '/login'
 }
 
+export function scopeRedirectPathForRole(
+  candidate: string | null | undefined,
+  role: UserRole,
+): string {
+  const fallback = defaultRouteForRole(role)
+  const sanitized = sanitizeRedirectPath(candidate, fallback)
+  if (role === 'SUPER_ADMIN') {
+    return sanitized.startsWith('/platform') ? sanitized : fallback
+  }
+  if (role === 'SCHOOL_ADMIN') {
+    return sanitized.startsWith('/platform') ? fallback : sanitized
+  }
+  return fallback
+}
+
+export function isNextCompatibleWithPortal(
+  candidate: string | null | undefined,
+  portal: 'SCHOOL_ADMIN' | 'SUPER_ADMIN',
+): boolean {
+  const sanitized = sanitizeRedirectPath(candidate, '')
+  if (!sanitized) {
+    return false
+  }
+  return portal === 'SUPER_ADMIN'
+    ? sanitized.startsWith('/platform')
+    : !sanitized.startsWith('/platform')
+}
+
 /**
  * Only permit relative single-leading-slash paths to prevent open redirects after sign-in.
  */

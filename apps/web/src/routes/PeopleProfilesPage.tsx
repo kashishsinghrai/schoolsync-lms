@@ -17,6 +17,7 @@ import {
   type InviteDraft,
 } from '../components/people/OnboardingCreateModals'
 import { OneTimeCodeModal, type OneTimeCodeSlip } from '../components/people/OneTimeCodeModal'
+import { PlatinumStudentCard } from '../components/people/PlatinumStudentCard'
 import {
   EditContactProfileModal,
   EditStudentProfileModal,
@@ -110,6 +111,7 @@ export default function PeopleProfilesPage() {
   } | null>(null)
   const [oneTimeSlip, setOneTimeSlip] = useState<OneTimeCodeSlip | null>(null)
   const [editStudentTarget, setEditStudentTarget] = useState<StudentDirectoryItem | null>(null)
+  const [passStudentTarget, setPassStudentTarget] = useState<StudentDirectoryItem | null>(null)
   const [editContactTarget, setEditContactTarget] = useState<{
     role: 'TEACHER' | 'PARENT'
     person: TeacherDirectoryItem | ParentDirectoryItem
@@ -460,6 +462,9 @@ export default function PeopleProfilesPage() {
         <div className="vs-row-actions">
           <Button variant="outlinePrimary" onClick={() => setParentsConsentTarget(row)}>
             Parents &amp; Consent
+          </Button>
+          <Button variant="secondary" onClick={() => setPassStudentTarget(row)}>
+            Pass
           </Button>
           <Button variant="secondary" onClick={() => setEditStudentTarget(row)}>
             Edit
@@ -1186,6 +1191,25 @@ export default function PeopleProfilesPage() {
               : ''}
             .
           </p>
+        </Modal>
+      ) : null}
+
+      {passStudentTarget ? (
+        <Modal
+          isOpen
+          title={`Student Identity Pass: ${passStudentTarget.full_name}`}
+          onClose={() => setPassStudentTarget(null)}
+          footer={
+            <Button variant="primary" onClick={() => setPassStudentTarget(null)}>
+              Close
+            </Button>
+          }
+        >
+          <PlatinumStudentCard
+            student={passStudentTarget}
+            schoolName={school?.name || 'VidyaSetu School'}
+            schoolCode={school?.code}
+          />
         </Modal>
       ) : null}
 

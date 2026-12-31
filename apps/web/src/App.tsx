@@ -9,7 +9,9 @@ import { AppShell } from './components/layout/AppShell'
 import { Card, CardBody, ErrorBoundary, Skeleton } from './components/ui'
 
 const LoginPage = lazy(() => import('./routes/LoginPage'))
+const RegisterSchoolPage = lazy(() => import('./routes/RegisterSchoolPage'))
 const VerifyEmailPage = lazy(() => import('./routes/VerifyEmailPage'))
+const AcceptInvitePage = lazy(() => import('./routes/AcceptInvitePage'))
 const ForgotPasswordPage = lazy(() => import('./routes/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./routes/ResetPasswordPage'))
 const SchoolAdminHomePage = lazy(() => import('./routes/SchoolAdminHomePage'))
@@ -74,7 +76,9 @@ export function AppRoutes() {
               </RedirectIfAuthenticated>
             }
           />
+          <Route path="/register-school" element={<RegisterSchoolPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 

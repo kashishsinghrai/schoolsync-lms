@@ -70,6 +70,7 @@ export function QuestionBankPanel({ classes, subjects }: QuestionBankPanelProps)
   const [optA, setOptA] = useState('')
   const [optB, setOptB] = useState('')
   const [optC, setOptC] = useState('')
+  const [optD, setOptD] = useState('')
   const [formCorrectKey, setFormCorrectKey] = useState('A')
   const [formExplanation, setFormExplanation] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -164,12 +165,21 @@ export function QuestionBankPanel({ classes, subjects }: QuestionBankPanelProps)
             { key: 'A', text: optA.trim() },
             { key: 'B', text: optB.trim() },
             ...(optC.trim() ? [{ key: 'C', text: optC.trim() }] : []),
+            ...(optD.trim() ? [{ key: 'D', text: optD.trim() }] : []),
           ].filter((o) => o.text.length > 0)
         : []
 
     if (formType === 'MCQ' && options.length < 2) {
       setFormError('Multiple-choice questions need at least Option A and Option B.')
       return
+    }
+    const normalizedKey = formCorrectKey.trim().toUpperCase()
+    if (formType === 'MCQ' && normalizedKey) {
+      const enteredKeys = new Set(options.map((o) => o.key))
+      if (!enteredKeys.has(normalizedKey)) {
+        setFormError('Correct option key must match one of the filled options (A, B, C, or D).')
+        return
+      }
     }
 
     setSaving(true)
@@ -182,7 +192,8 @@ export function QuestionBankPanel({ classes, subjects }: QuestionBankPanelProps)
         marks: parsedMarks,
         prompt_text: cleanPrompt,
         options,
-        correct_key: formCorrectKey.trim() || null,
+        correct_key:
+          (formType === 'MCQ' ? normalizedKey : formCorrectKey.trim()) || null,
         explanation_text: formExplanation.trim() || null,
       })
       setCreateOpen(false)
@@ -190,6 +201,8 @@ export function QuestionBankPanel({ classes, subjects }: QuestionBankPanelProps)
       setOptA('')
       setOptB('')
       setOptC('')
+      setOptD('')
+      setFormCorrectKey('A')
       setFormExplanation('')
       setBanner('Question added to the school bank.')
       setOffset(0)
@@ -557,13 +570,19 @@ export function QuestionBankPanel({ classes, subjects }: QuestionBankPanelProps)
                   onChange={(e) => setOptC(e.target.value)}
                 />
                 <Input
-                  label="Correct Option Key"
-                  required
-                  placeholder="A"
-                  value={formCorrectKey}
-                  onChange={(e) => setFormCorrectKey(e.target.value)}
+                  label="Option D (Optional)"
+                  value={optD}
+                  onChange={(e) => setOptD(e.target.value)}
                 />
               </div>
+              <Input
+                label="Correct Option Key"
+                required
+                placeholder="A, B, C, or D"
+                hint="Enter the letter of the verified answer among your options above."
+                value={formCorrectKey}
+                onChange={(e) => setFormCorrectKey(e.target.value)}
+              />
             </div>
           ) : (
             <Input

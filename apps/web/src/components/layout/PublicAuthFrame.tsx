@@ -6,9 +6,10 @@ import { Icon } from '../ui'
 
 interface PublicAuthFrameProps {
   children: ReactNode
+  wide?: boolean
 }
 
-export function PublicAuthFrame({ children }: PublicAuthFrameProps) {
+export function PublicAuthFrame({ children, wide = false }: PublicAuthFrameProps) {
   return (
     <div className="vs-auth-page">
       <a href="#main-content" className="vs-skip-link">
@@ -32,7 +33,11 @@ export function PublicAuthFrame({ children }: PublicAuthFrameProps) {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="vs-auth-single-main">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`vs-auth-single-main${wide ? ' vs-auth-single-main--wide' : ''}`}
+      >
         {children}
       </main>
 

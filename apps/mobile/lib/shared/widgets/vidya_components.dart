@@ -89,16 +89,20 @@ class VidyaAlertBanner extends StatelessWidget {
   }
 }
 
-/// Flat surface card matching Stitch 1px outline containers.
+/// Elevated porcelain container matching VidyaSetu Luxury 3D borders and soft depth.
 class VidyaCard extends StatelessWidget {
   const VidyaCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(VidyaSpacing.md),
+    this.recessed = false,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final bool recessed;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -106,11 +110,343 @@ class VidyaCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: VidyaColors.surface,
+        color: recessed ? VidyaColors.surfaceRecessed : VidyaColors.surface,
         borderRadius: BorderRadius.circular(VidyaRadii.lg),
-        border: Border.all(color: VidyaColors.border),
+        border: Border.all(color: borderColor ?? VidyaColors.border),
+        boxShadow: recessed ? null : VidyaShadows.cardElevation,
       ),
       child: child,
+    );
+  }
+}
+
+/// Visual boundary pill separating AI-assisted drafts from verified deterministic ledgers.
+class VidyaBoundaryBadge extends StatelessWidget {
+  const VidyaBoundaryBadge.aiDraft({
+    super.key,
+    required this.label,
+  }) : _isAi = true;
+
+  const VidyaBoundaryBadge.deterministic({
+    super.key,
+    required this.label,
+  }) : _isAi = false;
+
+  final String label;
+  final bool _isAi;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = _isAi ? VidyaColors.warningSoft : VidyaColors.successSoft;
+    final Color fg = _isAi ? VidyaColors.warning : VidyaColors.success;
+    final IconData icon =
+        _isAi ? Icons.auto_awesome_outlined : Icons.verified_user_outlined;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(VidyaRadii.pill),
+        border: Border.all(color: fg.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tactile brushed-titanium Student Pass displaying verified school identity with text-only card code.
+class PlatinumStudentPassCard extends StatefulWidget {
+  const PlatinumStudentPassCard({
+    super.key,
+    required this.title,
+    required this.eyebrow,
+    required this.studentName,
+    required this.schoolLabel,
+    required this.boardTag,
+    required this.admissionLabel,
+    required this.admissionNumber,
+    required this.cardCodeLabel,
+    required this.cardCode,
+    required this.verifiedBadgeLabel,
+    required this.inspectButtonLabel,
+    required this.resetViewButtonLabel,
+    this.gradeLabel,
+    this.cardCodeKey,
+  });
+
+  final String title;
+  final String eyebrow;
+  final String studentName;
+  final String schoolLabel;
+  final String boardTag;
+  final String admissionLabel;
+  final String admissionNumber;
+  final String cardCodeLabel;
+  final String cardCode;
+  final String verifiedBadgeLabel;
+  final String inspectButtonLabel;
+  final String resetViewButtonLabel;
+  final String? gradeLabel;
+  final Key? cardCodeKey;
+
+  @override
+  State<PlatinumStudentPassCard> createState() => _PlatinumStudentPassCardState();
+}
+
+class _PlatinumStudentPassCardState extends State<PlatinumStudentPassCard> {
+  bool _tilted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final Matrix4 transformMatrix = (_tilted && !reduceMotion)
+        ? (Matrix4.identity()
+          ..setEntry(3, 2, 0.0012)
+          ..rotateX(0.05)
+          ..rotateY(-0.07))
+        : Matrix4.identity();
+
+    return AnimatedContainer(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      transform: transformMatrix,
+      transformAlignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            VidyaColors.platinumTop,
+            VidyaColors.platinumMid,
+            VidyaColors.platinumBottom,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(VidyaRadii.hero),
+        border: Border.all(color: VidyaColors.platinumBorder),
+        boxShadow: VidyaShadows.platinumElevation,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: VidyaColors.gold.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: VidyaColors.goldBorder.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.verified_user_outlined,
+                  size: 18,
+                  color: VidyaColors.platinumGoldText,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.schoolLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      widget.boardTag,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFFCBD5E1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: VidyaColors.platinumGoldText,
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(VidyaRadii.pill),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                  ),
+                ),
+                onPressed: () => setState(() => _tilted = !_tilted),
+                child: Text(
+                  _tilted ? widget.resetViewButtonLabel : widget.inspectButtonLabel,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: VidyaSpacing.md),
+          Text(
+            widget.eyebrow,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: VidyaColors.platinumGoldText,
+              letterSpacing: 1.0,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.studentName,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              if (widget.gradeLabel != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(VidyaRadii.pill),
+                  ),
+                  child: Text(
+                    widget.gradeLabel!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            widget.title,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: const Color(0xFF94A3B8),
+            ),
+          ),
+          const SizedBox(height: VidyaSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0x8F0F172A),
+              borderRadius: BorderRadius.circular(VidyaRadii.sm),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Column(
+              children: [
+                _PlatinumCodeRow(
+                  label: widget.admissionLabel,
+                  value: widget.admissionNumber,
+                ),
+                const SizedBox(height: 8),
+                _PlatinumCodeRow(
+                  valueKey: widget.cardCodeKey,
+                  label: widget.cardCodeLabel,
+                  value: widget.cardCode,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: VidyaSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: VidyaColors.success.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(VidyaRadii.pill),
+              border: Border.all(
+                color: const Color(0x736EE7B7),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.shield_outlined, size: 14, color: Color(0xFFA7F3D0)),
+                const SizedBox(width: 6),
+                Text(
+                  widget.verifiedBadgeLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: const Color(0xFFA7F3D0),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlatinumCodeRow extends StatelessWidget {
+  const _PlatinumCodeRow({
+    required this.label,
+    required this.value,
+    this.valueKey,
+  });
+
+  final String label;
+  final String value;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: const Color(0xFF94A3B8),
+          ),
+        ),
+        const SizedBox(width: VidyaSpacing.sm),
+        Flexible(
+          child: SelectableText(
+            key: valueKey,
+            value,
+            textAlign: TextAlign.right,
+            style: VidyaTypography.tabular(theme.textTheme.titleMedium).copyWith(
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

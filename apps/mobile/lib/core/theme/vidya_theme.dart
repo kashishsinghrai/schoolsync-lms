@@ -159,7 +159,8 @@ ThemeData buildVidyaTheme({SupportedLocaleEntry? localeEntry}) {
       backgroundColor: VidyaColors.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: VidyaColors.primarySoft,
-      elevation: 0,
+      elevation: 2,
+      shadowColor: const Color(0x140F172A),
       height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);

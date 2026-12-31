@@ -1,4 +1,11 @@
-// School Admin & Teacher workspace to generate, review, edit, and verify Mind Maps and Prediction Model Papers.
+/**
+ * Owns the "Mind Maps & Model Papers" studio panel inside the School Admin and Teacher
+ * Exams workspace (/exams).
+ *
+ * Keeps AI drafting explicitly separate from verified student release: every generated item
+ * arrives marked "AI Draft · Review Required" and prediction papers carry the fixed
+ * "Practice Draft — Teacher Verified" badge so staff always review content before students see it.
+ */
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
@@ -44,6 +51,10 @@ interface MindMapsAndModelPapersPanelProps {
   subjects: readonly SubjectItem[]
 }
 
+/**
+ * Renders interactive tables, generation modals, and node/question review drawers for
+ * chapter mind maps and prediction-based model papers.
+ */
 export function MindMapsAndModelPapersPanel({
   sections,
   subjects,
@@ -97,6 +108,8 @@ export function MindMapsAndModelPapersPanel({
   const mpSubjectSelectId = useId()
   const mpBoardSelectId = useId()
 
+  // Fall back to the first available catalog item until the user picks one manually,
+  // avoiding extra effects when async sections/subjects/chapters finish loading.
   const activeMmChapterId = mmChapterId || chapters[0]?.id || ''
   const activeMpSectionId = mpSectionId || sections[0]?.id || ''
   const activeMpSubjectId = mpSubjectId || subjects[0]?.id || ''
@@ -104,6 +117,7 @@ export function MindMapsAndModelPapersPanel({
   const loading = loadedKey !== requestKey
 
   useEffect(() => {
+    // Cancel in-flight fetches on unmount or reload so stale responses never overwrite state.
     let active = true
     const controller = new AbortController()
     Promise.all([
@@ -141,6 +155,7 @@ export function MindMapsAndModelPapersPanel({
     }
   }, [requestKey])
 
+  /** Copies the selected mind map into modal draft state so cancels never mutate table rows. */
   function openMindMapReview(item: MindMapStaffItem) {
     setMmReviewTarget(item)
     setMmEditTitle(item.title)
@@ -148,6 +163,7 @@ export function MindMapsAndModelPapersPanel({
     setMmReviewError(null)
   }
 
+  /** Copies the selected model paper and question list into modal draft state for review. */
   function openModelPaperReview(item: ModelPaperStaffItem) {
     setMpReviewTarget(item)
     setMpEditTitle(item.title)
@@ -156,6 +172,7 @@ export function MindMapsAndModelPapersPanel({
     setMpReviewError(null)
   }
 
+  /** Requests an unverified AI mind map draft for the chosen syllabus chapter. */
   async function handleGenerateMindMap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMmGenError(null)
@@ -184,6 +201,7 @@ export function MindMapsAndModelPapersPanel({
     }
   }
 
+  /** Saves edited node text and optionally flips human_verified to release the map to students. */
   async function handleSaveMindMap(markVerified: boolean) {
     if (!mmReviewTarget) {
       return
@@ -222,6 +240,7 @@ export function MindMapsAndModelPapersPanel({
     }
   }
 
+  /** Requests an unverified weighted practice paper draft tailored to the chosen board. */
   async function handleGenerateModelPaper(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMpGenError(null)
@@ -264,6 +283,7 @@ export function MindMapsAndModelPapersPanel({
     }
   }
 
+  /** Saves question edits and optionally publishes the verified paper as a student practice set. */
   async function handleSaveModelPaper(markVerified: boolean) {
     if (!mpReviewTarget) {
       return

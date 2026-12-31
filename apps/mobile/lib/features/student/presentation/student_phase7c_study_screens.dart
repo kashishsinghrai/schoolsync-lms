@@ -1,4 +1,9 @@
-// Consent-gated Student Concept Mind Maps viewer and timed Practice Model Paper screens.
+// Owns the student UI for verified Concept Mind Maps and timed Prediction Practice Model Papers.
+//
+// Both workflows require active parental DATA_PROCESSING consent enforced by the backend:
+// when the API returns 403 CONSENT_REQUIRED, controllers flip into consentBlocked and render
+// the shared consent gate instead of academic data. Practice model paper screens omit answer keys
+// and explanations until after the student explicitly submits responses.
 
 import 'dart:async';
 
@@ -13,6 +18,7 @@ import '../../auth/application/auth_controller.dart';
 import '../application/phase7c_study_controller.dart';
 import '../domain/phase7c_study_models.dart';
 
+/// Lists teacher-verified chapter mind maps for the signed-in student's section.
 class StudentMindMapsScreen extends ConsumerStatefulWidget {
   const StudentMindMapsScreen({super.key});
 
@@ -21,6 +27,7 @@ class StudentMindMapsScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentMindMapsScreenState extends ConsumerState<StudentMindMapsScreen> {
+  // Stores the focused node per map card so scrolling between maps preserves selection.
   final Map<String, String> _selectedNodeIds = {};
 
   @override
@@ -31,6 +38,7 @@ class _StudentMindMapsScreenState extends ConsumerState<StudentMindMapsScreen> {
     final controller = ref.read(studentMindMapsControllerProvider.notifier);
 
     if (state.isConsentBlocked) {
+      // Server consent gate overrides local view immediately when parental consent is withdrawn.
       return _Phase7CConsentGateScaffold(
         title: l10n.conceptMindMapsTitle,
         body: l10n.parentalConsentGateResourcesBody,
@@ -120,6 +128,7 @@ class _StudentMindMapsScreenState extends ConsumerState<StudentMindMapsScreen> {
   }
 }
 
+/// Renders one verified mind map with pan/zoom hierarchy levels and a node detail inspector.
 class _MindMapViewerCard extends StatelessWidget {
   const _MindMapViewerCard({
     required this.mapItem,
@@ -264,6 +273,7 @@ class _MindMapViewerCard extends StatelessWidget {
   }
 }
 
+/// Tappable node chip styled to separate the root concept from branch concepts.
 class _MindMapNodePill extends StatelessWidget {
   const _MindMapNodePill({
     required this.node,
@@ -332,6 +342,7 @@ class _MindMapNodePill extends StatelessWidget {
   }
 }
 
+/// Shows how the selected concept node connects to an adjacent node.
 class _EdgeLinkChip extends StatelessWidget {
   const _EdgeLinkChip({
     required this.mapItem,
@@ -358,6 +369,7 @@ class _EdgeLinkChip extends StatelessWidget {
   }
 }
 
+/// Lists verified prediction practice model papers with duration, marks, and chapter weightage.
 class StudentModelPapersScreen extends ConsumerWidget {
   const StudentModelPapersScreen({super.key});
 
@@ -481,6 +493,7 @@ class StudentModelPapersScreen extends ConsumerWidget {
   }
 }
 
+/// Runs a timed Prediction Practice Model Paper session and reveals explanations after submit.
 class StudentModelPaperPracticeScreen extends ConsumerStatefulWidget {
   const StudentModelPaperPracticeScreen({super.key, required this.paperId});
 
@@ -493,6 +506,7 @@ class StudentModelPaperPracticeScreen extends ConsumerStatefulWidget {
 
 class _StudentModelPaperPracticeScreenState
     extends ConsumerState<StudentModelPaperPracticeScreen> {
+  // Retains short-answer controllers by question number across parent widget rebuilds.
   final Map<int, TextEditingController> _shortAnswerControllers = {};
   Timer? _countdownTimer;
   String? _timerInitializedForPaperId;
@@ -507,6 +521,7 @@ class _StudentModelPaperPracticeScreenState
     super.dispose();
   }
 
+  /// Starts the practice countdown once per loaded paper without auto-discarding answers at 00:00.
   void _ensureCountdownStarted(StudentModelPaperDetail detail) {
     if (_timerInitializedForPaperId == detail.id) {
       return;
@@ -528,6 +543,7 @@ class _StudentModelPaperPracticeScreenState
     });
   }
 
+  /// Formats remaining seconds as MM:SS or HH:MM:SS using tabular numbers in the timer badge.
   String _formatClock(int totalSeconds) {
     final hours = totalSeconds ~/ 3600;
     final mins = ((totalSeconds % 3600) ~/ 60).toString().padLeft(2, '0');
@@ -732,6 +748,7 @@ class _StudentModelPaperPracticeScreenState
   }
 }
 
+/// Renders a single practice question card (MCQ choices or free-text field) before submission.
 class _ModelPaperQuestionCard extends StatelessWidget {
   const _ModelPaperQuestionCard({
     required this.question,
@@ -829,6 +846,7 @@ class _ModelPaperQuestionCard extends StatelessWidget {
   }
 }
 
+/// Displays post-submit practice score, correct keys, and teacher-reviewed explanations.
 class _ModelPaperReviewSection extends StatelessWidget {
   const _ModelPaperReviewSection({required this.submitResult});
 
@@ -908,6 +926,7 @@ class _ModelPaperReviewSection extends StatelessWidget {
   }
 }
 
+/// Replaces study content when parental DATA_PROCESSING consent is missing or revoked.
 class _Phase7CConsentGateScaffold extends StatelessWidget {
   const _Phase7CConsentGateScaffold({
     required this.title,

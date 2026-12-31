@@ -17,7 +17,10 @@ from app.main import create_app
 from app.models import (
     AIGenerationLog,
     AITaskType,
+    ConsentCaptureChannel,
     ConsentStatus,
+    ConsentType,
+    ParentConsent,
     UserRole,
 )
 from app.schemas.ai_gateway import (
@@ -107,30 +110,27 @@ def _setup_subject_and_chapter(
 
     today = date.today()
     chap_res = client.post(
-        f"/api/v1/school/sections/{section_id}/syllabus/chapters",
-        headers=admin_hdr,
+        f"/api/v1/teacher/sections/{section_id}/syllabus/chapters",
+        headers=teacher_hdr,
         json={
             "subject_id": subject_id,
-            "title": "Light and Reflection",
+            "term_label": "Term 1",
             "sequence_no": 1,
+            "title": "Light and Reflection",
+            "planned_periods": 8,
             "planned_start_date": today.isoformat(),
             "planned_end_date": (today + timedelta(days=5)).isoformat(),
+            "topics": [
+                {
+                    "sequence_no": 1,
+                    "title": "Laws of Reflection",
+                    "planned_date": (today + timedelta(days=1)).isoformat(),
+                }
+            ],
         },
     )
     assert chap_res.status_code == 201, chap_res.text
-    chapter_id = chap_res.json()["id"]
-
-    topic_res = client.post(
-        f"/api/v1/teacher/chapters/{chapter_id}/topics",
-        headers=teacher_hdr,
-        json={
-            "title": "Laws of Reflection",
-            "sequence_no": 1,
-            "planned_date": (today + timedelta(days=1)).isoformat(),
-        },
-    )
-    assert topic_res.status_code == 201, topic_res.text
-    return subject_id, chapter_id
+    return subject_id, chap_res.json()["id"]
 
 
 def test_pr7c_mindmap_model_paper_flow_pii_consent_and_key_omission(
@@ -145,65 +145,59 @@ def test_pr7c_mindmap_model_paper_flow_pii_consent_and_key_omission(
         email_adapter=InMemoryTestEmailAdapter(app_env="test"),
         ai_gateway=gateway,
     )
-    with pg_session_factory() as db:
-        seed = _seed_two_schools_curriculum(db)
+    seed = _seed_two_schools_curriculum(pg_session_factory)
+    password = str(seed["password"])
 
     with TestClient(app) as client:
         admin_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.SCHOOL_ADMIN.value,
-            identifier_type="email",
-            identifier=seed["school_a_admin_email"],
-            password=seed["school_a_admin_pw"],
+            identifier=str(seed["admin_a_email"]),
+            password=password,
         )
         teacher_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.TEACHER.value,
-            identifier_type="email",
-            identifier=seed["teacher_a_email"],
-            password=seed["teacher_a_pw"],
+            identifier=str(seed["teacher_a_email"]),
+            password=password,
         )
         unassigned_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.TEACHER.value,
-            identifier_type="email",
-            identifier=seed["teacher_other_email"],
-            password=seed["teacher_other_pw"],
+            identifier=str(seed["teacher_unassigned_email"]),
+            password=password,
         )
         parent_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.PARENT.value,
-            identifier_type="email",
-            identifier=seed["parent_a_email"],
-            password=seed["parent_a_pw"],
+            identifier=str(seed["parent_a_email"]),
+            password=password,
         )
         student_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.STUDENT.value,
-            identifier_type="admission_number",
-            identifier=seed["student_a_adm"],
-            password=seed["student_a_pw"],
+            identifier=str(seed["student_sec_a_adm"]),
+            password=password,
         )
         school_b_admin_hdr = _login_headers(
             client,
-            school_code=seed["school_b_code"],
+            school_code=str(seed["school_b_code"]),
             role=UserRole.SCHOOL_ADMIN.value,
-            identifier_type="email",
-            identifier=seed["school_b_admin_email"],
-            password=seed["school_b_admin_pw"],
+            identifier=str(seed["admin_b_email"]),
+            password=password,
         )
 
         subject_id, chapter_id = _setup_subject_and_chapter(
             client,
             admin_hdr=admin_hdr,
             teacher_hdr=teacher_hdr,
-            section_id=seed["section_a_id"],
-            teacher_id=seed["teacher_a_id"],
+            section_id=seed["section_a_id"],  # type: ignore[arg-type]
+            teacher_id=seed["teacher_a_id"],  # type: ignore[arg-type]
         )
 
         # School Admin chapter listing exposes only School A chapters.
@@ -392,19 +386,22 @@ def test_pr7c_mindmap_model_paper_flow_pii_consent_and_key_omission(
             == 404
         )
 
-        # 4. Revoking parental consent blocks Student Mind Maps & Model Papers (403).
-        revoke_res = client.post(
-            "/api/v1/consents",
-            headers=parent_hdr,
-            json={
-                "student_id": str(seed["student_a_id"]),
-                "consent_type": "DATA_PROCESSING",
-                "status": ConsentStatus.REVOKED.value,
-                "consent_version": "v1.0",
-                "captured_via": "MOBILE_APP",
-            },
-        )
-        assert revoke_res.status_code == 201
+        # 4. Revoking parental DATA_PROCESSING consent blocks all Student endpoints (403).
+        with pg_session_factory() as db:
+            with db.begin():
+                db.add(
+                    ParentConsent(
+                        school_id=seed["school_a_id"],
+                        parent_id=seed["parent_a_id"],
+                        student_id=seed["student_sec_a_id"],
+                        consent_type=ConsentType.DATA_PROCESSING,
+                        consent_version="v1",
+                        status=ConsentStatus.REVOKED,
+                        captured_via=ConsentCaptureChannel.MOBILE_APP,
+                        recorded_by_id=seed["parent_a_id"],
+                    )
+                )
+
         for path in (
             "/api/v1/student/mind-maps",
             "/api/v1/student/model-papers",
@@ -423,16 +420,13 @@ def test_pr7c_mindmap_model_paper_flow_pii_consent_and_key_omission(
         assert blocked_submit.json()["error"]["code"] == "CONSENT_REQUIRED"
 
         # 5. Platform Admin audit history must strictly exclude mind_map and prediction_model_paper.
+        super_admin = _get_or_create_test_super_admin(pg_session_factory)
+        super_jwt, _ = create_access_token(
+            user=super_admin,
+            app_settings=pg_runtime_settings,
+        )
+        super_hdr = {"Authorization": f"Bearer {super_jwt}"}
         with pg_session_factory() as db:
-            super_admin, _ = _get_or_create_test_super_admin(db)
-            super_jwt, _ = create_access_token(
-                user_id=super_admin.id,
-                role=UserRole.SUPER_ADMIN,
-                school_id=None,
-                token_version=super_admin.token_version,
-                settings=pg_runtime_settings,
-            )
-            super_hdr = {"Authorization": f"Bearer {super_jwt}"}
             ai_logs = db.execute(
                 select(AIGenerationLog).where(
                     AIGenerationLog.school_id == seed["school_a_id"],
@@ -460,39 +454,39 @@ def test_pr7c_concurrent_verification_updates_no_500(
         email_adapter=InMemoryTestEmailAdapter(app_env="test"),
         ai_gateway=MockAIProvider(),
     )
-    with pg_session_factory() as db:
-        seed = _seed_two_schools_curriculum(db)
+    seed = _seed_two_schools_curriculum(pg_session_factory)
+    password = str(seed["password"])
 
     with TestClient(app) as client:
         admin_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.SCHOOL_ADMIN.value,
-            identifier_type="email",
-            identifier=seed["school_a_admin_email"],
-            password=seed["school_a_admin_pw"],
+            identifier=str(seed["admin_a_email"]),
+            password=password,
         )
         teacher_hdr = _login_headers(
             client,
-            school_code=seed["school_a_code"],
+            school_code=str(seed["school_a_code"]),
             role=UserRole.TEACHER.value,
-            identifier_type="email",
-            identifier=seed["teacher_a_email"],
-            password=seed["teacher_a_pw"],
+            identifier=str(seed["teacher_a_email"]),
+            password=password,
         )
         _, chapter_id = _setup_subject_and_chapter(
             client,
             admin_hdr=admin_hdr,
             teacher_hdr=teacher_hdr,
-            section_id=seed["section_a_id"],
-            teacher_id=seed["teacher_a_id"],
+            section_id=seed["section_a_id"],  # type: ignore[arg-type]
+            teacher_id=seed["teacher_a_id"],  # type: ignore[arg-type]
         )
 
-        mm_id = client.post(
+        mm_res = client.post(
             "/api/v1/teacher/mind-maps/generate",
             headers=teacher_hdr,
             json={"chapter_id": chapter_id},
-        ).json()["id"]
+        )
+        assert mm_res.status_code == 201, mm_res.text
+        mm_id = mm_res.json()["id"]
 
         barrier = Barrier(2)
 

@@ -62,6 +62,8 @@ PLATFORM_EXCLUDED_ENTITY_TYPES = frozenset(
         "parent_concern",
         "concern_update",
         "school_trust_sla",
+        "mind_map",
+        "prediction_model_paper",
     }
 )
 

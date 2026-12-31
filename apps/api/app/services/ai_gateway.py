@@ -26,7 +26,14 @@ from app.schemas.ai_gateway import (
     GeneratedQuestionItem,
     LessonSummaryInput,
     LessonSummaryOutput,
+    MindMapEdgeDraft,
+    MindMapInput,
+    MindMapNodeDraft,
+    MindMapOutput,
+    ModelPaperQuestionDraft,
     PaperItemSelection,
+    PredictionModelPaperInput,
+    PredictionModelPaperOutput,
     QuestionOptionDraft,
     QuestionPaperBuildInput,
     QuestionPaperBuildOutput,
@@ -35,6 +42,7 @@ from app.schemas.ai_gateway import (
     QuizQuestionsGenerateOutput,
     StudyHintInput,
     StudyHintOutput,
+    WeightageEntryDraft,
 )
 
 logger = logging.getLogger("schoolsync.ai_gateway")
@@ -142,6 +150,17 @@ class AIGatewayProvider(ABC):
     @abstractmethod
     def generate_study_hint(self, payload: StudyHintInput) -> StudyHintOutput:
         """Return a Socratic step hint for Student Study Mode without direct answers."""
+
+    @abstractmethod
+    def generate_mind_map(self, payload: MindMapInput) -> MindMapOutput:
+        """Return a structured chapter concept mind map awaiting teacher verification."""
+
+    @abstractmethod
+    def generate_prediction_model_paper(
+        self,
+        payload: PredictionModelPaperInput,
+    ) -> PredictionModelPaperOutput:
+        """Return a board-neutral prediction practice draft awaiting teacher verification."""
 
 
 class MockAIProvider(AIGatewayProvider):
@@ -331,6 +350,170 @@ class MockAIProvider(AIGatewayProvider):
             ),
         )
 
+    def generate_mind_map(self, payload: MindMapInput) -> MindMapOutput:
+        """Build a hierarchical chapter mind map draft across listed syllabus topics."""
+        root_id = "n_root"
+        nodes = [
+            MindMapNodeDraft(
+                id=root_id,
+                label=payload.chapter_title[:115],
+                summary=(
+                    f"{payload.grade_level} {payload.subject_name} overview map for "
+                    f"'{payload.chapter_title}'."
+                ),
+                parent_id=None,
+                level=0,
+            )
+        ]
+        edges: list[MindMapEdgeDraft] = []
+        topics = [t.strip() for t in payload.topic_titles if t.strip()][:6] or [
+            "Core Concepts",
+            "Key Formulas & Rules",
+            "Real-World Applications",
+        ]
+        for idx, topic in enumerate(topics, start=1):
+            branch_id = f"n_{idx}"
+            nodes.append(
+                MindMapNodeDraft(
+                    id=branch_id,
+                    label=topic[:115],
+                    summary=(
+                        f"Key ideas and examples covering '{topic}' inside "
+                        f"'{payload.chapter_title}'."
+                    ),
+                    parent_id=root_id,
+                    level=1,
+                )
+            )
+            edges.append(
+                MindMapEdgeDraft(
+                    id=f"e_{idx}",
+                    source_id=root_id,
+                    target_id=branch_id,
+                    relation_label="includes",
+                )
+            )
+            check_id = f"n_{idx}_tip"
+            nodes.append(
+                MindMapNodeDraft(
+                    id=check_id,
+                    label=f"Revision focus: {topic[:80]}",
+                    summary=f"Practice recalling key definitions and solved steps for '{topic}'.",
+                    parent_id=branch_id,
+                    level=2,
+                )
+            )
+            edges.append(
+                MindMapEdgeDraft(
+                    id=f"e_{idx}_tip",
+                    source_id=branch_id,
+                    target_id=check_id,
+                    relation_label="reinforces",
+                )
+            )
+        return MindMapOutput(nodes=nodes, edges=edges, human_verified=False)
+
+    def generate_prediction_model_paper(
+        self,
+        payload: PredictionModelPaperInput,
+    ) -> PredictionModelPaperOutput:
+        """Build a weighted mock practice model paper grounded in chapter coverage."""
+        chapters = [c.strip() for c in payload.chapter_titles if c.strip()][:8] or [
+            f"{payload.subject_name} Core Units"
+        ]
+        n_chapters = len(chapters)
+        base_pct = 100 // n_chapters
+        pct_remainder = 100 % n_chapters
+
+        weightage: list[WeightageEntryDraft] = []
+        running_marks = 0
+        for idx, chapter in enumerate(chapters):
+            pct = base_pct + (1 if idx < pct_remainder else 0)
+            if idx == n_chapters - 1:
+                marks_alloc = max(1, payload.total_marks - running_marks)
+            else:
+                marks_alloc = max(1, round(payload.total_marks * pct / 100))
+                if running_marks + marks_alloc >= payload.total_marks:
+                    marks_alloc = 1
+            running_marks += marks_alloc
+            weightage.append(
+                WeightageEntryDraft(
+                    chapter_title=chapter,
+                    weightage_percent=pct,
+                    predicted_marks=marks_alloc,
+                    trend_note=(
+                        f"Weighted focus for {payload.board_name} ({payload.grade_level}) "
+                        f"core assessment concepts in {chapter}."
+                    ),
+                )
+            )
+
+        questions: list[ModelPaperQuestionDraft] = []
+        remaining = payload.total_marks
+        q_no = 1
+        while remaining > 0 and q_no <= 20:
+            chapter = chapters[(q_no - 1) % n_chapters]
+            is_mcq = remaining == 1 or q_no % 3 != 0
+            if is_mcq:
+                marks = min(2, remaining) if remaining >= 2 and q_no % 2 == 0 else 1
+                diff = "EASY" if q_no <= 2 else "MEDIUM"
+                options = [
+                    QuestionOptionDraft(
+                        key="A",
+                        text=f"Verified foundational concept from {chapter}",
+                    ),
+                    QuestionOptionDraft(key="B", text="Partial definition without context"),
+                    QuestionOptionDraft(key="C", text="Inverted cause-and-effect claim"),
+                    QuestionOptionDraft(key="D", text="Unrelated topic property"),
+                ]
+                correct_key = "A"
+            else:
+                marks = min(4, remaining) if q_no < 18 else remaining
+                diff = "HARD"
+                options = []
+                correct_key = f"Explain two core principles and an example from {chapter}."
+
+            if q_no == 20 and remaining > marks:
+                marks = remaining
+
+            questions.append(
+                ModelPaperQuestionDraft(
+                    question_no=q_no,
+                    prompt=(
+                        f"[{payload.board_name} Practice · {chapter}] "
+                        + (
+                            f"Identify the statement that accurately reflects '{chapter}'."
+                            if is_mcq
+                            else f"Outline key steps and reasoning for '{chapter}'."
+                        )
+                    ),
+                    question_type="MCQ" if is_mcq else "SHORT_ANSWER",
+                    difficulty=diff,
+                    marks=marks,
+                    options=options,
+                    correct_key=correct_key,
+                    explanation=(
+                        f"Review core concepts covered in '{chapter}' under {payload.subject_name}."
+                    ),
+                    chapter_title=chapter,
+                )
+            )
+            remaining -= marks
+            q_no += 1
+
+        instructions = [
+            f"Practice Draft — Teacher Verified ({payload.board_name}, {payload.grade_level}).",
+            f"Suggested practice time: {payload.duration_minutes} minutes.",
+            "This prediction model paper is for revision practice only.",
+        ]
+        return PredictionModelPaperOutput(
+            weightage=weightage,
+            instructions=instructions,
+            questions=questions,
+            human_verified=False,
+            practice_label="Practice Draft — Teacher Verified",
+        )
+
 
 def _strip_json_fences(raw_text: str) -> str:
     """Remove optional ```json markdown code fences wrapped around LLM JSON output."""
@@ -473,6 +656,25 @@ class CustomLLMProvider(AIGatewayProvider):
             task_label="generate_study_hint",
             payload=payload,
             output_cls=StudyHintOutput,
+        )
+
+    def generate_mind_map(self, payload: MindMapInput) -> MindMapOutput:
+        """Draft a chapter mind map via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="generate_mind_map",
+            payload=payload,
+            output_cls=MindMapOutput,
+        )
+
+    def generate_prediction_model_paper(
+        self,
+        payload: PredictionModelPaperInput,
+    ) -> PredictionModelPaperOutput:
+        """Draft a prediction-based practice paper via configured custom LLM endpoint."""
+        return self._invoke_structured(
+            task_label="generate_prediction_model_paper",
+            payload=payload,
+            output_cls=PredictionModelPaperOutput,
         )
 
 
@@ -853,5 +1055,115 @@ def execute_ai_study_hint(
         request_id=request_id,
         primary_call=lambda: ai_gateway.generate_study_hint(payload),
         fallback_call=lambda fb: fb.generate_study_hint(payload),
+    )
+    return output, sanitized.stripped_count
+
+
+def execute_ai_mind_map(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    chapter_title: str,
+    topic_titles: list[str],
+    focus_notes: str = "",
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[MindMapOutput, int]:
+    """Scrub curriculum labels and generate a draft chapter mind map with Mock fallback."""
+    topic_fields = {f"topic_{idx}": title for idx, title in enumerate(topic_titles)}
+    sanitized = sanitize_prompt_inputs(
+        {
+            "grade_level": grade_level,
+            "subject_name": subject_name,
+            "chapter_title": chapter_title,
+            "focus_notes": focus_notes,
+            **topic_fields,
+        },
+        known_identifiers=known_identifiers,
+    )
+    clean_topics = [
+        sanitized.sanitized_texts[f"topic_{idx}"] or title
+        for idx, title in enumerate(topic_titles)
+    ]
+    payload = MindMapInput(
+        grade_level=sanitized.sanitized_texts["grade_level"] or grade_level,
+        subject_name=sanitized.sanitized_texts["subject_name"] or subject_name,
+        chapter_title=sanitized.sanitized_texts["chapter_title"] or chapter_title,
+        topic_titles=clean_topics[:24],
+        focus_notes=sanitized.sanitized_texts["focus_notes"][:1200],
+    )
+    output, _, _, _ = _execute_gateway_with_fallback(
+        db,
+        ai_gateway=ai_gateway,
+        task_type=AITaskType.MIND_MAP,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        stripped_count=sanitized.stripped_count,
+        request_id=request_id,
+        primary_call=lambda: ai_gateway.generate_mind_map(payload),
+        fallback_call=lambda fb: fb.generate_mind_map(payload),
+    )
+    return output, sanitized.stripped_count
+
+
+def execute_ai_prediction_model_paper(
+    db: Session,
+    *,
+    ai_gateway: AIGatewayProvider,
+    school_id: uuid.UUID,
+    actor_user_id: uuid.UUID,
+    actor_role: str,
+    grade_level: str,
+    subject_name: str,
+    board_name: str,
+    chapter_titles: list[str],
+    total_marks: int,
+    duration_minutes: int,
+    focus_notes: str = "",
+    known_identifiers: Iterable[str] | None = None,
+    request_id: str | None = None,
+) -> tuple[PredictionModelPaperOutput, int]:
+    """Scrub prompt inputs and draft a prediction model paper with Mock fallback."""
+    chapter_fields = {f"chapter_{idx}": title for idx, title in enumerate(chapter_titles)}
+    sanitized = sanitize_prompt_inputs(
+        {
+            "grade_level": grade_level,
+            "subject_name": subject_name,
+            "board_name": board_name,
+            "focus_notes": focus_notes,
+            **chapter_fields,
+        },
+        known_identifiers=known_identifiers,
+    )
+    clean_chapters = [
+        sanitized.sanitized_texts[f"chapter_{idx}"] or title
+        for idx, title in enumerate(chapter_titles)
+    ]
+    payload = PredictionModelPaperInput(
+        grade_level=sanitized.sanitized_texts["grade_level"] or grade_level,
+        subject_name=sanitized.sanitized_texts["subject_name"] or subject_name,
+        board_name=sanitized.sanitized_texts["board_name"] or "General",
+        chapter_titles=clean_chapters[:20] or ["Core Units"],
+        total_marks=total_marks,
+        duration_minutes=duration_minutes,
+        focus_notes=sanitized.sanitized_texts["focus_notes"][:1200],
+    )
+    output, _, _, _ = _execute_gateway_with_fallback(
+        db,
+        ai_gateway=ai_gateway,
+        task_type=AITaskType.PREDICTION_MODEL_PAPER,
+        school_id=school_id,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        stripped_count=sanitized.stripped_count,
+        request_id=request_id,
+        primary_call=lambda: ai_gateway.generate_prediction_model_paper(payload),
+        fallback_call=lambda fb: fb.generate_prediction_model_paper(payload),
     )
     return output, sanitized.stripped_count

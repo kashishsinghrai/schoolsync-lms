@@ -73,6 +73,7 @@ from app.models.homework_doubts import (
     HomeworkAssignment,
     HomeworkSubmission,
 )
+from app.models.phase7c import MindMap, PredictionModelPaper
 from app.models.school import School
 from app.models.syllabus import (
     AIGenerationLog,
@@ -136,6 +137,7 @@ __all__ = [
     "LessonCheck",
     "LessonUnderstandingLevel",
     "LinkStatus",
+    "MindMap",
     "PaperApprovalStatus",
     "ParentConcern",
     "ParentConsent",
@@ -143,6 +145,7 @@ __all__ = [
     "PasswordResetChannel",
     "PasswordResetToken",
     "PaymentMode",
+    "PredictionModelPaper",
     "PublishStatus",
     "QuestionBankItem",
     "QuestionDifficulty",

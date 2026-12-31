@@ -10,6 +10,7 @@ import { ApiError } from '../api/client'
 import { fetchSubjects } from '../api/syllabusApi'
 import { useAuth } from '../auth/useAuth'
 import { MarksReportCardsPanel } from '../components/academics/MarksReportCardsPanel'
+import { MindMapsAndModelPapersPanel } from '../components/academics/MindMapsAndModelPapersPanel'
 import { QuestionBankPanel } from '../components/academics/QuestionBankPanel'
 import { QuizzesPapersPanel } from '../components/academics/QuizzesPapersPanel'
 import {
@@ -26,7 +27,7 @@ import type { SubjectItem } from '../types/syllabus'
 import { formatAcademicErrorMessage } from '../utils/academicErrors'
 import { formatSchoolStatusLabel } from '../utils/labels'
 
-type ExamsTab = 'BANK' | 'QUIZZES_PAPERS' | 'MARKS'
+type ExamsTab = 'BANK' | 'QUIZZES_PAPERS' | 'MARKS' | 'STUDIO'
 
 export default function ExamsAssessmentsPage() {
   const { school } = useAuth()
@@ -173,6 +174,15 @@ export default function ExamsAssessmentsPage() {
             >
               Exam Marks & Report Cards
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'STUDIO'}
+              className={`vs-pill-btn${activeTab === 'STUDIO' ? ' vs-pill-btn--active' : ''}`}
+              onClick={() => setActiveTab('STUDIO')}
+            >
+              Mind Maps &amp; Model Papers
+            </button>
           </div>
         </CardBody>
       </Card>
@@ -187,8 +197,10 @@ export default function ExamsAssessmentsPage() {
         <QuestionBankPanel classes={classes} subjects={subjects} />
       ) : activeTab === 'QUIZZES_PAPERS' ? (
         <QuizzesPapersPanel sections={sections} subjects={subjects} />
-      ) : (
+      ) : activeTab === 'MARKS' ? (
         <MarksReportCardsPanel sections={sections} subjects={subjects} />
+      ) : (
+        <MindMapsAndModelPapersPanel sections={sections} subjects={subjects} />
       )}
     </div>
   )

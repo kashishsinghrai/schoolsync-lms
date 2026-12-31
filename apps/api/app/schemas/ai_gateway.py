@@ -154,3 +154,87 @@ class StudyHintOutput(StrictAIModel):
     socratic_hint: str = Field(min_length=1, max_length=1500)
     steps: list[str] = Field(min_length=1, max_length=6)
     disclaimer: str = Field(min_length=1, max_length=300)
+
+
+class MindMapInput(StrictAIModel):
+    """Sanitized chapter context for generating a structured concept mind map."""
+
+    grade_level: str = Field(min_length=1, max_length=64)
+    subject_name: str = Field(min_length=1, max_length=120)
+    chapter_title: str = Field(min_length=1, max_length=160)
+    topic_titles: list[str] = Field(default_factory=list, max_length=24)
+    focus_notes: str = Field(default="", max_length=1200)
+
+
+class MindMapNodeDraft(StrictAIModel):
+    """Single concept node in an unverified chapter mind map."""
+
+    id: str = Field(min_length=1, max_length=40)
+    label: str = Field(min_length=1, max_length=120)
+    summary: str = Field(min_length=1, max_length=400)
+    parent_id: str | None = Field(default=None, max_length=40)
+    level: int = Field(default=0, ge=0, le=3)
+
+
+class MindMapEdgeDraft(StrictAIModel):
+    """Directed relationship connecting two mind map concept nodes."""
+
+    id: str = Field(min_length=1, max_length=40)
+    source_id: str = Field(min_length=1, max_length=40)
+    target_id: str = Field(min_length=1, max_length=40)
+    relation_label: str = Field(default="connects", min_length=1, max_length=80)
+
+
+class MindMapOutput(StrictAIModel):
+    """AI-drafted chapter mind map tagged unverified until teacher review."""
+
+    nodes: list[MindMapNodeDraft] = Field(min_length=1, max_length=40)
+    edges: list[MindMapEdgeDraft] = Field(default_factory=list, max_length=60)
+    human_verified: Literal[False] = False
+
+
+class PredictionModelPaperInput(StrictAIModel):
+    """Sanitized syllabus and board metadata for a practice prediction model paper."""
+
+    grade_level: str = Field(min_length=1, max_length=64)
+    subject_name: str = Field(min_length=1, max_length=120)
+    board_name: str = Field(min_length=1, max_length=80)
+    chapter_titles: list[str] = Field(min_length=1, max_length=20)
+    total_marks: int = Field(ge=1, le=500)
+    duration_minutes: int = Field(ge=5, le=240)
+    focus_notes: str = Field(default="", max_length=1200)
+
+
+class WeightageEntryDraft(StrictAIModel):
+    """Predicted chapter weightage and rationale shown on teacher-verified practice papers."""
+
+    chapter_title: str = Field(min_length=1, max_length=160)
+    weightage_percent: int = Field(ge=1, le=100)
+    predicted_marks: int = Field(ge=1, le=500)
+    trend_note: str = Field(min_length=1, max_length=300)
+
+
+class ModelPaperQuestionDraft(StrictAIModel):
+    """Single practice question inside a predicted model paper draft."""
+
+    question_no: int = Field(ge=1, le=100)
+    prompt: str = Field(min_length=3, max_length=1500)
+    question_type: Literal["MCQ", "SHORT_ANSWER"] = "MCQ"
+    difficulty: Literal["EASY", "MEDIUM", "HARD"] = "MEDIUM"
+    marks: int = Field(ge=1, le=50)
+    options: list[QuestionOptionDraft] = Field(default_factory=list, max_length=6)
+    correct_key: str = Field(min_length=1, max_length=256)
+    explanation: str = Field(min_length=1, max_length=1500)
+    chapter_title: str = Field(min_length=1, max_length=160)
+
+
+class PredictionModelPaperOutput(StrictAIModel):
+    """AI-drafted prediction practice paper explicitly marked for teacher review."""
+
+    weightage: list[WeightageEntryDraft] = Field(min_length=1, max_length=20)
+    instructions: list[str] = Field(min_length=1, max_length=8)
+    questions: list[ModelPaperQuestionDraft] = Field(min_length=1, max_length=50)
+    human_verified: Literal[False] = False
+    practice_label: Literal["Practice Draft — Teacher Verified"] = (
+        "Practice Draft — Teacher Verified"
+    )

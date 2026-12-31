@@ -507,5 +507,17 @@
   "verifiedStudentIdBadge": "सत्यापित पहचान",
   "aiDraftReviewBadge": "एआई मसौदा · समीक्षा आवश्यक",
   "deterministicLedgerBadge": "सत्यापित बहीखाता",
-  "allIndiaBoardTag": "सभी शिक्षा बोर्ड मान्य"
+  "allIndiaBoardTag": "सभी शिक्षा बोर्ड मान्य",
+  "conceptMindMapsTitle": "अवधारणा माइंड मैप",
+  "noMindMapsYet": "आपके अनुभाग के लिए अभी कोई शिक्षक-सत्यापित माइंड मैप जारी नहीं हुआ है।",
+  "tapConceptNodeHint": "संबंध और पुनरावृत्ति नोट्स देखने के लिए नीचे किसी भी अवधारणा कार्ड पर टैप करें।",
+  "verifiedForStudyBadge": "अध्ययन हेतु सत्यापित",
+  "practiceModelPapersTitle": "अभ्यास मॉडल पेपर",
+  "noModelPapersYet": "अभी कोई शिक्षक-सत्यापित संभावित अभ्यास पेपर उपलब्ध नहीं है।",
+  "startPracticeButton": "अभ्यास शुरू करें",
+  "submitPracticeButton": "अभ्यास पेपर जमा करें",
+  "predictedWeightageTitle": "अनुमानित अध्याय भारांश",
+  "timeRemainingLabel": "शेष समय",
+  "answerKeyAfterSubmitHint": "उत्तर और व्याख्या केवल अभ्यास पेपर जमा करने के बाद दिखाई देंगी।",
+  "practiceScoreHeadline": "अभ्यास स्कोर: {earned} / {total} ({percent}%)"
 }

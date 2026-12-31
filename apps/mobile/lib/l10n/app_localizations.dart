@@ -2551,6 +2551,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All-Board Accredited'**
   String get allIndiaBoardTag;
+
+  /// No description provided for @conceptMindMapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept Mind Maps'**
+  String get conceptMindMapsTitle;
+
+  /// No description provided for @noMindMapsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No teacher-verified concept mind maps have been released for your section yet.'**
+  String get noMindMapsYet;
+
+  /// No description provided for @tapConceptNodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any concept card below to explore connections and revision notes.'**
+  String get tapConceptNodeHint;
+
+  /// No description provided for @verifiedForStudyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified for Study'**
+  String get verifiedForStudyBadge;
+
+  /// No description provided for @practiceModelPapersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice Model Papers'**
+  String get practiceModelPapersTitle;
+
+  /// No description provided for @noModelPapersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No teacher-verified prediction practice papers are available yet.'**
+  String get noModelPapersYet;
+
+  /// No description provided for @startPracticeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Practice'**
+  String get startPracticeButton;
+
+  /// No description provided for @submitPracticeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Practice Paper'**
+  String get submitPracticeButton;
+
+  /// No description provided for @predictedWeightageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Predicted Chapter Weightage'**
+  String get predictedWeightageTitle;
+
+  /// No description provided for @timeRemainingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left'**
+  String get timeRemainingLabel;
+
+  /// No description provided for @answerKeyAfterSubmitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers and explanations unlock strictly after submitting this practice paper.'**
+  String get answerKeyAfterSubmitHint;
+
+  /// No description provided for @practiceScoreHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice Score: {earned} / {total} ({percent}%)'**
+  String practiceScoreHeadline(int earned, int total, int percent);
 }
 
 class _AppLocalizationsDelegate

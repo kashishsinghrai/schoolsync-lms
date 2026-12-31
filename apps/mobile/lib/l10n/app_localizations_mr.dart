@@ -1346,4 +1346,46 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get allIndiaBoardTag => 'सर्व शिक्षण मंडळ मान्य';
+
+  @override
+  String get conceptMindMapsTitle => 'संकल्पना माइंड मॅप';
+
+  @override
+  String get noMindMapsYet =>
+      'तुमच्या तुकडीसाठी अद्याप कोणताही शिक्षकांनी तपासलेला माइंड मॅप प्रसिद्ध झालेला नाही.';
+
+  @override
+  String get tapConceptNodeHint =>
+      'जोडण्या आणि उजळणी टीपा पाहण्यासाठी खालील कोणत्याही संकल्पना कार्डवर टॅप करा.';
+
+  @override
+  String get verifiedForStudyBadge => 'अभ्यासासाठी तपासलेले';
+
+  @override
+  String get practiceModelPapersTitle => 'सराव मॉडेल पेपर';
+
+  @override
+  String get noModelPapersYet =>
+      'अद्याप कोणताही शिक्षकांनी तपासलेला संभाव्य सराव पेपर उपलब्ध नाही.';
+
+  @override
+  String get startPracticeButton => 'सराव सुरू करा';
+
+  @override
+  String get submitPracticeButton => 'सराव पेपर सादर करा';
+
+  @override
+  String get predictedWeightageTitle => 'अपेक्षित प्रकरण भारांश';
+
+  @override
+  String get timeRemainingLabel => 'उरलेला वेळ';
+
+  @override
+  String get answerKeyAfterSubmitHint =>
+      'उत्तरे आणि स्पष्टीकरण केवळ सराव पेपर सादर केल्यानंतर दिसतील.';
+
+  @override
+  String practiceScoreHeadline(int earned, int total, int percent) {
+    return 'सराव गुण: $earned / $total ($percent%)';
+  }
 }

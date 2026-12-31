@@ -221,5 +221,7 @@ def test_database_url_normalization_and_registered_metadata() -> None:
         "parent_concerns",
         "concern_updates",
         "school_trust_slas",
+        "mind_maps",
+        "prediction_model_papers",
     }
     assert expected_tables == set(Base.metadata.tables.keys())

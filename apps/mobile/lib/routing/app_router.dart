@@ -26,6 +26,7 @@ import '../features/parent/presentation/parent_trust_dashboard_screen.dart';
 import '../features/student/presentation/student_attendance_screen.dart';
 import '../features/student/presentation/student_homework_doubts_screens.dart';
 import '../features/student/presentation/student_lesson_check_screen.dart';
+import '../features/student/presentation/student_phase7c_study_screens.dart';
 import '../features/student/presentation/student_quizzes_screens.dart';
 import '../features/student/presentation/student_resources_screen.dart';
 import '../features/student/presentation/student_results_study_screens.dart';
@@ -307,6 +308,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/student/study-mode',
         builder: (context, state) => const StudentStudyModeScreen(),
+      ),
+      GoRoute(
+        path: '/student/mind-maps',
+        builder: (context, state) => const StudentMindMapsScreen(),
+      ),
+      GoRoute(
+        path: '/student/model-papers',
+        builder: (context, state) => const StudentModelPapersScreen(),
+      ),
+      GoRoute(
+        path: '/student/model-papers/:paperId',
+        builder: (context, state) => StudentModelPaperPracticeScreen(
+          paperId: state.pathParameters['paperId']!,
+        ),
       ),
       GoRoute(
         path: '/student/homework',

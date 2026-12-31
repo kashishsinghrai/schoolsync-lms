@@ -193,6 +193,8 @@ class AITaskType(enum.StrEnum):
     QUESTION_PAPER = "QUESTION_PAPER"
     LESSON_SUMMARY = "LESSON_SUMMARY"
     STUDY_HINT = "STUDY_HINT"
+    MIND_MAP = "MIND_MAP"
+    PREDICTION_MODEL_PAPER = "PREDICTION_MODEL_PAPER"
 
 
 class HomeworkStatus(enum.StrEnum):

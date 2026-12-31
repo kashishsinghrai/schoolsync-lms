@@ -204,6 +204,8 @@ class TeacherDoubtsScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          VidyaBoundaryBadge.aiDraft(label: l10n.aiDraftReviewBadge),
+                          const SizedBox(height: 6),
                           Text(l10n.aiReplyDraftTitle, style: theme.textTheme.titleSmall),
                           const SizedBox(height: 4),
                           Text(

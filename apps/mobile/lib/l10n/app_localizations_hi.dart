@@ -1330,4 +1330,25 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resolutionSummaryLabel => 'समाधान सारांश';
+
+  @override
+  String get platinumPassEyebrow => 'प्लैटिनम विद्यार्थी पास';
+
+  @override
+  String get inspectPassButton => 'कार्ड देखें';
+
+  @override
+  String get resetPassViewButton => 'सामान्य दृश्य';
+
+  @override
+  String get verifiedStudentIdBadge => 'सत्यापित पहचान';
+
+  @override
+  String get aiDraftReviewBadge => 'एआई मसौदा · समीक्षा आवश्यक';
+
+  @override
+  String get deterministicLedgerBadge => 'सत्यापित बहीखाता';
+
+  @override
+  String get allIndiaBoardTag => 'सभी शिक्षा बोर्ड मान्य';
 }

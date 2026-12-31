@@ -88,6 +88,10 @@ class ParentTrustDashboardScreen extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  VidyaBoundaryBadge.deterministic(
+                                    label: l10n.deterministicLedgerBadge,
+                                  ),
+                                  const SizedBox(height: VidyaSpacing.xs),
                                   Text(l10n.promisesMetLabel, style: theme.textTheme.titleMedium),
                                   const SizedBox(height: VidyaSpacing.xs),
                                   Text(

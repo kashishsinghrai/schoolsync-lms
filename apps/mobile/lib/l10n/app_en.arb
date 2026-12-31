@@ -527,5 +527,12 @@
   "statusNoDataBadge": "No activity yet",
   "assignedConcernsTitle": "Assigned Concerns & Trust SLAs",
   "respondConcernButton": "Respond / Update",
-  "resolutionSummaryLabel": "Resolution summary"
+  "resolutionSummaryLabel": "Resolution summary",
+  "platinumPassEyebrow": "PLATINUM STUDENT PASS",
+  "inspectPassButton": "Inspect card",
+  "resetPassViewButton": "Reset tilt",
+  "verifiedStudentIdBadge": "Verified Identity",
+  "aiDraftReviewBadge": "AI Draft · Review Required",
+  "deterministicLedgerBadge": "Verified Ledger",
+  "allIndiaBoardTag": "All-Board Accredited"
 }

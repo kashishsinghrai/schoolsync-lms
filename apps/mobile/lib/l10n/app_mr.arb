@@ -500,5 +500,12 @@
   "statusNoDataBadge": "अद्याप नोंद नाही",
   "assignedConcernsTitle": "नेमलेल्या तक्रारी आणि सेवा लक्ष्ये",
   "respondConcernButton": "उत्तर द्या / अद्ययावत करा",
-  "resolutionSummaryLabel": "निराकरण सारांश"
+  "resolutionSummaryLabel": "निराकरण सारांश",
+  "platinumPassEyebrow": "प्लॅटिनम विद्यार्थी पास",
+  "inspectPassButton": "कार्ड पहा",
+  "resetPassViewButton": "मूळ स्थिती",
+  "verifiedStudentIdBadge": "पडताळलेली ओळख",
+  "aiDraftReviewBadge": "एआय मसुदा · तपासणी आवश्यक",
+  "deterministicLedgerBadge": "पडताळलेला अभिलेख",
+  "allIndiaBoardTag": "सर्व शिक्षण मंडळ मान्य"
 }

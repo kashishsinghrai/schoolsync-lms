@@ -469,6 +469,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Consents & Access'), findsOneWidget);
+    expect(find.text('Verified Ledger'), findsOneWidget);
     expect(find.text('Parental revocation stays protected'), findsOneWidget);
 
     // Grant Data Processing consent -> sends MOBILE_APP payload.
@@ -525,8 +526,17 @@ void main() {
     expect(find.text('Fees'), findsNothing);
 
     expect(find.text('Student Identity'), findsOneWidget);
+    expect(find.text('PLATINUM STUDENT PASS'), findsOneWidget);
+    expect(find.text('Verified Identity'), findsOneWidget);
     expect(find.text('ADM-101'), findsOneWidget);
     expect(find.text('CARD-ROHAN-01'), findsOneWidget);
+
+    await tester.tap(find.text('Inspect card'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset tilt'), findsOneWidget);
+    await tester.tap(find.text('Reset tilt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspect card'), findsOneWidget);
 
     // Navigate to My Attendance and verify NOT_MARKED separation + edited indicator without staff IDs.
     await tester.tap(find.text('Attendance'));

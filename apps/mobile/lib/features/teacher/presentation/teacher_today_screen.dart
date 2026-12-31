@@ -78,13 +78,16 @@ class TeacherTodayScreen extends ConsumerWidget {
                           vertical: VidyaSpacing.xs + 2,
                         ),
                         decoration: BoxDecoration(
-                          color: VidyaColors.surface,
+                          color: VidyaColors.goldSoft,
                           borderRadius: BorderRadius.circular(VidyaRadii.pill),
-                          border: Border.all(color: VidyaColors.border),
+                          border: Border.all(color: VidyaColors.goldBorder),
                         ),
                         child: Text(
                           dateBadge,
-                          style: VidyaTypography.tabular(theme.textTheme.labelSmall!),
+                          style: VidyaTypography.tabular(theme.textTheme.labelSmall!).copyWith(
+                            color: VidyaColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],

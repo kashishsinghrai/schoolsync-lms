@@ -2509,6 +2509,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resolution summary'**
   String get resolutionSummaryLabel;
+
+  /// No description provided for @platinumPassEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'PLATINUM STUDENT PASS'**
+  String get platinumPassEyebrow;
+
+  /// No description provided for @inspectPassButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect card'**
+  String get inspectPassButton;
+
+  /// No description provided for @resetPassViewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset tilt'**
+  String get resetPassViewButton;
+
+  /// No description provided for @verifiedStudentIdBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Identity'**
+  String get verifiedStudentIdBadge;
+
+  /// No description provided for @aiDraftReviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Draft · Review Required'**
+  String get aiDraftReviewBadge;
+
+  /// No description provided for @deterministicLedgerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Ledger'**
+  String get deterministicLedgerBadge;
+
+  /// No description provided for @allIndiaBoardTag.
+  ///
+  /// In en, this message translates to:
+  /// **'All-Board Accredited'**
+  String get allIndiaBoardTag;
 }
 
 class _AppLocalizationsDelegate

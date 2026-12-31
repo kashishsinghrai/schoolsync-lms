@@ -69,57 +69,21 @@ class StudentTodayScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: VidyaSpacing.lg),
-                  VidyaCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.studentIdentityTitle,
-                                style: theme.textTheme.titleLarge,
-                              ),
-                            ),
-                            if (gradeLevel != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: VidyaSpacing.sm,
-                                  vertical: VidyaSpacing.xs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: VidyaColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(VidyaRadii.sm),
-                                ),
-                                child: Text(
-                                  l10n.gradeWithLevel(gradeLevel),
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: VidyaColors.primary,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: VidyaSpacing.md),
-                        _StudentIdField(
-                          label: l10n.studentNameLabel,
-                          value: studentDisplayName,
-                        ),
-                        const SizedBox(height: VidyaSpacing.sm),
-                        _StudentIdField(
-                          label: l10n.admissionNumberLabel,
-                          value: admissionNumber,
-                          monospace: true,
-                        ),
-                        const SizedBox(height: VidyaSpacing.sm),
-                        _StudentIdField(
-                          key: const ValueKey('student-card-code-text'),
-                          label: l10n.studentCardCodeLabel,
-                          value: cardCode,
-                          monospace: true,
-                        ),
-                      ],
-                    ),
+                  PlatinumStudentPassCard(
+                    title: l10n.studentIdentityTitle,
+                    eyebrow: l10n.platinumPassEyebrow,
+                    studentName: studentDisplayName,
+                    schoolLabel: school?.name ?? l10n.appTitle,
+                    boardTag: l10n.allIndiaBoardTag,
+                    admissionLabel: l10n.admissionNumberLabel,
+                    admissionNumber: admissionNumber,
+                    cardCodeLabel: l10n.studentCardCodeLabel,
+                    cardCode: cardCode,
+                    cardCodeKey: const ValueKey('student-card-code-text'),
+                    verifiedBadgeLabel: l10n.verifiedStudentIdBadge,
+                    inspectButtonLabel: l10n.inspectPassButton,
+                    resetViewButtonLabel: l10n.resetPassViewButton,
+                    gradeLabel: gradeLevel != null ? l10n.gradeWithLevel(gradeLevel) : null,
                   ),
                   const SizedBox(height: VidyaSpacing.md),
                   VidyaCard(
@@ -315,57 +279,6 @@ class StudentTodayScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StudentIdField extends StatelessWidget {
-  const _StudentIdField({
-    super.key,
-    required this.label,
-    required this.value,
-    this.monospace = false,
-  });
-
-  final String label;
-  final String value;
-  final bool monospace;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: VidyaSpacing.md,
-        vertical: VidyaSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: VidyaColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(VidyaRadii.sm),
-        border: Border.all(color: VidyaColors.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: VidyaColors.textSecondary,
-            ),
-          ),
-          const SizedBox(width: VidyaSpacing.md),
-          Flexible(
-            child: SelectableText(
-              value,
-              textAlign: TextAlign.right,
-              style: monospace
-                  ? VidyaTypography.tabular(theme.textTheme.titleMedium)
-                  : theme.textTheme.titleMedium,
             ),
           ),
         ],

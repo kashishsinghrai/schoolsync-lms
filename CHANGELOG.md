@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Mobile Pan-India Luxury 3D design tokens, Platinum Student Pass card, AI/Trust boundary badges, and multi-language polish (`feature/mobile-luxury-3d-ui`):
+  - Upgraded `VidyaColors`, `VidyaShadows`, `VidyaRadii`, and `buildVidyaTheme` (`apps/mobile/lib/core/theme/vidya_tokens.dart`, `vidya_theme.dart`) to Warm Ivory (`#F7F6F2`), Royal Sapphire Indigo (`#2E3A8C`), Burnished Champagne Gold (`#B4832C`), Emerald Trust (`#0D7A5F`), and dark brushed titanium surfaces.
+  - Added tactile `VidyaCard` elevation shadows, `VidyaBoundaryBadge.aiDraft` / `VidyaBoundaryBadge.deterministic`, and interactive `PlatinumStudentPassCard` (`apps/mobile/lib/shared/widgets/vidya_components.dart`) featuring reduced-motion-safe 3D tilt inspection and text-only `student_card_code` identity without QR rendering.
+  - Applied Luxury 3D & explicit boundary cues across `StudentTodayScreen`, `TeacherTodayScreen`, `TeacherLessonScreen`, `TeacherDoubtsScreen`, `TeacherPaperBuilderScreen`, `StudentStudyModeScreen`, `ParentConsentsScreen`, `ParentFeesScreen`, and `ParentTrustDashboardScreen`.
+  - Extended English, Hindi, and Marathi ARB translations (`app_en.arb`, `app_hi.arb`, `app_mr.arb`) and widget verification (`parent_student_widget_test.dart`, `localization_controller_and_widget_test.dart`).
 - Pan-India Luxury 3D design system, Platinum Student Identity Pass, public onboarding pages, and verified quiz controls (`feature/web-luxury-3d-ui`):
   - Added `docs/phase-7-luxury-3d-and-ai-roadmap.md` mapping the Stitch Pan-India Luxury 3D & Platinum token system (`#F7F6F2` warm ivory canvas, `#2E3A8C` royal indigo, `#B4832C` burnished champagne gold, `#0D7A5F` emerald trust seals), explicit `[AI Draft]` vs deterministic ledger boundaries, Free-Tier -> Custom LLM gateway rollover plan, and follow-up slice PR 7C for Mind Map Generator and Prediction-Based Model Paper (teacher-verified practice draft).
   - Updated `apps/web/src/styles/tokens.css` and `apps/web/src/index.css` with tactile beveled porcelain surfaces, recessed wells, reduced-motion safety, AI/Trust boundary pills, and brushed dark-titanium `.vs-platinum-card` styling without relaxing CSP (`font-src 'self'`).

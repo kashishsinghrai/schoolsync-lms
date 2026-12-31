@@ -1325,4 +1325,25 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get resolutionSummaryLabel => 'निराकरण सारांश';
+
+  @override
+  String get platinumPassEyebrow => 'प्लॅटिनम विद्यार्थी पास';
+
+  @override
+  String get inspectPassButton => 'कार्ड पहा';
+
+  @override
+  String get resetPassViewButton => 'मूळ स्थिती';
+
+  @override
+  String get verifiedStudentIdBadge => 'पडताळलेली ओळख';
+
+  @override
+  String get aiDraftReviewBadge => 'एआय मसुदा · तपासणी आवश्यक';
+
+  @override
+  String get deterministicLedgerBadge => 'पडताळलेला अभिलेख';
+
+  @override
+  String get allIndiaBoardTag => 'सर्व शिक्षण मंडळ मान्य';
 }

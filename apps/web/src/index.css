@@ -192,8 +192,9 @@ textarea {
 
 .vs-nav-link--active {
   background-color: var(--color-primary-soft);
-  color: #3730a3;
+  color: var(--color-primary-hover);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-gold);
 }
 
 .vs-shell__body {
@@ -212,7 +213,8 @@ textarea {
   gap: var(--space-md);
   min-height: 64px;
   padding: var(--space-sm) var(--space-lg);
-  background-color: var(--color-surface);
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -367,6 +369,9 @@ textarea {
 .vs-btn--primary {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px -2px rgba(46, 58, 140, 0.28);
 }
 
 .vs-btn--primary:hover:not(:disabled) {
@@ -427,6 +432,7 @@ textarea {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -664,7 +670,7 @@ textarea {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 20px 44px rgba(24, 24, 27, 0.18);
+  box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 
@@ -971,6 +977,10 @@ textarea {
   margin: auto;
 }
 
+.vs-auth-single-main--wide {
+  max-width: 760px;
+}
+
 .vs-login-card {
   max-width: 1040px;
   width: 100%;
@@ -980,11 +990,12 @@ textarea {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 
 .vs-login-aside {
-  background-color: #f4f5ff;
+  background: linear-gradient(155deg, #eef0fa 0%, #f7f6f2 58%, #fdf7ea 100%);
   border-right: 1px solid var(--color-border);
   padding: var(--space-xl);
   display: flex;
@@ -1977,4 +1988,308 @@ textarea {
 
 .vs-roster-mark-cell .vs-input {
   min-width: 170px;
+}
+
+/* Pan-India Luxury 3D: AI vs Deterministic Boundary Pills, Question Picker & Platinum Student Pass */
+.vs-boundary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vs-boundary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.vs-boundary-pill--ai {
+  background-color: var(--color-warning-soft);
+  border: 1px solid #f59e0b;
+  color: #92400e;
+}
+
+.vs-boundary-pill--trust {
+  background-color: var(--color-success-soft);
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+}
+
+.vs-picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-recessed);
+  box-shadow: var(--shadow-inset-well);
+}
+
+.vs-picker-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.vs-picker-row:hover {
+  border-color: var(--color-primary);
+}
+
+.vs-picker-row--selected {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.vs-picker-row input[type='checkbox'] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.vs-picker-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vs-platinum-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.vs-platinum-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  color: #f8fafc;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 54%, #111827 100%);
+  border: 1px solid rgba(203, 213, 225, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(180, 131, 44, 0.25),
+    0 20px 44px -12px rgba(15, 23, 42, 0.45);
+  overflow: hidden;
+  transform: perspective(900px) rotateX(0deg) rotateY(0deg);
+  transition: transform 320ms cubic-bezier(0.2, 0, 0, 1), box-shadow 320ms ease-out;
+}
+
+.vs-platinum-card--tilted {
+  transform: perspective(900px) rotateX(4deg) rotateY(-5deg) translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    10px 26px 52px -12px rgba(15, 23, 42, 0.52);
+}
+
+.vs-platinum-card__sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    transparent 42%,
+    rgba(229, 207, 160, 0.14) 100%
+  );
+}
+
+.vs-platinum-card__top,
+.vs-platinum-card__identity,
+.vs-platinum-card__codes,
+.vs-platinum-card__seals {
+  position: relative;
+  z-index: 1;
+}
+
+.vs-platinum-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vs-platinum-card__school {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vs-platinum-card__crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(180, 131, 44, 0.2);
+  border: 1px solid rgba(229, 207, 160, 0.48);
+  color: #f3dba2;
+  flex-shrink: 0;
+}
+
+.vs-platinum-card__school-name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.vs-platinum-card__school-meta {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+}
+
+.vs-platinum-card__tilt-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(226, 232, 240, 0.34);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vs-platinum-card__tilt-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.vs-platinum-card__identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.vs-platinum-card__eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f3dba2;
+}
+
+.vs-platinum-card__name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.vs-platinum-card__placement {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: #e2e8f0;
+}
+
+.vs-platinum-card__matrix {
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(226, 232, 240, 0.22);
+  color: #f8fafc;
+  flex-shrink: 0;
+}
+
+.vs-platinum-card__codes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(203, 213, 225, 0.16);
+}
+
+.vs-platinum-card__codes dt {
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+.vs-platinum-card__codes dd {
+  margin: 3px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.vs-platinum-card__mono {
+  font-family: var(--font-mono);
+}
+
+.vs-platinum-card__seals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.vs-platinum-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.vs-platinum-seal--emerald {
+  background: rgba(13, 122, 95, 0.28);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: #a7f3d0;
+}
+
+.vs-platinum-seal--amber {
+  background: rgba(180, 83, 9, 0.3);
+  border: 1px solid rgba(253, 230, 138, 0.45);
+  color: #fde68a;
+}
+
+.vs-platinum-seal--crimson {
+  background: rgba(200, 30, 30, 0.3);
+  border: 1px solid rgba(254, 202, 202, 0.45);
+  color: #fecaca;
+}
+
+@media (max-width: 560px) {
+  .vs-platinum-card__codes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-platinum-card,
+  .vs-platinum-card--tilted {
+    transform: none;
+    transition: none;
+  }
 }

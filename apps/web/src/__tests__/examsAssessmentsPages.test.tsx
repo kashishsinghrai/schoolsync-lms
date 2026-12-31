@@ -15,6 +15,7 @@ import type {
   StudentMarkRosterItem,
 } from '../types/assessments'
 import type { AuthUser } from '../types/auth'
+import type { MindMapStaffItem, ModelPaperStaffItem } from '../types/phase7c'
 
 const SCHOOL_ID = '22222222-2222-2222-2222-222222222222'
 const YEAR_ID = '33333333-3333-3333-3333-333333333333'
@@ -636,6 +637,266 @@ describe('School Admin Exams, Question Bank, and Marks UI', () => {
       await screen.findByText('Parent home-support note saved on the term report card.'),
     ).toBeInTheDocument()
     expect(savedNoteTip).toBe('Practise two algebra sums each evening.')
+    assertPlainLanguageOnly()
+  }, 20000)
+
+  it('generates, edits, and verifies Mind Maps and Prediction Model Papers with clear review pills', async () => {
+    const user = userEvent.setup({ delay: null })
+
+    let mindMaps: MindMapStaffItem[] = []
+    let modelPapers: ModelPaperStaffItem[] = []
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      const method = (init?.method ?? 'GET').toUpperCase()
+      const rawBody = typeof init?.body === 'string' ? JSON.parse(init.body) : null
+
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        return jsonResponse({
+          access_token: 'mock-access-token',
+          token_type: 'bearer',
+          expires_in: 900,
+          user: SCHOOL_ADMIN,
+          school: SCHOOL,
+        })
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return jsonResponse({ user: SCHOOL_ADMIN, school: SCHOOL, student_profile: null })
+      }
+      if (url.includes('/api/v1/school/classes')) {
+        return jsonResponse({
+          items: [{ id: CLASS_ID, name: 'Class 8', grade_level: 8 }],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      if (url.includes('/api/v1/school/sections')) {
+        return jsonResponse({
+          items: [
+            {
+              id: SECTION_ID,
+              academic_year_id: YEAR_ID,
+              academic_year_name: '2026-2027',
+              class_id: CLASS_ID,
+              class_name: 'Class 8',
+              grade_level: 8,
+              name: 'A',
+              capacity: 40,
+              is_active: true,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      if (url.includes('/api/v1/school/subjects')) {
+        return jsonResponse({
+          items: [
+            {
+              id: SUBJECT_ID,
+              school_id: SCHOOL_ID,
+              code: 'MATH',
+              name: 'Mathematics',
+              is_active: true,
+              created_at: '2026-04-01T00:00:00Z',
+              updated_at: '2026-04-01T00:00:00Z',
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      if (url.includes('/api/v1/school/settings/study-hints')) {
+        return jsonResponse({ ai_study_hints_enabled: true })
+      }
+      if (url.includes('/api/v1/school/question-bank')) {
+        return jsonResponse({ items: [], total: 0, limit: 15, offset: 0 })
+      }
+      if (url.includes('/api/v1/school/syllabus/chapters')) {
+        return jsonResponse({
+          items: [
+            {
+              id: 'chap-1',
+              section_id: SECTION_ID,
+              subject_id: SUBJECT_ID,
+              class_name: 'Class 8',
+              section_name: 'A',
+              subject_name: 'Mathematics',
+              title: 'Linear Equations',
+              sequence_no: 1,
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        })
+      }
+      if (url.endsWith('/api/v1/school/mind-maps/generate') && method === 'POST') {
+        const created: MindMapStaffItem = {
+          id: 'mm-1',
+          section_id: SECTION_ID,
+          class_name: 'Class 8',
+          section_name: 'A',
+          subject_id: SUBJECT_ID,
+          subject_name: 'Mathematics',
+          chapter_id: rawBody.chapter_id,
+          chapter_title: 'Linear Equations',
+          title: rawBody.title || 'Linear Equations Concept Map',
+          nodes: [
+            {
+              id: 'n_root',
+              label: 'Linear Equations',
+              summary: 'Overview of variables and balancing expressions.',
+              parent_id: null,
+              level: 0,
+            },
+          ],
+          edges: [],
+          ai_generated: true,
+          human_verified: false,
+          verified_at: null,
+          created_at: '2026-12-31T08:00:00Z',
+          updated_at: '2026-12-31T08:00:00Z',
+        }
+        mindMaps = [created]
+        return jsonResponse(created, 201)
+      }
+      if (url.endsWith('/api/v1/school/mind-maps/mm-1') && method === 'PATCH') {
+        mindMaps = mindMaps.map((m) =>
+          m.id === 'mm-1'
+            ? {
+                ...m,
+                title: rawBody.title ?? m.title,
+                nodes: rawBody.nodes ?? m.nodes,
+                human_verified: Boolean(rawBody.mark_verified),
+                verified_at: rawBody.mark_verified ? '2026-12-31T09:00:00Z' : null,
+              }
+            : m,
+        )
+        return jsonResponse(mindMaps[0])
+      }
+      if (url.includes('/api/v1/school/mind-maps')) {
+        return jsonResponse({ items: mindMaps, total: mindMaps.length, limit: 25, offset: 0 })
+      }
+      if (url.endsWith('/api/v1/school/model-papers/generate') && method === 'POST') {
+        const created: ModelPaperStaffItem = {
+          id: 'mp-1',
+          section_id: SECTION_ID,
+          class_name: 'Class 8',
+          section_name: 'A',
+          subject_id: SUBJECT_ID,
+          subject_name: 'Mathematics',
+          title: rawBody.title || 'Mathematics Prediction Practice Paper',
+          board_name: rawBody.board_name || 'CBSE',
+          duration_minutes: rawBody.duration_minutes ?? 45,
+          total_marks: rawBody.total_marks ?? 20,
+          practice_label: 'Practice Draft — Teacher Verified',
+          weightage: [
+            {
+              chapter_title: 'Linear Equations',
+              weightage_percent: 100,
+              predicted_marks: 20,
+              trend_note: 'Core balancing word problems',
+            },
+          ],
+          instructions: ['Practice Draft — Teacher Verified'],
+          questions: [
+            {
+              question_no: 1,
+              prompt: 'Solve 2x = 14',
+              question_type: 'MCQ',
+              difficulty: 'EASY',
+              marks: 20,
+              options: [
+                { key: 'A', text: '7' },
+                { key: 'B', text: '12' },
+              ],
+              correct_key: 'A',
+              explanation: 'Divide both sides by 2.',
+              chapter_title: 'Linear Equations',
+            },
+          ],
+          ai_generated: true,
+          human_verified: false,
+          verified_at: null,
+          created_at: '2026-12-31T08:15:00Z',
+          updated_at: '2026-12-31T08:15:00Z',
+        }
+        modelPapers = [created]
+        return jsonResponse(created, 201)
+      }
+      if (url.endsWith('/api/v1/school/model-papers/mp-1') && method === 'PATCH') {
+        modelPapers = modelPapers.map((p) =>
+          p.id === 'mp-1'
+            ? {
+                ...p,
+                title: rawBody.title ?? p.title,
+                duration_minutes: rawBody.duration_minutes ?? p.duration_minutes,
+                questions: rawBody.questions ?? p.questions,
+                human_verified: Boolean(rawBody.mark_verified),
+                verified_at: rawBody.mark_verified ? '2026-12-31T09:10:00Z' : null,
+              }
+            : p,
+        )
+        return jsonResponse(modelPapers[0])
+      }
+      if (url.includes('/api/v1/school/model-papers')) {
+        return jsonResponse({ items: modelPapers, total: modelPapers.length, limit: 25, offset: 0 })
+      }
+      return jsonResponse({ error: { message: `Unhandled URL ${url}` } }, 404)
+    })
+
+    renderRoute('/exams')
+    const tablist = await screen.findByRole('tablist', { name: 'Exam management views' })
+    await user.click(within(tablist).getByRole('tab', { name: /Mind Maps & Model Papers/i }))
+
+    expect(await screen.findByText('Chapter Mind Maps')).toBeInTheDocument()
+
+    // 1. Draft, edit, and verify Mind Map.
+    await user.click(screen.getByRole('button', { name: 'Generate Mind Map' }))
+    const mmDialog = await screen.findByRole('dialog', { name: 'Generate Chapter Mind Map' })
+    await user.type(within(mmDialog).getByLabelText(/Mind Map Title/i), 'Equations Visual Map')
+    await user.click(within(mmDialog).getByRole('button', { name: 'Generate Mind Map Draft' }))
+
+    expect(await screen.findByText('Equations Visual Map')).toBeInTheDocument()
+    expect(screen.getByText('AI Draft · Review Required')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Review & Verify' }))
+    const mmReview = await screen.findByRole('dialog', {
+      name: 'Review Mind Map: Equations Visual Map',
+    })
+    const nodeSummary = within(mmReview).getByLabelText(/Node 1 Summary/i)
+    await user.clear(nodeSummary)
+    await user.type(nodeSummary, 'Teacher verified node summary.')
+    await user.click(within(mmReview).getByRole('button', { name: 'Verify for Students' }))
+    expect(await screen.findByText('Verified for Students')).toBeInTheDocument()
+
+    // 2. Draft, edit, and verify Prediction Model Paper.
+    await user.click(screen.getByRole('button', { name: 'Generate Model Paper' }))
+    const mpDialog = await screen.findByRole('dialog', {
+      name: 'Generate Prediction Model Paper',
+    })
+    await user.type(
+      within(mpDialog).getByLabelText(/Practice Paper Title/i),
+      'Term 1 Predicted Math Set',
+    )
+    await user.click(within(mpDialog).getByRole('button', { name: 'Generate Practice Draft' }))
+
+    expect(await screen.findByText('Term 1 Predicted Math Set')).toBeInTheDocument()
+    expect(screen.getByText('Practice Draft — Teacher Verified')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Review & Verify' }))
+    const mpReview = await screen.findByRole('dialog', {
+      name: 'Review Paper: Term 1 Predicted Math Set',
+    })
+    expect(within(mpReview).getByText('Predicted Chapter Weightage')).toBeInTheDocument()
+    await user.click(
+      within(mpReview).getByRole('button', { name: 'Verify & Publish Practice Paper' }),
+    )
+    expect(await screen.findByText('Verified Practice Paper')).toBeInTheDocument()
     assertPlainLanguageOnly()
   }, 20000)
 })

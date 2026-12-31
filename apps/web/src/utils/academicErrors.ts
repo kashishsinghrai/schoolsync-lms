@@ -107,6 +107,18 @@ export function formatAcademicErrorMessage(
       return 'Review and verify every AI-drafted question before publishing.'
     case 'QUIZ_EMPTY':
       return 'Add at least one verified question before publishing this quiz.'
+    case 'CHAPTER_NOT_FOUND':
+      return 'Select an existing syllabus chapter in this school.'
+    case 'MIND_MAP_NOT_FOUND':
+      return 'This concept mind map could not be found.'
+    case 'INVALID_MIND_MAP_EDGE':
+      return 'Every concept connection must link two valid nodes in this mind map.'
+    case 'EMPTY_MIND_MAP':
+      return 'Add at least one concept node before verifying this mind map.'
+    case 'MODEL_PAPER_NOT_FOUND':
+      return 'This practice model paper could not be found.'
+    case 'EMPTY_MODEL_PAPER':
+      return 'Add at least one practice question before verifying this model paper.'
     case 'INVALID_MCQ_OPTIONS':
       return 'Multiple-choice questions require at least two options matching the answer key.'
     case 'MARKS_MISMATCH':

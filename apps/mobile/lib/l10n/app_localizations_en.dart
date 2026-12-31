@@ -1228,4 +1228,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageTeacherHintButton => 'View Homework & Doubts';
+
+  @override
+  String get feesAndReceiptsTitle => 'Fees & Receipts';
+
+  @override
+  String get totalDueLabel => 'Total due';
+
+  @override
+  String get totalPaidLabel => 'Paid this year';
+
+  @override
+  String get manualPaymentNoticeTitle => 'Offline counter & UPI instructions';
+
+  @override
+  String get viewReceiptButton => 'View Receipt';
+
+  @override
+  String get receiptNumberLabel => 'Receipt number';
+
+  @override
+  String get paymentModeLabel => 'Payment mode';
+
+  @override
+  String get recordedByLabel => 'Recorded by';
+
+  @override
+  String get noInvoicesYet => 'No fee invoices issued for this child yet.';
+
+  @override
+  String get parentalConsentGateFeesBody =>
+      'Parental data processing consent is missing or withdrawn. Grant consent before viewing child fee records.';
+
+  @override
+  String get raiseConcernTitle => 'Raise & Track Concern';
+
+  @override
+  String get raiseConcernButton => 'Raise Concern';
+
+  @override
+  String get concernSubjectLabel => 'Subject';
+
+  @override
+  String get concernMessageLabel => 'Describe your concern';
+
+  @override
+  String get attachPhotoImageButton => 'Attach Image (PNG/JPEG)';
+
+  @override
+  String get concernSubmittedSuccess =>
+      'Concern ticket raised. The school team has received it.';
+
+  @override
+  String get noConcernsYet => 'No concerns raised for this child yet.';
+
+  @override
+  String get parentalConsentGateConcernsBody =>
+      'Parental data processing consent is missing or withdrawn. Grant consent before raising or viewing concerns.';
+
+  @override
+  String get translateNoteButton => 'Translate';
+
+  @override
+  String get showOriginalNoteButton => 'Show original';
+
+  @override
+  String get slaDelayedBadge => 'SLA Delayed';
+
+  @override
+  String get trustDashboardTitle => 'Trust Dashboard';
+
+  @override
+  String get promisesMetLabel => 'School service promises';
+
+  @override
+  String get noTrustSlasYet => 'No Trust SLA commitments configured yet.';
+
+  @override
+  String get statusMetBadge => 'Met';
+
+  @override
+  String get statusDelayedBadge => 'Delayed';
+
+  @override
+  String get statusNoDataBadge => 'No activity yet';
+
+  @override
+  String get assignedConcernsTitle => 'Assigned Concerns & Trust SLAs';
+
+  @override
+  String get respondConcernButton => 'Respond / Update';
+
+  @override
+  String get resolutionSummaryLabel => 'Resolution summary';
 }

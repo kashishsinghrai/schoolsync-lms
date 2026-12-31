@@ -287,6 +287,33 @@ class ParentHomeScreen extends ConsumerWidget {
                               label: Text(l10n.reportCardTitle),
                             ),
                           ),
+                          const SizedBox(height: VidyaSpacing.sm),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context.push('/parent/fees'),
+                              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                              label: Text(l10n.feesAndReceiptsTitle),
+                            ),
+                          ),
+                          const SizedBox(height: VidyaSpacing.sm),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context.push('/parent/concerns'),
+                              icon: const Icon(Icons.support_agent_outlined, size: 18),
+                              label: Text(l10n.raiseConcernTitle),
+                            ),
+                          ),
+                          const SizedBox(height: VidyaSpacing.sm),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context.push('/parent/trust'),
+                              icon: const Icon(Icons.verified_outlined, size: 18),
+                              label: Text(l10n.trustDashboardTitle),
+                            ),
+                          ),
                         ],
                       ),
                     ),

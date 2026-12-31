@@ -1229,4 +1229,100 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get messageTeacherHintButton => 'गृहपाठ व शंका पहा';
+
+  @override
+  String get feesAndReceiptsTitle => 'शुल्क आणि पावत्या';
+
+  @override
+  String get totalDueLabel => 'एकूण देय';
+
+  @override
+  String get totalPaidLabel => 'या वर्षी भरलेले';
+
+  @override
+  String get manualPaymentNoticeTitle => 'कार्यालय व यूपीआय भरणा सूचना';
+
+  @override
+  String get viewReceiptButton => 'पावती पहा';
+
+  @override
+  String get receiptNumberLabel => 'पावती क्रमांक';
+
+  @override
+  String get paymentModeLabel => 'भरणा पद्धत';
+
+  @override
+  String get recordedByLabel => 'नोंदणी करणारे';
+
+  @override
+  String get noInvoicesYet =>
+      'या विद्यार्थ्यासाठी अद्याप कोणतेही शुल्क बिल जारी केलेले नाही.';
+
+  @override
+  String get parentalConsentGateFeesBody =>
+      'पालकांची डेटा प्रक्रिया संमती नसल्याने किंवा मागे घेतल्याने शुल्क तपशील उघडता येत नाही. कृपया आधी संमती द्या.';
+
+  @override
+  String get raiseConcernTitle => 'तक्रार नोंदवा आणि मागोवा घ्या';
+
+  @override
+  String get raiseConcernButton => 'नवीन तक्रार नोंदवा';
+
+  @override
+  String get concernSubjectLabel => 'विषय';
+
+  @override
+  String get concernMessageLabel => 'तक्रारीचा तपशील लिहा';
+
+  @override
+  String get attachPhotoImageButton => 'फोटो जोडा (PNG/JPEG)';
+
+  @override
+  String get concernSubmittedSuccess =>
+      'तुमची तक्रार नोंदवली गेली असून शाळेकडे पाठवली आहे.';
+
+  @override
+  String get noConcernsYet =>
+      'या विद्यार्थ्यासाठी अद्याप कोणतीही तक्रार नोंदवलेली नाही.';
+
+  @override
+  String get parentalConsentGateConcernsBody =>
+      'तक्रार पाहण्यासाठी किंवा नोंदवण्यासाठी पालकांची डेटा प्रक्रिया संमती आवश्यक आहे.';
+
+  @override
+  String get translateNoteButton => 'भाषांतर करा';
+
+  @override
+  String get showOriginalNoteButton => 'मूळ मजकूर पहा';
+
+  @override
+  String get slaDelayedBadge => 'वेळमर्यादा उलटली';
+
+  @override
+  String get trustDashboardTitle => 'विश्वास सेवा डॅशबोर्ड';
+
+  @override
+  String get promisesMetLabel => 'शाळेच्या सेवा वचनांची स्थिती';
+
+  @override
+  String get noTrustSlasYet =>
+      'अद्याप कोणतेही सेवा लक्ष्य निश्चित केलेले नाही.';
+
+  @override
+  String get statusMetBadge => 'पूर्ण';
+
+  @override
+  String get statusDelayedBadge => 'विलंब';
+
+  @override
+  String get statusNoDataBadge => 'अद्याप नोंद नाही';
+
+  @override
+  String get assignedConcernsTitle => 'नेमलेल्या तक्रारी आणि सेवा लक्ष्ये';
+
+  @override
+  String get respondConcernButton => 'उत्तर द्या / अद्ययावत करा';
+
+  @override
+  String get resolutionSummaryLabel => 'निराकरण सारांश';
 }

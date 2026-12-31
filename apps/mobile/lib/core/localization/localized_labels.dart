@@ -1,6 +1,7 @@
 // Translates domain enum values consistently through generated AppLocalizations.
 
 import '../../l10n/app_localizations.dart';
+import '../../features/parent/domain/trust_ops_models.dart';
 import '../localization/locale_registry.dart';
 import '../../shared/models/personal_attendance.dart';
 
@@ -64,4 +65,40 @@ String localizedRelationship(AppLocalizations l10n, String relationshipType) {
 /// Returns the Intl locale tag registered for the active Flutter language code.
 String intlLocaleTagForLanguage(String languageCode) {
   return LocaleRegistry.resolve(languageCode).intlLocaleTag;
+}
+
+String localizedFeeCategory(FeeCategory category) {
+  return switch (category) {
+    FeeCategory.tuition => 'Tuition',
+    FeeCategory.lab => 'Laboratory',
+    FeeCategory.bus => 'School Bus',
+    FeeCategory.exam => 'Examination',
+    FeeCategory.other => 'Other',
+  };
+}
+
+String localizedPaymentMode(PaymentMode mode) {
+  return switch (mode) {
+    PaymentMode.cash => 'Cash',
+    PaymentMode.upi => 'UPI',
+    PaymentMode.card => 'Card',
+    PaymentMode.bankTransfer => 'Bank Transfer',
+  };
+}
+
+String localizedConcernCategory(ConcernCategory category) {
+  return switch (category) {
+    ConcernCategory.bus => 'Transport',
+    ConcernCategory.studies => 'Academics',
+    ConcernCategory.fees => 'Fees',
+    ConcernCategory.other => 'General',
+  };
+}
+
+String localizedConcernStatus(ConcernStatus status) {
+  return switch (status) {
+    ConcernStatus.open => 'Open',
+    ConcernStatus.inProgress => 'In progress',
+    ConcernStatus.resolved => 'Resolved',
+  };
 }

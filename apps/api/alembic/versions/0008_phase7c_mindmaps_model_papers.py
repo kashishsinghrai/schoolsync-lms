@@ -1,6 +1,6 @@
 """Add Phase 7C mind_maps and prediction_model_papers tables with composite tenant FKs.
 
-Revision ID: 0008_phase7c_mindmaps_model_papers
+Revision ID: 0008_phase7c_mindmaps_papers
 Revises: 0007_phase6d_fees_concerns_sla
 Create Date: 2026-12-31 15:30:00.000000+00:00
 """
@@ -15,7 +15,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 from app.core.config import settings
 
-revision: str = "0008_phase7c_mindmaps_model_papers"
+revision: str = "0008_phase7c_mindmaps_papers"
 down_revision: str | Sequence[str] | None = "0007_phase6d_fees_concerns_sla"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

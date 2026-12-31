@@ -11,6 +11,7 @@ import {
   isAdminWebRole,
   loginRouteForPath,
   sanitizeRedirectPath,
+  scopeRedirectPathForRole,
 } from './redirect'
 
 function AuthBootScreen() {
@@ -26,7 +27,7 @@ function AuthBootScreen() {
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, user } = useAuth()
+  const { status, user, manualSignOut } = useAuth()
   const location = useLocation()
 
   if (status === 'booting') {
@@ -34,11 +35,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (status !== 'authenticated' || !user) {
+    const loginPath = loginRouteForPath(location.pathname)
+    // Skip ?next restoration right after an explicit user sign-out so the next login starts cleanly.
+    if (manualSignOut) {
+      return <Navigate to={loginPath} replace />
+    }
     const requestedPath = sanitizeRedirectPath(
       `${location.pathname}${location.search}`,
       '/',
     )
-    const loginPath = loginRouteForPath(location.pathname)
     return (
       <Navigate
         to={`${loginPath}?next=${encodeURIComponent(requestedPath)}`}
@@ -137,8 +142,7 @@ export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
 
   if (status === 'authenticated' && user) {
     const search = new URLSearchParams(location.search)
-    const fallback = defaultRouteForRole(user.role)
-    const safeTarget = sanitizeRedirectPath(search.get('next'), fallback)
+    const safeTarget = scopeRedirectPathForRole(search.get('next'), user.role)
     return <Navigate to={safeTarget} replace />
   }
 

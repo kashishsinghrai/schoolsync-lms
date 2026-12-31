@@ -4,7 +4,10 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, extractFieldErrors } from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { defaultRouteForRole, sanitizeRedirectPath } from '../auth/redirect'
+import {
+  isNextCompatibleWithPortal,
+  scopeRedirectPathForRole,
+} from '../auth/redirect'
 import { Alert, Button, Icon, Input } from '../components/ui'
 import type { IdentifierType } from '../types/auth'
 
@@ -43,6 +46,13 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
     setFormError(null)
     setRequestId(null)
     setFieldErrors({})
+    const search = new URLSearchParams(location.search)
+    const nextParam = search.get('next')
+    if (nextParam && !isNextCompatibleWithPortal(nextParam, nextPortal)) {
+      search.delete('next')
+      const cleaned = search.toString()
+      navigate(`${location.pathname}${cleaned ? `?${cleaned}` : ''}`, { replace: true })
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -97,14 +107,7 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
             })
 
       const search = new URLSearchParams(location.search)
-      const roleFallback = defaultRouteForRole(signedInUser.role)
-      const targetPath = sanitizeRedirectPath(search.get('next'), roleFallback)
-      const scopedTarget =
-        signedInUser.role === 'SUPER_ADMIN' && !targetPath.startsWith('/platform')
-          ? roleFallback
-          : signedInUser.role === 'SCHOOL_ADMIN' && targetPath.startsWith('/platform')
-            ? roleFallback
-            : targetPath
+      const scopedTarget = scopeRedirectPathForRole(search.get('next'), signedInUser.role)
       navigate(scopedTarget, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
@@ -360,8 +363,14 @@ export default function LoginPage({ defaultPortal = 'SCHOOL_ADMIN' }: LoginPageP
               </div>
 
               <div className="vs-login-links">
+                <Link to="/register-school" className="vs-link">
+                  Register school
+                </Link>
                 <Link to="/verify-email" className="vs-link">
                   Verify school email
+                </Link>
+                <Link to="/accept-invite" className="vs-link">
+                  Accept invite
                 </Link>
                 <Link to="/forgot-password" className="vs-link">
                   Forgot password?

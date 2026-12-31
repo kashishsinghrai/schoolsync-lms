@@ -84,6 +84,8 @@ class _TeacherPaperBuilderScreenState extends ConsumerState<TeacherPaperBuilderS
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            VidyaBoundaryBadge.aiDraft(label: l10n.aiDraftReviewBadge),
+                            const SizedBox(height: VidyaSpacing.sm),
                             Text(
                               l10n.generatePaperDraftButton,
                               style: theme.textTheme.titleMedium,

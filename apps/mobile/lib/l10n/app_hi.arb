@@ -500,5 +500,12 @@
   "statusNoDataBadge": "अभी गतिविधि नहीं",
   "assignedConcernsTitle": "सौंपी गई शिकायतें और सेवा लक्ष्य",
   "respondConcernButton": "उत्तर दें / अपडेट करें",
-  "resolutionSummaryLabel": "समाधान सारांश"
+  "resolutionSummaryLabel": "समाधान सारांश",
+  "platinumPassEyebrow": "प्लैटिनम विद्यार्थी पास",
+  "inspectPassButton": "कार्ड देखें",
+  "resetPassViewButton": "सामान्य दृश्य",
+  "verifiedStudentIdBadge": "सत्यापित पहचान",
+  "aiDraftReviewBadge": "एआई मसौदा · समीक्षा आवश्यक",
+  "deterministicLedgerBadge": "सत्यापित बहीखाता",
+  "allIndiaBoardTag": "सभी शिक्षा बोर्ड मान्य"
 }

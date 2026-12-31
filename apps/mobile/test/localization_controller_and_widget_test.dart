@@ -359,6 +359,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('विद्यार्थी पहचान'), findsOneWidget);
+      expect(find.text('प्लैटिनम विद्यार्थी पास'), findsOneWidget);
       expect(find.text('CARD-AARAV-01'), findsOneWidget);
       await tester.tap(find.text('उपस्थिति'));
       await tester.pumpAndSettle();

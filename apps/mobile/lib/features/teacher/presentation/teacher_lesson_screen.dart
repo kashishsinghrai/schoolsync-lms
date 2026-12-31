@@ -190,9 +190,12 @@ class _TeacherLessonScreenState extends ConsumerState<TeacherLessonScreen> {
                       if (lessonState.aiDraft != null) ...[
                         const SizedBox(height: VidyaSpacing.md),
                         VidyaCard(
+                          borderColor: VidyaColors.warning.withValues(alpha: 0.45),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              VidyaBoundaryBadge.aiDraft(label: l10n.aiDraftReviewBadge),
+                              const SizedBox(height: VidyaSpacing.sm),
                               Text(l10n.aiSummaryDraftTitle, style: theme.textTheme.titleMedium),
                               const SizedBox(height: VidyaSpacing.xs),
                               Text(

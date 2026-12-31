@@ -263,6 +263,10 @@ class ParentConsentsScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          VidyaBoundaryBadge.deterministic(
+                            label: l10n.deterministicLedgerBadge,
+                          ),
+                          const SizedBox(height: VidyaSpacing.xs),
                           Text(l10n.yourConsentLogTitle, style: theme.textTheme.titleMedium),
                           const SizedBox(height: VidyaSpacing.xs),
                           Text(

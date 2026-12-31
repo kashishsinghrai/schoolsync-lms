@@ -52,6 +52,10 @@ class ParentFeesScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                VidyaBoundaryBadge.deterministic(
+                  label: l10n.deterministicLedgerBadge,
+                ),
+                const SizedBox(height: VidyaSpacing.xs),
                 Text(
                   '${receipt.schoolName} (${receipt.schoolCode})',
                   style: theme.textTheme.titleSmall,

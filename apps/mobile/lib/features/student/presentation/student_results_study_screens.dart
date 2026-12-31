@@ -432,9 +432,12 @@ class _StudentStudyModeScreenState extends ConsumerState<StudentStudyModeScreen>
                   if (state.hint != null) ...[
                     const SizedBox(height: VidyaSpacing.md),
                     VidyaCard(
+                      borderColor: VidyaColors.warning.withValues(alpha: 0.45),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          VidyaBoundaryBadge.aiDraft(label: l10n.aiDraftReviewBadge),
+                          const SizedBox(height: VidyaSpacing.sm),
                           Text(state.hint!.socraticHint, style: theme.textTheme.titleMedium),
                           const SizedBox(height: VidyaSpacing.sm),
                           for (final step in state.hint!.steps)

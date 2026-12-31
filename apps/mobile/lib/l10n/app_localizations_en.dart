@@ -1321,4 +1321,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolutionSummaryLabel => 'Resolution summary';
+
+  @override
+  String get platinumPassEyebrow => 'PLATINUM STUDENT PASS';
+
+  @override
+  String get inspectPassButton => 'Inspect card';
+
+  @override
+  String get resetPassViewButton => 'Reset tilt';
+
+  @override
+  String get verifiedStudentIdBadge => 'Verified Identity';
+
+  @override
+  String get aiDraftReviewBadge => 'AI Draft · Review Required';
+
+  @override
+  String get deterministicLedgerBadge => 'Verified Ledger';
+
+  @override
+  String get allIndiaBoardTag => 'All-Board Accredited';
 }
